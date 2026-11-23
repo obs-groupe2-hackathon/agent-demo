@@ -27,7 +27,17 @@ Page web de conversation avec un modèle de langage. Chaque utilisateur choisit 
 2. **Databases and storage → Firestore → Create database**, édition Standard, région Europe, **mode production**.
 3. Onglet **Rules** : coller `firestore.rules`, **Publish**.
 4. Dans `firebase-config.js`, remplacer les valeurs d'exemple. Si le SDK n'est pas en `12.0.0`, modifier `FIREBASE_VERSION` dans `app.js`.
-5. Recharger avec Ctrl+F5 : la case « Enregistrer mes échanges dans Firestore » apparaît. Chaque échange crée un document dans `conversations` : question, réponse, date, fournisseur, modèle, tokens, délai, `source: "SYNTHETIC"`.
+5. Recharger avec Ctrl+F5 : la case « Enregistrer mes échanges dans Firestore » apparaît. Chaque échange crée un document dans `conversations` (question, réponse, date, fournisseur, modèle, mode, diagnostic ou relance, tokens, délai, `source: "SYNTHETIC"`), et chaque validation un document dans `validations`.
+
+## Mesurer la valeur : agent initial vs agent optimisé
+- **Deux versions de l'agent**, même modèle et mêmes cas :
+  - *Agent initial* : prompt de base, mémoire de 20 messages.
+  - *Agent optimisé* : prompt strict (aucune invention, 20 mots par ligne), mémoire de 6 messages, effort de raisonnement « low » pour les modèles gpt-oss sur Groq.
+- **Jeu de test** : le bouton « Lancer le jeu de test (3 cas) » joue chaque cas dans une conversation neuve. Lancez-le dans un mode, puis dans l'autre.
+- **Validation par l'expert** : sous chaque diagnostic, « Valider » ou « Rejeter ». Une réponse sans ligne « Diagnostic : » est comptée comme question de relance, pas comme diagnostic.
+- **Comparatif** (panneau de droite) : réponses, diagnostics, validés, taux de validation, tokens moyens, délai, coût LLM et **coût LLM par diagnostic validé**. « Copier les mesures (CSV) » colle les données dans Excel.
+- Le coût affiché est la part LLM seulement. Le coût complet par diagnostic validé ajoute le socle et le temps de contrôle humain (hypothèses à documenter).
+- **Firestore** : chaque échange porte `mode` et `isDiagnostic` ; chaque décision de l'expert crée un document dans `validations`. **Republiez `firestore.rules`** après cette version, sinon les enregistrements sont refusés.
 
 ## Dépannage
 | Symptôme | Que faire |
