@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Novalia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#d3d5d9,#30333a);--acc:#ff4f00;--bad:light-dark(#b42318,#ff7a6e);--ok:light-dark(#1d7a46,#2f9e5f);--me:light-dark(#111214,#eceef0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px;font-weight:600}
+h2{font-size:18px;margin:0 0 10px;font-weight:600}
+.sub{color:var(--mute);margin:0 0 6px;max-width:70ch}
+.tag{display:inline-block;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute);margin:6px 6px 0 0}
+.tag.s{border-color:var(--acc);color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,2.4vw,28px)}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:5px}
+.f{margin-bottom:16px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--card);color:var(--ink)}
+textarea{resize:vertical}
+input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--acc)}
+.check{display:flex;gap:10px;align-items:center;font-weight:400}
+button{font:inherit;font-size:15px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:disabled{opacity:.5;cursor:wait}
+.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.err{color:var(--bad);font-size:14px;min-height:1.2em;margin:8px 0 0}
+a{color:inherit}
+#login .card{max-width:520px;margin-top:24px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;margin-top:20px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bar strong{font-weight:500}
+#log{display:flex;flex-direction:column;gap:10px;min-height:280px;max-height:60vh;overflow-y:auto;padding:4px 2px 8px}
+.msg{max-width:85%;padding:10px 14px;border-radius:12px;border:1px solid var(--line)}
+.msg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg small{display:block;margin-top:6px;color:var(--mute);font-size:13px}
+.msg.user{align-self:flex-end;background:var(--me);color:var(--bg);border-color:var(--me)}
+.msg.pending{color:var(--mute)}
+.msg.error{border-color:var(--bad);color:var(--bad)}
+.examples{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.compose textarea{min-height:64px}
+.side{display:grid;gap:16px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0;cursor:pointer;font-size:15px;font-weight:500}
+.seg label{position:relative}.seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;inset:0;margin:0}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg)}
+.seg label:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:-3px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.tools .sep{flex:1}
+.note{align-self:center;font-size:13px;color:var(--mute);text-align:center;padding:2px 8px}
+.verdict{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.verdict button{min-height:36px;font-size:14px;padding:0 12px}
+.vstatus{flex-basis:100%;font-size:13px;color:var(--ink)}
+.verdict button.on[data-v=valide]{background:var(--ok);border-color:var(--ok);color:#fff}
+.verdict button.on[data-v=rejete]{background:var(--bad);border-color:var(--bad);color:#fff}
+#cmp{width:100%;border-collapse:collapse;font-size:14px}
+#cmp th,#cmp td{padding:7px 4px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#cmp thead th{border-top:0;color:var(--mute);font-weight:500;font-size:13px;white-space:normal}
+#cmp tbody th{text-align:left;font-weight:400;white-space:normal}
+#cmp tr.key th,#cmp tr.key td{font-weight:600;border-top:2px solid var(--ink)}
+#gain{font-size:14px;font-weight:500;margin:10px 0 0;min-height:1.2em}
+.prices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.prices label{font-size:13px}
+#recent{margin:6px 0 0;padding-left:18px;font-size:14px}
+details summary{cursor:pointer;font-weight:500;min-height:32px}
+.foot{font-size:13px;color:var(--mute);margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+  <p style="margin:0 0 8px"><a href="./">← Portail Novalia</a></p>
+  <h1>Labo de mesure : agent initial vs optimisé</h1>
+  <p class="sub">Collecte, signale les informations manquantes et propose un diagnostic avec niveau de confiance et validation humaine. Chaque utilisateur apporte sa propre clé.</p>
+  <span class="tag s">SYNTHETIC</span><span class="tag">Prototype pédagogique, non officiel</span>
+
+  <section id="login">
+    <form class="card" id="loginForm" novalidate>
+      <h2>Connexion au modèle</h2>
+      <div class="f"><label for="provider">Fournisseur</label><select id="provider"></select></div>
+      <div class="f" id="baseRow" hidden><label for="base">Adresse du service (compatible OpenAI)</label><input id="base" placeholder="https://…/v1" autocomplete="off"></div>
+      <div class="f"><label for="model">Modèle (facultatif)</label><input id="model" autocomplete="off"></div>
+      <div class="f"><label for="key">Clé API</label><input id="key" type="password" autocomplete="off" spellcheck="false">
+        <div class="hint"><a id="keyLink" target="_blank" rel="noopener">Où trouver ma clé ?</a> La clé reste dans votre navigateur, elle n'est envoyée qu'au fournisseur choisi.</div></div>
+      <div class="f"><label class="check"><input type="checkbox" id="remember" checked> Mémoriser sur cet appareil (décochez pour la session seulement)</label></div>
+      <button class="primary" type="submit">Se connecter</button>
+      <p class="err" id="loginErr" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="chat" hidden>
+    <div class="layout">
+      <div class="card">
+        <div class="bar"><span>Connecté : <strong id="who"></strong></span>
+          <span><button type="button" id="clear">Nouvelle conversation</button> <button type="button" id="forget">Oublier ma clé</button></span></div>
+        <div class="seg" role="radiogroup" aria-label="Version de l'agent">
+          <label><input type="radio" name="mode" value="initial" checked>Agent initial</label>
+          <label><input type="radio" name="mode" value="optimise">Agent optimisé</label>
+        </div>
+        <div id="log" aria-live="polite"></div>
+        <div class="tools"><div class="examples" id="examples" aria-label="Exemples d'incidents SYNTHETIC" style="margin:0"></div><span class="sep"></span>
+          <button type="button" id="suite">Lancer le jeu de test (3 cas)</button></div>
+        <form class="compose" id="chatForm">
+          <textarea id="msg" placeholder="Décrivez l'incident (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)" aria-label="Message"></textarea>
+          <button class="primary" type="submit" id="send">Envoyer</button>
+        </form>
+        <div id="saveRow" hidden style="margin-top:12px"><label class="check"><input type="checkbox" id="save"> Enregistrer mes échanges dans Firestore</label></div>
+        <p class="err" id="fsErr"></p>
+      </div>
+
+      <aside class="side">
+        <div class="card">
+          <h2>Comparatif initial / optimisé</h2>
+          <table id="cmp"><thead><tr><th scope="col"></th><th scope="col">Initial</th><th scope="col">Optimisé</th></tr></thead><tbody></tbody></table>
+          <p id="gain"></p>
+          <div class="prices">
+            <div><label for="priceIn">Entrée, $/M tokens</label><input id="priceIn" type="number" min="0" step="0.001" inputmode="decimal" placeholder="ex. 0.075"></div>
+            <div><label for="priceOut">Sortie, $/M tokens</label><input id="priceOut" type="number" min="0" step="0.001" inputmode="decimal" placeholder="ex. 0.30"></div>
+          </div>
+          <p class="hint"><span id="priceHint">Saisissez les tarifs pour obtenir les coûts. </span>Tarifs à vérifier sur la page du fournisseur et à dater (HYPOTHÈSE). Coût LLM seul : le coût complet ajoute le socle et le contrôle humain.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button type="button" id="copyCsv">Copier les mesures (CSV)</button><span class="hint" id="copied" aria-live="polite"></span></div>
+        </div>
+        <div class="card">
+          <details><summary>Rôle de l'agent : <span id="systemMode"></span></summary>
+            <textarea id="system" rows="12" style="margin-top:8px;font-size:14px"></textarea>
+            <button type="button" id="resetSystem" style="margin-top:8px">Rétablir le rôle de ce mode</button>
+          </details>
+        </div>
+        <div class="card" id="recentBox" hidden>
+          <h2>Derniers échanges enregistrés</h2>
+          <ul id="recent"></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <p class="foot">Données fictives uniquement : les messages partent chez le fournisseur choisi. Utilisez une clé personnelle gratuite et révoquez-la après la démo. Pour une clé d'organisation, il faut un relais serveur.</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
