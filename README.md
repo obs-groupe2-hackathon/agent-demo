@@ -69,3 +69,13 @@ Prototype pédagogique, non officiel. Données **SYNTHETIC** uniquement.
 - Tarifs saisis dans la page : à vérifier sur le site du fournisseur et à dater (HYPOTHÈSE).
 
 Testé avec des réponses simulées (Groq, Claude, Gemini, OpenAI, repli de modèle, erreurs 401/404/429/réseau, oubli de la clé). **Non testé** : appels réels aux fournisseurs, SDK Firebase réel, règles dans la console. À rejouer en entier avant la démo.
+
+## Jeu de test (`jeu.html`)
+
+15 cas SYNTHETIC (3 par famille) à diagnostiquer à la main ou avec l'IA (l'IA propose, l'humain valide ou corrige). Compteur sans IA / avec IA, classement, export CSV (mesure de la référence humaine).
+Les cas sont dans le tableau `CASES` de `jeu.html` ; les fiches viennent de `manuels.js` (copie des manuels du portail).
+Compteur d'équipe partagé : collection Firestore `essais`, déclarée dans `firestore.rules` (republier les règles dans la console Firebase). Sans ces règles, les essais restent sur l'appareil.
+
+## Vidéo de l'espace projet
+
+`projet.html` lit `media/novalia-demo-sous-titree.mp4`. Pour lire la vidéo depuis le Drive, renseigner `videoDrive` (identifiant du fichier) dans le tableau `DATA`.

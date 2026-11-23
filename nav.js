@@ -4,6 +4,7 @@
     ["index.html", "Portail (démo)"],
     ["projet.html", "Espace projet"],
     ["pilotage.html", "Tableau de bord"],
+    ["jeu.html", "Jeu de test"],
     ["labo.html", "Labo de mesure"]
   ];
   var here = location.pathname.split("/").pop() || "index.html";
