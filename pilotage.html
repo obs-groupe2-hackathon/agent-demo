@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pilotage Novalia</title>
+<style>
+/* VOICE: tableau de bord d'exploitation, sobre et lisible par un client exigeant
+   IDEA: la feuille de pilotage d'un centre de support, indicateur central en tête
+   PICTURE: la jauge du coût par diagnostic validé et les barres règle / IA, initial / optimisé
+   COLOUR and TYPE: noir et blanc, un seul orange Novalia pour l'indicateur ; police système
+   LAYOUT: titre-constat, 4 chiffres clés, deux comparatifs, ROI, limites */
+:root{--bg:#F4F2EF;--card:#fff;--ink:#161616;--mut:#5A5650;--line:#DAD5CF;--acc:#FF7900;--acc-d:#A33D00;--ok:#1D7A46;--bad:#B42318}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{background:#111;color:#fff;border-bottom:4px solid var(--acc)}
+header .in,main{max-width:1180px;margin:0 auto;padding:14px 20px}
+header .in{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header b{font-size:1.1rem}header a{color:#fff;font-size:.92rem}
+main{padding-top:22px;padding-bottom:48px}
+h1{font-size:clamp(26px,3.6vw,38px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 4px;max-width:78ch}
+.src{display:inline-block;font-size:13px;border-radius:999px;padding:3px 10px;margin:8px 6px 0 0;border:1px solid var(--line);color:var(--mut)}
+.src.live{border-color:var(--ok);color:var(--ok)}.src.snap{border-color:var(--acc-d);color:var(--acc-d)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:22px 0}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.k{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.k .v{font-size:clamp(26px,3.4vw,40px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.k .l{font-size:14px;color:var(--mut);margin-top:6px}.k.main{background:#111;color:#fff;border-color:#111}.k.main .l{color:#ddd}.k.main .v{color:var(--acc)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+h2{font-size:19px;margin:0 0 4px}.card p.n{font-size:14px;color:var(--mut);margin:2px 0 12px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.bar{height:22px;background:#EEE9E3;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:#2B2B2B;border-radius:6px}
+.bar i.o{background:var(--acc)}.row .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+thead th{border-top:0;color:var(--mut);font-weight:500}tbody th{text-align:left;font-weight:400}
+tr.key th,tr.key td{font-weight:700;border-top:2px solid var(--ink)}
+.neg{color:var(--bad)}.pos{color:var(--ok)}
+ul.lim{margin:6px 0 0;padding-left:20px;font-size:14px}ul.lim li{margin:4px 0}
+.foot{font-size:13px;color:var(--mut);margin-top:10px}
+@media(max-width:520px){.row{grid-template-columns:110px minmax(0,1fr) 78px}}
+</style>
+</head>
+<body>
+<header><div class="in"><b>Novalia · Pilotage de l'agent de diagnostic</b><span><a href="./">Portail</a> · <a href="labo.html">Labo de mesure</a></span></div></header>
+<main>
+  <h1 id="headline">Coût par diagnostic validé : l'agent optimisé divise le coût LLM par 4,5</h1>
+  <p class="sub">Indicateur central du cas Novalia : coût complet par diagnostic validé. Ce tableau montre la part LLM, mesurée ; le socle et le contrôle humain restent des hypothèses du cas.</p>
+  <span class="src" id="src">Chargement…</span><span class="src">Données SYNTHETIC · prototype pédagogique, non officiel</span>
+
+  <section class="kpis" aria-label="Indicateurs clés">
+    <div class="k main"><div class="v" id="k1">—</div><div class="l">Coût LLM par diagnostic validé, agent optimisé</div></div>
+    <div class="k"><div class="v" id="k2">—</div><div class="l">Tokens par réponse, optimisé vs initial</div></div>
+    <div class="k"><div class="v" id="k3">—</div><div class="l">Délai moyen de l'IA, optimisé vs initial</div></div>
+    <div class="k"><div class="v" id="k4">—</div><div class="l">Parcours du portail traités sans IA (0 token)</div></div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Agent initial vs agent optimisé</h2>
+      <p class="n">Même modèle, même jeu de test, chaque cas dans une conversation neuve.</p>
+      <div id="barsLabo"></div>
+      <table class="cmp" id="tLabo"><thead><tr><th></th><th>Initial</th><th>Optimisé</th></tr></thead><tbody></tbody></table>
+    </section>
+    <section class="card">
+      <h2>Portail : règles d'abord, IA ensuite</h2>
+      <p class="n">Les règles répondent seules quand une fiche correspond ; l'IA n'est appelée que si elles ne concluent pas.</p>
+      <div id="barsPortail"></div>
+      <table id="tPortail"><thead><tr><th></th><th>Règle</th><th>IA</th></tr></thead><tbody></tbody></table>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>ROI : hypothèses du cas et sensibilité</h2>
+    <p class="n">Hypothèses fictives de l'énoncé (12 mois, sans actualisation), testées par l'équipe. Le coût des tokens pèse peu : le ROI dépend surtout du temps humain évité et du coût du contrôle.</p>
+    <div style="overflow-x:auto"><table><thead><tr><th></th><th>Récurrent / mois</th><th>Gains 12 mois</th><th>Coûts 12 mois</th><th>ROI</th><th>Retour</th></tr></thead>
+    <tbody>
+      <tr><th>Base de l'énoncé</th><td>5 k€</td><td>156 k€</td><td>90 k€</td><td class="pos">73 %</td><td>3,8 mois</td></tr>
+      <tr><th>+ contrôle humain 2 k€/mois</th><td>7 k€</td><td>156 k€</td><td>114 k€</td><td class="pos">37 %</td><td>5,0 mois</td></tr>
+      <tr><th>Montée en charge progressive</th><td>5 k€</td><td>136,5 k€</td><td>90 k€</td><td class="pos">52 %</td><td>≈ 6,2 mois</td></tr>
+      <tr><th>Agent optimisé (inférence ÷ 2)</th><td>4 k€</td><td>156 k€</td><td>78 k€</td><td class="pos">100 %</td><td>3,3 mois</td></tr>
+      <tr class="key"><th>Cumul prudent</th><td>9 k€</td><td>136,5 k€</td><td>138 k€</td><td class="neg">−1 %</td><td>&gt; 12 mois</td></tr>
+    </tbody></table></div>
+    <p class="foot">Source : énoncé Orange Business (hypothèses fictives) et analyse de sensibilité de l'équipe du 13/11/2026. Point mort : 7,5 k€ de gains mensuels dans le scénario de base.</p>
+  </section>
+
+  <section class="card">
+    <h2>Limites à dire au jury</h2>
+    <ul class="lim">
+      <li>Référence humaine (temps et coût du diagnostic par un technicien) : <strong>non mesurée</strong>, à produire avant le 28/11.</li>
+      <li>Échantillon très petit (5 diagnostics par mode au labo, 2 parcours au portail) : la méthode est démontrée, les chiffres ne sont pas concluants.</li>
+      <li>Coût affiché = part LLM seule, tarifs Groq relevés le 23/11/2026 (HYPOTHÈSE : 0,075 $ / 0,30 $ par million de tokens).</li>
+      <li>Durée du parcours portail = temps ressenti par le client, saisie comprise ; la réponse de l'IA prend moins d'une seconde.</li>
+    </ul>
+  </section>
+  <p class="foot" id="asof"></p>
+</main>
+<script type="module">
+{
+// Mesure figée du 23/11/2026 (captures P24, P36, P37 du dossier de preuves) : utilisée hors connexion
+const SNAP = {
+  asof: "Mesure figée du 23/11/2026 à 22:09 (Firestore, projet agent-demo-iae)",
+  labo: { initial: { n: 7, diag: 5, valid: 1, rejet: 1, tokens: 687, ms: 579, cost: 0.0009 },
+          optimise: { n: 7, diag: 5, valid: 2, rejet: 1, tokens: 448, ms: 320, cost: 0.0004 } },
+  portail: { regle: { n: 1, tokens: 0, cost: 0, duree: 50, valid: 0 }, ia: { n: 1, tokens: 961, cost: 0.0000948, duree: 145, valid: 0 } }
+};
+const PRICE = { "openai/gpt-oss-20b": [0.075, 0.30], "openai/gpt-oss-120b": [0.15, 0.60] };
+const $ = id => document.getElementById(id);
+const usd = v => v == null ? "non calculable" : (v === 0 ? "0" : (v < 0.0001 ? v.toFixed(7) : v.toFixed(5)).replace(".", ",")) + " $";
+const pct = (a, b) => (a && b) ? `${b < a ? "−" : "+"}${Math.abs(Math.round((1 - b / a) * 100))} %` : "—";
+const int = v => v == null ? "—" : Math.round(v).toLocaleString("fr-FR");
+
+function render(d, live) {
+  const I = d.labo.initial, O = d.labo.optimise, R = d.portail.regle, A = d.portail.ia;
+  const cpvI = I.valid ? I.cost / I.valid : null, cpvO = O.valid ? O.cost / O.valid : null;
+  $("src").textContent = live ? "Données en direct (Firestore)" : d.asof; $("src").className = "src " + (live ? "live" : "snap");
+  $("k1").textContent = usd(cpvO);
+  $("k2").textContent = pct(I.tokens, O.tokens);
+  $("k3").textContent = pct(I.ms, O.ms);
+  const tot = R.n + A.n; $("k4").textContent = tot ? Math.round(R.n / tot * 100) + " %" : "—";
+  if (cpvI && cpvO) $("headline").textContent = `Coût par diagnostic validé : l'agent optimisé divise le coût LLM par ${(cpvI / cpvO).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`;
+  else $("headline").textContent = "Coût par diagnostic validé : en attente de diagnostics validés";
+  const bars = (rows) => rows.map(([l, a, b, fmt, la, lb]) => {
+    const m = Math.max(a || 0, b || 0) || 1;
+    return `<div class="row"><span>${l} · ${la}</span><div class="bar"><i style="width:${(a || 0) / m * 100}%"></i></div><span class="val">${fmt(a)}</span></div>
+            <div class="row"><span>${l} · ${lb}</span><div class="bar"><i class="o" style="width:${(b || 0) / m * 100}%"></i></div><span class="val">${fmt(b)}</span></div>`;
+  }).join("");
+  $("barsLabo").innerHTML = bars([["Tokens / réponse", I.tokens, O.tokens, int, "initial", "optimisé"], ["Délai (ms)", I.ms, O.ms, int, "initial", "optimisé"]]);
+  const vr = x => (x.valid + x.rejet) ? Math.round(x.valid / (x.valid + x.rejet) * 100) + " %" : "—";
+  $("tLabo").querySelector("tbody").innerHTML = [
+    ["Réponses", int(I.n), int(O.n)], ["Diagnostics", int(I.diag), int(O.diag)], ["Validés / rejetés", `${I.valid} / ${I.rejet}`, `${O.valid} / ${O.rejet}`],
+    ["Taux de validation", vr(I), vr(O)], ["Coût LLM total", usd(I.cost), usd(O.cost)]].map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("") +
+    `<tr class="key"><th>Coût LLM / diagnostic validé</th><td>${usd(cpvI)}</td><td>${usd(cpvO)}</td></tr>`;
+  const avg = (x, k) => x.n ? x[k] / x.n : null;
+  $("barsPortail").innerHTML = bars([["Tokens / parcours", avg(R, "tokens"), avg(A, "tokens"), int, "règle", "IA"]]);
+  $("tPortail").querySelector("tbody").innerHTML = [
+    ["Parcours", int(R.n), int(A.n)], ["Coût LLM moyen", usd(avg(R, "cost")), usd(avg(A, "cost"))], ["Durée moyenne du parcours (s)", int(avg(R, "duree")), int(avg(A, "duree"))],
+    ["Diagnostics confirmés par le client", int(R.valid), int(A.valid)]].map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("") +
+    `<tr class="key"><th>Coût LLM / diagnostic validé</th><td>${R.valid ? usd(R.cost / R.valid) : "non calculable"}</td><td>${A.valid ? usd(A.cost / A.valid) : "non calculable"}</td></tr>`;
+  $("asof").textContent = live ? "Calculé à l'ouverture de la page à partir des collections conversations, validations et diagnostics_produits." : "Hors connexion : mesure figée. Sur le site publié, la page se met à jour à partir de Firestore.";
+}
+
+async function live() {
+  const { firebaseConfig } = await import("./firebase-config.js");
+  const V = "12.0.0";
+  const appMod = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  const fs = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const db = fs.getFirestore(appMod.initializeApp(firebaseConfig));
+  const get = async c => (await fs.getDocs(fs.collection(db, c))).docs.map(x => ({ id: x.id, ...x.data() }));
+  const [conv, val, diag] = await Promise.all([get("conversations"), get("validations"), get("diagnostics_produits")]);
+  const verdict = {}; val.sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0)).forEach(v => { verdict[v.conversationId] = v.verdict; });
+  const labo = {};
+  for (const mode of ["initial", "optimise"]) {
+    const rs = conv.filter(c => c.mode === mode), n = rs.length, d = rs.filter(c => c.isDiagnostic);
+    const tin = rs.reduce((a, c) => a + (c.tokensIn || 0), 0), tout = rs.reduce((a, c) => a + (c.tokensOut || 0), 0);
+    const cost = rs.reduce((a, c) => { const p = PRICE[c.model] || [0, 0]; return a + ((c.tokensIn || 0) * p[0] + (c.tokensOut || 0) * p[1]) / 1e6; }, 0);
+    labo[mode] = { n, diag: d.length, valid: d.filter(c => verdict[c.id] === "valide").length, rejet: d.filter(c => verdict[c.id] === "rejete").length,
+      tokens: n ? (tin + tout) / n : null, ms: n ? rs.reduce((a, c) => a + (c.latencyMs || 0), 0) / n : null, cost };
+  }
+  const agg = src => { const rs = diag.filter(x => x.source === src); return { n: rs.length, tokens: rs.reduce((a, x) => a + (x.tokens || 0), 0), cost: rs.reduce((a, x) => a + (x.cout_usd || 0), 0), duree: rs.reduce((a, x) => a + (x.duree_s || 0), 0), valid: rs.filter(x => x.valide === true).length }; };
+  if (!conv.length && !diag.length) throw new Error("vide");
+  return { labo, portail: { regle: agg("regle"), ia: agg("IA") } };
+}
+
+render(SNAP, false);
+live().then(d => render(d, true)).catch(e => console.info("Pilotage : mesure figée affichée", e.message || e));
+}
+</script>
+</body>
+</html>
