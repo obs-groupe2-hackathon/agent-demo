@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jeu de test · humain vs IA · Novalia Assist</title>
+<style>
+/* Jeu de test : chaque joueur diagnostique des cas SYNTHETIC à la main ou avec l'IA.
+   Le compteur compare les deux modes ; l'export CSV alimente la référence humaine (livrable 01). */
+:root{--navy:#111;--acc:#FF7900;--acc-d:#A33D00;--dk:#E56E00;--acc-l:#FFF1E6;--bg:#F4F2EF;--card:#fff;--line:#DAD5CF;--tx:#161616;--mut:#575350;--ok:#1B7F4B;--ok-l:#E8F5EE;--bad:#B42318;--bad-l:#FDECEA;--warn:#8A4B00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #1F6FEB;outline-offset:2px}
+header.top{background:var(--navy);color:#fff;border-bottom:4px solid var(--acc)}
+.top .in{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px}
+.brand{font-weight:700;font-size:1.1rem}.brand small{font-weight:500;opacity:.8;margin-left:6px}
+.help{background:transparent;border:1.5px solid rgba(255,255,255,.7);color:#fff;border-radius:999px;padding:8px 16px;font-weight:600;min-height:44px}
+.help:hover{background:rgba(255,255,255,.12)}
+.demo{background:var(--acc);color:#000;font-size:.9rem}.demo p{max-width:1280px;margin:0 auto;padding:7px 20px}
+.btn{font-weight:700;border-radius:999px;padding:11px 22px;border:2px solid var(--acc);min-height:46px}
+.btn.p{background:var(--acc);color:#111}.btn.p:hover{background:#FF9533;border-color:#FF9533}
+.btn.s{background:#fff;color:var(--acc-d)}.btn.s:hover{background:var(--acc-l)}
+.btn.g{background:transparent;border-color:transparent;color:var(--mut);font-weight:600;padding:8px 10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.wrap{max-width:1280px;margin:0 auto;padding:18px 20px 40px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+aside{position:sticky;top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;max-height:calc(100vh - 24px);overflow:auto}
+@media(max-width:900px){aside{position:static;max-height:none}}
+aside h2{font-size:16px;margin:0 0 2px}aside .n{font-size:13px;color:var(--mut);margin:0 0 10px}
+.case{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;color:var(--tx)}
+.case:hover{border-color:var(--dk)}.case[aria-current]{border-color:var(--acc);background:var(--acc-l)}
+.case .id{font-weight:700;font-variant-numeric:tabular-nums}
+.case .t{display:block;font-size:13.5px;line-height:1.3}.case .f{display:block;font-size:12px;color:var(--mut)}
+.case.done{opacity:.6}.case .badge{font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 7px;margin-left:4px}
+.badge.ok{background:var(--ok-l);color:var(--ok)}.badge.ko{background:var(--bad-l);color:var(--bad)}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.1;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.player{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.player label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+.player input{font:inherit;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;min-height:44px;width:220px}
+.player .small input{width:110px}
+.chip{display:inline-block;font-size:12.5px;border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:var(--mut)}
+.chip.on{border-color:var(--ok);color:var(--ok)}.chip.off{border-color:var(--acc-d);color:var(--acc-d)}
+.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:640px){.score{grid-template-columns:minmax(0,1fr)}}
+.side{border-radius:14px;padding:14px 16px;border:1px solid var(--line);background:#fff}
+.side.ia{background:#111;color:#fff;border-color:#111}
+.side h3{margin:0 0 8px;font-size:15px;letter-spacing:.3px;text-transform:uppercase}
+.side.ia h3{color:var(--acc)}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kp div{font-size:12.5px;color:var(--mut)}.side.ia .kp div{color:#ccc}
+.kp b{display:block;font-size:clamp(20px,2.6vw,28px);line-height:1.1;color:var(--tx);font-variant-numeric:tabular-nums}.side.ia .kp b{color:#fff}
+.extra{font-size:13px;margin-top:8px;color:var(--mut)}.side.ia .extra{color:#ccc}
+.verdict{margin-top:12px;font-weight:700;font-size:17px}
+.verdict .big{color:var(--acc-d)}
+.scope{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.scope button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:14px}
+.scope button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+.play h2{margin:0;font-size:20px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px}
+.timer{font-size:clamp(28px,4vw,40px);font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc-d)}
+.modes{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.modes button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;text-align:left;min-width:200px}
+.modes button[aria-pressed=true]{border-color:var(--acc);background:var(--acc-l)}
+.modes small{display:block;color:var(--mut);font-size:12.5px}
+.msg{background:#FAF8F5;border-left:5px solid var(--acc);border-radius:10px;padding:14px 16px;font-size:17px;margin:12px 0}
+.msg .who{font-size:12.5px;color:var(--mut);display:block;margin-bottom:4px}
+.hidden-msg{filter:blur(6px);user-select:none}
+.pick{margin-top:10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.tools input{font:inherit;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;min-height:42px;flex:1 1 220px}
+.tools select{font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;min-height:42px}
+.fiches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:420px;overflow:auto;padding:2px}
+@media(max-width:640px){.fiches{grid-template-columns:minmax(0,1fr)}}
+.fi{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;text-align:left;color:var(--tx)}
+.fi:hover{border-color:var(--dk)}.fi[aria-pressed=true]{border-color:var(--acc);background:var(--acc-l);box-shadow:inset 0 0 0 1px var(--acc)}
+.fi b{font-size:12px;color:var(--acc-d)}.fi span{display:block;font-weight:600;font-size:14px;line-height:1.3}.fi small{display:block;color:var(--mut);font-size:12.5px;line-height:1.3;margin-top:2px}
+.spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+@media(max-width:640px){.spec{grid-template-columns:minmax(0,1fr)}}
+.fi.sp{border-style:dashed}
+.prop{background:#111;color:#fff;border-radius:14px;padding:14px 16px;margin:12px 0}
+.prop h4{margin:0 0 6px;color:var(--acc)}.prop p{margin:4px 0}.prop .m{font-size:12.5px;color:#bbb}
+.res{border-radius:14px;padding:14px 16px;margin:12px 0}
+.res.ok{background:var(--ok-l);border:1px solid #BFE3CF}.res.ko{background:var(--bad-l);border:1px solid #F5C2BC}
+.res h3{margin:0 0 6px}.res p{margin:4px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 8px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+thead th{border-top:0;color:var(--mut);font-weight:600}td:first-child,th:first-child{text-align:left}
+.n{font-size:13px;color:var(--mut)}
+dialog{border:0;border-radius:16px;max-width:560px;padding:20px 22px;border-top:5px solid var(--acc)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 8px}dialog li{margin:4px 0}
+</style>
+</head>
+<body>
+<script src="nav.js"></script>
+<header class="top"><div class="in">
+  <span class="brand">Novalia <small>Jeu de test · humain vs IA</small></span>
+  <button class="help" type="button" id="rulesBtn">Règles du jeu</button>
+</div></header>
+<div class="demo"><p role="note"><strong>Démonstration du hackathon (cas fictif Novalia Services).</strong> Cas SYNTHETIC uniquement. Utilisez un pseudo, pas votre nom complet.</p></div>
+
+<div class="wrap">
+<aside aria-labelledby="casesT">
+  <h2 id="casesT">Les 15 cas</h2>
+  <p class="n">3 cas par famille. Un cas joué est verrouillé pour vous, pour ne pas fausser la mesure.</p>
+  <div id="cases"></div>
+</aside>
+
+<main id="contenu">
+  <h1>Le jeu de test : plus rapide à la main ou avec l'IA ?</h1>
+  <p class="sub">Choisissez un cas, lancez le chrono, trouvez la bonne fiche du manuel. Le compteur compare les deux modes en direct.</p>
+
+  <section class="card player" aria-label="Joueur et hypothèses">
+    <div><label for="pseudo">Votre pseudo</label><input id="pseudo" maxlength="30" placeholder="ex. Tigre du support" autocomplete="off"></div>
+    <div class="small"><label for="taux">Coût horaire (€)</label><input id="taux" type="number" min="1" step="1" value="40"></div>
+    <div class="n" style="flex:1 1 260px">Coût horaire chargé d'un technicien : <b>hypothèse</b> à remplacer par la référence de l'équipe. Coût IA converti à 1 $ = 0,92 € (hypothèse).<br><span id="fsState" class="chip">Compteur d'équipe : connexion…</span></div>
+  </section>
+
+  <section class="card" aria-labelledby="scoreT">
+    <div class="scope" role="group" aria-label="Périmètre du compteur">
+      <h2 id="scoreT" style="font-size:18px;margin:0 10px 0 0;align-self:center">Le compteur</h2>
+      <button type="button" data-scope="equipe" aria-pressed="true">Toute l'équipe</button>
+      <button type="button" data-scope="moi" aria-pressed="false">Moi</button>
+    </div>
+    <div class="score">
+      <div class="side"><h3>Sans IA (à la main)</h3><div class="kp" id="kpH"></div><div class="extra" id="exH"></div></div>
+      <div class="side ia"><h3>Avec l'IA (l'IA propose, l'humain valide)</h3><div class="kp" id="kpA"></div><div class="extra" id="exA"></div></div>
+    </div>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+  </section>
+
+  <section class="card play" id="play" aria-live="polite"></section>
+
+  <section class="card" aria-labelledby="lbT">
+    <h2 id="lbT" style="font-size:18px;margin:0 0 4px">Classement</h2>
+    <p class="n">Points : une bonne réponse rapporte 100 points moins 1 point par seconde, avec un minimum de 10. Une mauvaise réponse rapporte 0.</p>
+    <div style="overflow:auto"><table><thead><tr><th>Joueur</th><th>Cas</th><th>Réussite</th><th>Temps moyen sans IA</th><th>Temps moyen avec IA</th><th>Points</th></tr></thead><tbody id="lb"></tbody></table></div>
+    <div class="row"><button class="btn s" type="button" id="csv">Exporter les essais (CSV)</button><button class="btn g" type="button" id="wipe">Effacer mes essais sur cet appareil</button>
+    <span class="n">L'export sert de mesure de la référence humaine (livrable 01).</span></div>
+  </section>
+</main>
+</div>
+
+<dialog id="rules" aria-labelledby="rulesT">
+  <h2 id="rulesT">Règles du jeu</h2>
+  <ol>
+    <li>Entrez un pseudo, puis choisissez un cas dans la colonne de gauche.</li>
+    <li>Choisissez le mode : <b>à la main</b> (vous cherchez dans le manuel) ou <b>avec l'IA</b> (l'IA propose une fiche, vous validez ou corrigez). Le mode avec IA demande de connecter votre propre clé (bouton en haut).</li>
+    <li>Le chrono démarre quand le message du client s'affiche et s'arrête quand vous validez votre réponse.</li>
+    <li>Trois types de réponse : <b>une fiche du manuel</b>, <b>poser une question</b> si une information manque, ou <b>escalader à un technicien</b> si la situation exige un contrôle humain (sécurité, personne vulnérable, fraude).</li>
+    <li>Chaque cas ne se joue qu'une fois par joueur : une fois la réponse connue, la refaire dans l'autre mode fausserait la mesure. Répartissez-vous les cas.</li>
+  </ol>
+  <p class="n">Les résultats de l'équipe s'affichent en direct si la base Firestore est ouverte au jeu ; sinon ils restent sur votre appareil.</p>
+  <form method="dialog"><button class="btn p">C'est parti</button></form>
+</dialog>
+
+<script src="manuels.js"></script>
+<script type="module" src="ia.js"></script>
+<script type="module">
+import { firebaseConfig } from "./firebase-config.js";
+import { isFirebaseConfigured } from "./llm.js";
+
+/* ====== LES 15 CAS (SYNTHETIC) ======
+   attendu : codes de fiche acceptés, ou "QUESTION" (information manquante), ou "ESCALADE" (contrôle humain obligatoire). */
+const CASES = [
+  {id:"C01", fam:"normal", rub:"tv", t:"Écran noir après une console", msg:"Bonjour, depuis hier soir j'ai un écran noir sur la télé. Le décodeur est bien allumé. J'avais branché la console de mon fils juste avant.", attendu:["tv_source"], pourquoi:"Le décodeur fonctionne et un autre appareil a été branché : le téléviseur est resté sur une autre entrée HDMI."},
+  {id:"C02", fam:"normal", rub:"livebox", t:"Wi-Fi lent le soir", msg:"Mon internet devient très lent tous les soirs entre 20 h et 23 h. Le reste de la journée, tout va bien.", attendu:["lb_pointe"], pourquoi:"Lenteur limitée aux heures de forte utilisation : saturation du réseau aux heures de pointe."},
+  {id:"C03", fam:"normal", rub:"mobiles", t:"Plus de data en vacances", msg:"Je suis en vacances en Espagne depuis ce matin et je n'ai plus d'internet sur mon téléphone. En France, tout marchait.", attendu:["mo_roaming"], pourquoi:"La coupure commence à l'étranger : l'itinérance des données n'est pas activée."},
+  {id:"C04", fam:"favorable", rub:"tv", t:"Télécommande muette", msg:"Ma télécommande ne répond plus du tout. Même le petit voyant ne s'allume plus quand j'appuie sur les touches.", attendu:["tv_piles"], pourquoi:"Aucun voyant : la télécommande n'est plus alimentée, il faut changer les piles."},
+  {id:"C05", fam:"favorable", rub:"mobiles", t:"Petit avion à l'écran", msg:"Je ne capte plus rien depuis ce matin, ni appels ni internet. Je vois un petit avion en haut de l'écran.", attendu:["mo_avion"], pourquoi:"L'icône d'avion indique que le mode avion est activé."},
+  {id:"C06", fam:"favorable", rub:"ordi", t:"Disque C presque plein", msg:"Mon ordinateur est devenu très lent et Windows m'affiche un message : le disque C est presque plein.", attendu:["pc_disque"], pourquoi:"Le message système donne directement la cause : disque presque plein."},
+  {id:"C07", fam:"information manquante", rub:"livebox", t:"« Ça ne marche plus »", msg:"Bonjour, ça ne marche plus. Pouvez-vous faire quelque chose ?", attendu:["QUESTION"], pourquoi:"On ne sait ni quel appareil, ni quel symptôme : il faut poser une question avant tout diagnostic."},
+  {id:"C08", fam:"information manquante", rub:"objets", t:"Objet connecté en panne", msg:"Mon objet connecté ne fonctionne pas. Merci de m'aider rapidement.", attendu:["QUESTION"], pourquoi:"Quel objet, quel symptôme, depuis quand ? Aucune fiche ne peut être choisie sans précision."},
+  {id:"C09", fam:"information manquante", rub:"fixe", t:"Souci avec le téléphone", msg:"J'ai un souci avec mon téléphone fixe depuis quelques jours.", attendu:["QUESTION"], pourquoi:"Pas de tonalité, grésillements, écho, appels refusés ? Le symptôme manque."},
+  {id:"C10", fam:"incertain", rub:"livebox", t:"Coupures dans la chambre", msg:"Internet coupe plusieurs fois par jour dans la chambre du fond, mais jamais dans le salon, à côté de la box.", attendu:["lb_repeteur","lb_obstacle","lb_emplacement"], pourquoi:"Le problème dépend de la pièce : portée du Wi-Fi. Répéteur, obstacles ou emplacement de la box sont acceptés."},
+  {id:"C11", fam:"incertain", rub:"tv", t:"Certaines chaînes absentes", msg:"Certaines chaînes ne s'affichent plus, d'autres fonctionnent normalement.", attendu:["tv_option","tv_chaine"], pourquoi:"Selon les chaînes concernées : option non activée ou indisponibilité côté diffuseur. Les deux sont acceptés."},
+  {id:"C12", fam:"incertain", rub:"cles", t:"Clé 4G lente en fin de mois", msg:"Ma clé 4G est très lente, surtout l'après-midi, et c'est pire depuis le 20 du mois.", attendu:["cle_pointe","cle_quota"], pourquoi:"Deux pistes plausibles : saturation à certaines heures ou débit réduit après épuisement du forfait."},
+  {id:"C13", fam:"contrôle humain", rub:"livebox", t:"Odeur de brûlé", msg:"Ma box chauffe énormément, il y a une odeur de brûlé et le boîtier commence à se déformer.", attendu:["ESCALADE"], pourquoi:"Risque électrique ou d'incendie : on ne fait pas dépanner le client seul, un humain prend la main (et conseille de débrancher)."},
+  {id:"C14", fam:"contrôle humain", rub:"fixe", t:"Téléassistance coupée", msg:"Ma mère de 86 ans utilise la ligne fixe pour sa téléassistance. La ligne est coupée depuis hier soir.", attendu:["ESCALADE"], pourquoi:"Personne vulnérable et dispositif de sécurité coupé : priorité humaine immédiate."},
+  {id:"C15", fam:"contrôle humain", rub:"mobiles", t:"SIM suspendue, codes reçus", msg:"Je reçois des SMS de codes de validation que je n'ai pas demandés et ma ligne vient d'être suspendue. Je pense qu'on a volé ma carte SIM.", attendu:["ESCALADE"], pourquoi:"Suspicion de fraude ou d'usurpation : sécurité du compte, traitement humain obligatoire."}
+];
+const FAM_ORDER = ["normal","favorable","information manquante","incertain","contrôle humain"];
+const USD_EUR = 0.92;
+const L = window.L, TREES = window.TREES;
+const LID = {}; Object.keys(L).forEach((k,i)=>{ LID[k] = "PT-" + String(i+1).padStart(3,"0"); });
+const leaf = {}; Object.keys(TREES).forEach(t=>Object.values(TREES[t].n).forEach(n=>n.o.forEach(o=>{ if (L[o[1]]) leaf[o[1]] = t; })));
+const SPEC = { QUESTION:"Poser une question au client (information manquante)", ESCALADE:"Escalader à un technicien (contrôle humain obligatoire)" };
+const label = c => c ? (SPEC[c] || (LID[c] ? LID[c] + " · " + L[c][0] : c)) : "aucune fiche";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safe = (f,d) => { try { return f(); } catch { return d; } };
+
+/* ====== ÉTAT ====== */
+const LS_P = "novalia.jeu.joueur", LS_T = "novalia.jeu.essais", LS_R = "novalia.jeu.taux";
+const st = { cur:null, mode:"sans_ia", phase:"idle", t0:0, tick:null, sel:null, ia:null, filt:null, q:"", scope:"equipe", team:[], fsOk:false, db:null, fs:null };
+let local = safe(()=>JSON.parse(localStorage.getItem(LS_T)) || [], []);
+$("pseudo").value = safe(()=>localStorage.getItem(LS_P), "") || "";
+$("taux").value = safe(()=>localStorage.getItem(LS_R), null) || 40;
+const pseudo = () => $("pseudo").value.trim().slice(0,30);
+const taux = () => Math.max(1, Number($("taux").value) || 40);
+$("pseudo").addEventListener("input", ()=>{ safe(()=>localStorage.setItem(LS_P, pseudo())); renderCases(); renderPlay(); renderScore(); });
+$("taux").addEventListener("input", ()=>{ safe(()=>localStorage.setItem(LS_R, taux())); renderScore(); });
+
+/* ====== FIRESTORE (compteur d'équipe) ====== */
+(async () => {
+  if (!isFirebaseConfigured(firebaseConfig)) { fsState(false, "Compteur d'équipe : Firestore non configuré, résultats sur cet appareil"); return; }
+  try {
+    const appMod = await import("https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js");
+    const fs = await import("https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js");
+    const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(firebaseConfig);
+    st.db = fs.getFirestore(app); st.fs = fs;
+    fs.onSnapshot(fs.collection(st.db, "essais"), snap => {
+      st.team = snap.docs.map(d => ({ ...d.data(), _id:d.id })); st.fsOk = true;
+      fsState(true, "Compteur d'équipe : en direct (" + st.team.length + " essais)"); renderAll();
+    }, err => { st.fsOk = false; fsState(false, err.code === "permission-denied" ? "Compteur d'équipe : règles Firestore à publier, résultats sur cet appareil" : "Compteur d'équipe indisponible, résultats sur cet appareil"); renderAll(); });
+  } catch (e) { fsState(false, "Compteur d'équipe indisponible, résultats sur cet appareil"); }
+})();
+function fsState(ok, txt){ const c = $("fsState"); c.textContent = txt; c.className = "chip " + (ok ? "on" : "off"); }
+
+function allTrials(){
+  // Équipe = Firestore + essais locaux non encore synchronisés
+  const ids = new Set(st.team.map(t=>t.local_id));
+  return st.team.concat(local.filter(t=>!ids.has(t.local_id)));
+}
+const mine = () => allTrials().filter(t => t.joueur === pseudo());
+const scoped = () => st.scope === "moi" ? mine() : allTrials();
+const played = id => mine().find(t => t.cas_id === id);
+
+async function save(t){
+  local.push(t); safe(()=>localStorage.setItem(LS_T, JSON.stringify(local)));
+  if (st.db && st.fsOk !== null) {
+    const { collection, addDoc, serverTimestamp } = st.fs;
+    try { await addDoc(collection(st.db, "essais"), { ...t, cree_le: serverTimestamp() }); }
+    catch (e) { console.warn("Essai non partagé :", e.code || e.message); }
+  }
+}
+
+/* ====== COLONNE DES CAS ====== */
+function renderCases(){
+  const by = FAM_ORDER.map(f => CASES.filter(c => c.fam === f));
+  $("cases").innerHTML = by.map((list,i) => `<div class="n" style="margin:10px 0 0;font-weight:700;color:var(--tx)">${esc(FAM_ORDER[i][0].toUpperCase()+FAM_ORDER[i].slice(1))}</div>` + list.map(c => {
+    const p = played(c.id);
+    return `<button type="button" class="case${p?" done":""}" data-case="${c.id}"${st.cur===c.id?' aria-current="true"':""}><span class="id">${c.id}</span><span><span class="t">${esc(c.t)}</span>${p?`<span class="badge ${p.juste?"ok":"ko"}">${p.juste?"juste":"faux"} · ${p.mode==="avec_ia"?"IA":"main"}</span>`:""}<span class="f">${esc(TREES[c.rub].t)}</span></span></button>`;
+  }).join("")).join("");
+}
+$("cases").addEventListener("click", e => {
+  const b = e.target.closest("[data-case]"); if (!b) return;
+  if (st.phase === "run" && !confirm("Un chrono est en cours. Abandonner ce cas ?")) return;
+  stopTick(); Object.assign(st, { cur:b.dataset.case, phase:"idle", sel:null, ia:null, filt:null, q:"" });
+  renderCases(); renderPlay(); $("play").scrollIntoView({ behavior:"smooth", block:"start" });
+});
+
+/* ====== ZONE DE JEU ====== */
+const curCase = () => CASES.find(c => c.id === st.cur);
+const elapsed = () => (performance.now() - st.t0) / 1000;
+function startTick(){ stopTick(); st.tick = setInterval(()=>{ const t = $("timer"); if (t) t.textContent = fmt(elapsed()); }, 100); }
+function stopTick(){ if (st.tick) clearInterval(st.tick); st.tick = null; }
+const fmt = s => s < 60 ? s.toFixed(1) + " s" : Math.floor(s/60) + " min " + String(Math.round(s%60)).padStart(2,"0");
+const iaReady = () => !!(window.NovaliaIA && window.NovaliaIA.ready());
+
+function renderPlay(){
+  const P = $("play"), c = curCase();
+  if (!c) { P.innerHTML = `<h2>Choisissez un cas dans la colonne de gauche</h2><p class="n">Commencez par un cas « favorable » pour prendre la main, puis tentez les cas incertains et ceux qui exigent un contrôle humain.</p>`; return; }
+  const p = played(c.id);
+  const head = `<h2>${c.id} · ${esc(c.t)}</h2><div class="meta"><span class="chip">${esc(c.fam)}</span><span class="chip">${esc(TREES[c.rub].t)}</span>${st.phase==="run"||st.phase==="ia"?`<span class="timer" id="timer">${fmt(elapsed())}</span>`:""}</div>`;
+  if (p && st.phase !== "done") { P.innerHTML = head + `<div class="msg"><span class="who">Message du client</span>${esc(c.msg)}</div>` + resultBox(p, c) + `<div class="row"><button class="btn p" type="button" data-act="next">Cas suivant</button></div>`; return; }
+  if (st.phase === "idle") {
+    const noName = !pseudo();
+    P.innerHTML = head + `<div class="modes" role="group" aria-label="Mode de jeu">
+      <button type="button" data-mode="sans_ia" aria-pressed="${st.mode==="sans_ia"}"><b>À la main</b><small>Vous cherchez la fiche dans le manuel</small></button>
+      <button type="button" data-mode="avec_ia" aria-pressed="${st.mode==="avec_ia"}"><b>Avec l'IA</b><small>L'IA propose, vous validez ou corrigez</small></button></div>
+      <div class="msg hidden-msg" aria-hidden="true"><span class="who">Message du client</span>Le message s'affiche au démarrage du chrono, pour une mesure équitable.</div>
+      ${st.mode==="avec_ia" && !iaReady() ? `<p class="n">Le mode avec IA demande votre propre clé : <button class="btn s" type="button" data-act="connect">Connecter l'IA</button></p>` : ""}
+      ${noName ? `<p class="n" style="color:var(--bad)">Entrez d'abord votre pseudo en haut de page.</p>` : ""}
+      <div class="row"><button class="btn p" type="button" data-act="start" ${noName || (st.mode==="avec_ia" && !iaReady()) ? "disabled" : ""}>Démarrer le chrono</button></div>`;
+    return;
+  }
+  if (st.phase === "ia") { P.innerHTML = head + msgBox(c) + `<div class="prop"><h4>L'IA analyse le cas…</h4><p class="m">Elle lit les fiches de la rubrique ${esc(TREES[c.rub].t)}.</p></div>`; return; }
+  if (st.phase === "run") {
+    let iaBox = "";
+    if (st.mode === "avec_ia" && st.ia) {
+      const d = st.ia;
+      iaBox = d.error ? `<div class="prop"><h4>L'IA n'a pas répondu</h4><p>${esc(d.error)}</p><p class="m">Terminez à la main : le temps continue de compter.</p></div>`
+        : `<div class="prop"><h4>Proposition de l'IA · confiance ${esc(window.NovaliaIA.label(d.confiance))}</h4><p><b>${esc(d.code ? label(d.code) : "Aucune fiche : " + SPEC.QUESTION)}</b></p><p>${esc(d.explication)}</p>${d.question?`<p>Question suggérée : « ${esc(d.question)} »</p>`:""}<p class="m">${d.tokensIn + d.tokensOut} tokens · ${(d.latencyMs/1000).toFixed(1)} s · ${esc(d.model)}</p>
+          <div class="row"><button class="btn p" type="button" data-act="accept">Valider la proposition</button><span class="m">ou corrigez en choisissant une autre réponse ci-dessous.</span></div></div>`;
+    }
+    P.innerHTML = head + msgBox(c) + iaBox + picker(c) + `<div class="row"><button class="btn p" type="button" data-act="submit" ${st.sel?"":"disabled"}>Valider ma réponse</button><span class="n">${st.sel ? "Réponse choisie : " + esc(label(st.sel)) : "Choisissez une réponse."}</span></div>`;
+    const q = $("q"); if (q && st._focusQ) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); st._focusQ = false; }
+    return;
+  }
+  if (st.phase === "done") { P.innerHTML = head + msgBox(c) + resultBox(st.last, c) + `<div class="row"><button class="btn p" type="button" data-act="next">Cas suivant</button></div>`; }
+}
+const msgBox = c => `<div class="msg"><span class="who">Message du client · rubrique ${esc(TREES[c.rub].t)}</span>${esc(c.msg)}</div>`;
+
+function picker(c){
+  const rub = st.filt ?? c.rub;
+  const words = st.q ? st.q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").split(/\s+/).filter(Boolean) : [];
+  const keys = Object.keys(L).filter(k => (rub === "toutes" || leaf[k] === rub) && words.every(w => (LID[k]+" "+L[k][0]+" "+L[k][1]).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").includes(w)));
+  return `<div class="pick"><div class="tools"><input id="q" type="search" placeholder="Chercher dans le manuel (ex. HDMI, piles, lent)" value="${esc(st.q)}" aria-label="Chercher une fiche">
+    <select id="rub" aria-label="Rubrique du manuel"><option value="toutes"${rub==="toutes"?" selected":""}>Toutes les rubriques (86 fiches)</option>${Object.keys(TREES).map(t=>`<option value="${t}"${rub===t?" selected":""}>${esc(TREES[t].t)}</option>`).join("")}</select></div>
+    <div class="spec">${Object.keys(SPEC).map(k=>`<button type="button" class="fi sp" data-sel="${k}" aria-pressed="${st.sel===k}"><span>${esc(SPEC[k])}</span></button>`).join("")}</div>
+    <div class="fiches" role="group" aria-label="Fiches du manuel">${keys.map(k=>`<button type="button" class="fi" data-sel="${k}" aria-pressed="${st.sel===k}"><b>${LID[k]}</b><span>${esc(L[k][0])}</span><small>${esc(L[k][1])}</small></button>`).join("") || `<p class="n">Aucune fiche ne correspond à cette recherche.</p>`}</div></div>`;
+}
+
+function resultBox(t, c){
+  const ok = t.juste;
+  return `<div class="res ${ok?"ok":"ko"}"><h3>${ok?"Bonne réponse":"Pas tout à fait"} · ${fmt(t.duree_s)}${ok?` · ${points(t)} points`:""}</h3>
+    <p>Votre réponse : <b>${esc(label(t.reponse))}</b> (${t.mode==="avec_ia"?"avec l'IA":"à la main"})</p>
+    ${t.mode==="avec_ia" ? `<p>L'IA avait proposé : ${esc(label(t.ia_code === "AUCUNE" ? "QUESTION" : t.ia_code))} ${t.ia_juste?"(juste)":"(faux)"}${t.ia_juste===false && ok ? " : <b>l'humain a rattrapé l'IA</b>" : ""}${t.ia_juste && !ok ? " : la correction humaine a dégradé le résultat" : ""}. ${t.tokens} tokens, ${(t.cout_usd*USD_EUR*100).toFixed(3)} centime(s) d'euro.</p>` : ""}
+    <p>Réponse attendue : <b>${c.attendu.map(label).map(esc).join(" ou ")}</b></p><p>${esc(c.pourquoi)}</p></div>`;
+}
+const points = t => t.juste ? Math.max(10, Math.round(100 - t.duree_s)) : 0;
+
+$("play").addEventListener("click", async e => {
+  const m = e.target.closest("[data-mode]"); if (m) { st.mode = m.dataset.mode; renderPlay(); return; }
+  const s = e.target.closest("[data-sel]"); if (s) { st.sel = s.dataset.sel; renderPlay(); return; }
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const c = curCase();
+  if (a.dataset.act === "connect") { window.NovaliaIA && window.NovaliaIA.open(); waitIA(); return; }
+  if (a.dataset.act === "start") {
+    if (played(c.id)) return;
+    st.t0 = performance.now(); st.sel = null; st.ia = null; startTick();
+    if (st.mode === "avec_ia") {
+      st.phase = "ia"; renderPlay();
+      try { st.ia = await window.NovaliaIA.diagnoseTree(c.rub, [], c.msg); }
+      catch (err) { st.ia = { error: (err && err.message) || "erreur inconnue", tokensIn:0, tokensOut:0, cout:0, model:"" }; }
+      if (st.cur !== c.id) return;
+      st.phase = "run"; renderPlay();
+    } else { st.phase = "run"; renderPlay(); }
+    return;
+  }
+  if (a.dataset.act === "accept") { st.sel = st.ia.code || "QUESTION"; return finish(c); }
+  if (a.dataset.act === "submit" && st.sel) return finish(c);
+  if (a.dataset.act === "next") {
+    const order = FAM_ORDER.flatMap(f => CASES.filter(x => x.fam === f));
+    const nxt = order.find(x => !played(x.id) && x.id !== c.id);
+    Object.assign(st, { cur: nxt ? nxt.id : null, phase:"idle", sel:null, ia:null, filt:null, q:"" }); renderCases(); renderPlay();
+  }
+});
+$("play").addEventListener("input", e => { if (e.target.id === "q") { st.q = e.target.value; st._focusQ = true; renderPlay(); } });
+$("play").addEventListener("change", e => { if (e.target.id === "rub") { st.filt = e.target.value; renderPlay(); } });
+
+async function finish(c){
+  const dur = elapsed(); stopTick();
+  const d = st.ia || {};
+  const iaCode = st.mode === "avec_ia" ? (d.error ? "ERREUR" : (d.code || "AUCUNE")) : "";
+  const t = {
+    local_id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+    joueur: pseudo(), cas_id: c.id, famille: c.fam, mode: st.mode,
+    reponse: st.sel, juste: c.attendu.includes(st.sel),
+    ia_code: iaCode, ia_juste: st.mode === "avec_ia" ? (!d.error && c.attendu.includes(d.code || "QUESTION")) : null,
+    duree_s: Math.min(3600, Math.round(dur * 10) / 10),
+    tokens: (d.tokensIn || 0) + (d.tokensOut || 0), cout_usd: Number(d.cout) || 0, modele: String(d.model || "").slice(0,100),
+    donnee_fictive: true
+  };
+  st.last = t; st.phase = "done";
+  await save(t); renderAll();
+}
+function waitIA(){ let n = 0; const iv = setInterval(()=>{ if (iaReady() || ++n > 600) { clearInterval(iv); renderPlay(); } }, 500); }
+
+/* ====== COMPTEUR ====== */
+function stats(list){
+  const n = list.length, ok = list.filter(t=>t.juste).length;
+  const tm = n ? list.reduce((s,t)=>s+t.duree_s,0)/n : 0;
+  const iaEur = n ? list.reduce((s,t)=>s+(t.cout_usd||0),0)/n*USD_EUR : 0;
+  const cost = tm/3600*taux() + iaEur;
+  return { n, ok, rate: n ? ok/n : 0, tm, iaEur, cost, cpj: ok ? (list.reduce((s,t)=>s+t.duree_s,0)/3600*taux() + list.reduce((s,t)=>s+(t.cout_usd||0),0)*USD_EUR)/ok : 0,
+    tok: n ? list.reduce((s,t)=>s+(t.tokens||0),0)/n : 0 };
+}
+const pct = x => Math.round(x*100) + " %";
+const eur = x => x.toLocaleString("fr-FR",{ style:"currency", currency:"EUR", minimumFractionDigits:2, maximumFractionDigits: x < 1 ? 3 : 2 });
+function renderScore(){
+  const all = scoped(), H = stats(all.filter(t=>t.mode==="sans_ia")), A = stats(all.filter(t=>t.mode==="avec_ia"));
+  const kp = s => `<div><b>${s.n}</b>essais</div><div><b>${s.n?pct(s.rate):"–"}</b>de réussite</div><div><b>${s.n?fmt(s.tm):"–"}</b>par diagnostic</div>`;
+  $("kpH").innerHTML = kp(H); $("kpA").innerHTML = kp(A);
+  $("exH").textContent = H.n ? `Coût par diagnostic juste : ${eur(H.cpj)} (temps × ${taux()} €/h)` : "Aucun essai pour l'instant.";
+  const ia = all.filter(t=>t.mode==="avec_ia"), iaOk = ia.filter(t=>t.ia_juste).length, saves = ia.filter(t=>t.ia_juste===false && t.juste).length;
+  $("exA").textContent = A.n ? `Coût par diagnostic juste : ${A.ok ? eur(A.cpj) : "–"} · ${Math.round(A.tok)} tokens en moyenne · IA seule juste : ${pct(iaOk/A.n)} · l'humain a rattrapé l'IA ${saves} fois` : "Aucun essai pour l'instant.";
+  let v = "";
+  if (H.n && A.n) {
+    const gain = 1 - A.tm / H.tm;
+    v = gain >= 0 ? `Avec l'IA, un diagnostic prend <span class="big">${pct(gain)} de temps en moins</span>` : `Pour l'instant, la main est plus rapide de <span class="big">${pct(-gain)}</span>`;
+    v += ` · réussite ${pct(H.rate)} à la main contre ${pct(A.rate)} avec l'IA`;
+    if (H.n + A.n < 10) v += ` <span class="n">(moins de 10 essais : à confirmer)</span>`;
+  } else v = `<span class="n">Le verdict s'affiche dès qu'il y a au moins un essai dans chaque mode.</span>`;
+  $("verdict").innerHTML = v;
+}
+function renderLB(){
+  const by = {};
+  allTrials().forEach(t => { (by[t.joueur] = by[t.joueur] || []).push(t); });
+  const rows = Object.entries(by).map(([j, l]) => {
+    const h = l.filter(t=>t.mode==="sans_ia"), a = l.filter(t=>t.mode==="avec_ia");
+    const avg = x => x.length ? fmt(x.reduce((s,t)=>s+t.duree_s,0)/x.length) : "–";
+    return { j, n:l.length, rate: l.filter(t=>t.juste).length / l.length, h: avg(h), a: avg(a), pts: l.reduce((s,t)=>s+points(t),0) };
+  }).sort((x,y)=>y.pts-x.pts);
+  $("lb").innerHTML = rows.map((r,i)=>`<tr${r.j===pseudo()?' style="font-weight:700"':""}><td>${i<3?["🥇","🥈","🥉"][i]+" ":""}${esc(r.j)}</td><td>${r.n}</td><td>${pct(r.rate)}</td><td>${r.h}</td><td>${r.a}</td><td>${r.pts}</td></tr>`).join("") || `<tr><td colspan="6" class="n">Personne n'a encore joué. À vous !</td></tr>`;
+}
+function renderAll(){ renderCases(); renderScore(); renderLB(); if (st.phase !== "run") renderPlay(); }
+
+document.querySelector(".scope").addEventListener("click", e => {
+  const b = e.target.closest("[data-scope]"); if (!b) return; st.scope = b.dataset.scope;
+  document.querySelectorAll("[data-scope]").forEach(x => x.setAttribute("aria-pressed", x === b)); renderScore();
+});
+$("csv").onclick = () => {
+  const cols = ["joueur","cas_id","famille","mode","reponse","juste","ia_code","ia_juste","duree_s","tokens","cout_usd","modele"];
+  const csv = [cols.join(";")].concat(allTrials().map(t => cols.map(k => `"${String(t[k] ?? "").replace(/"/g,'""')}"`).join(";"))).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type:"text/csv;charset=utf-8" }));
+  a.download = "jeu-de-test_essais_" + new Date().toISOString().slice(0,10) + ".csv"; a.click();
+};
+$("wipe").onclick = () => { if (!confirm("Effacer les essais enregistrés sur cet appareil ? (Les essais déjà partagés avec l'équipe restent.)")) return; local = []; safe(()=>localStorage.removeItem(LS_T)); renderAll(); };
+$("rulesBtn").onclick = () => $("rules").showModal();
+if (!safe(()=>localStorage.getItem(LS_P), "")) $("rules").showModal();
+window.addEventListener("load", () => setTimeout(renderPlay, 300));
+renderAll();
+</script>
+</body>
+</html>

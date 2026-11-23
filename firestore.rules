@@ -104,5 +104,38 @@ service cloud.firestore {
 
       allow update, delete: if false;
     }
+
+    // Jeu de test : un document par essai (pseudo uniquement, cas SYNTHETIC)
+    match /essais/{id} {
+
+      allow read: if true;
+
+      allow create: if
+        request.resource.data.keys().hasOnly([
+          'local_id', 'joueur', 'cas_id', 'famille', 'mode', 'reponse', 'juste', 'ia_code', 'ia_juste',
+          'duree_s', 'tokens', 'cout_usd', 'modele', 'cree_le', 'donnee_fictive'
+        ])
+        && request.resource.data.keys().hasAll([
+          'local_id', 'joueur', 'cas_id', 'famille', 'mode', 'reponse', 'juste', 'ia_code', 'ia_juste',
+          'duree_s', 'tokens', 'cout_usd', 'modele', 'cree_le', 'donnee_fictive'
+        ])
+        && request.resource.data.local_id is string && request.resource.data.local_id.size() <= 40
+        && request.resource.data.joueur is string && request.resource.data.joueur.size() >= 1 && request.resource.data.joueur.size() <= 30
+        && request.resource.data.cas_id is string && request.resource.data.cas_id.size() <= 10
+        && request.resource.data.famille is string && request.resource.data.famille.size() <= 40
+        && request.resource.data.mode in ['sans_ia', 'avec_ia']
+        && request.resource.data.reponse is string && request.resource.data.reponse.size() <= 40
+        && request.resource.data.juste is bool
+        && request.resource.data.ia_code is string && request.resource.data.ia_code.size() <= 40
+        && (request.resource.data.ia_juste == null || request.resource.data.ia_juste is bool)
+        && request.resource.data.duree_s is number && request.resource.data.duree_s >= 0 && request.resource.data.duree_s <= 3600
+        && request.resource.data.tokens is int && request.resource.data.tokens >= 0
+        && request.resource.data.cout_usd is number && request.resource.data.cout_usd >= 0
+        && request.resource.data.modele is string && request.resource.data.modele.size() <= 100
+        && request.resource.data.cree_le == request.time
+        && request.resource.data.donnee_fictive == true;
+
+      allow update, delete: if false;
+    }
   }
 }
