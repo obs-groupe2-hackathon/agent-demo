@@ -8,6 +8,8 @@ Prototype pédagogique, non officiel. Données **SYNTHETIC** uniquement.
 - **Bouton « Connecter l'IA »** dans l'en-tête : chacun saisit son fournisseur et sa clé (Groq par défaut). Sans clé, le portail fonctionne avec ses seules règles.
 - **Mesures** : chaque parcours crée une `demande` et un `diagnostic_produit` dans Firestore (source règle / IA / aucun, tokens, coût, durée, résolu ou non), base du coût par diagnostic validé. Aucun nom ni e-mail n'y est enregistré.
 
+**Tableau de bord (`pilotage.html`)** : indicateurs calculés en direct depuis Firestore (coût LLM par diagnostic validé, tokens, délai, part des parcours sans IA), sensibilité du ROI et limites. Hors connexion, il affiche la mesure figée du 23/11/2026.
+
 **Labo de mesure (`labo.html`)** : comparaison agent initial / agent optimisé (jeu de test, Valider / Rejeter, coût par diagnostic validé). La connexion à l'IA est partagée avec le portail.
 
 > Le webhook Make du portail d'origine est retiré de ce dépôt public (`HOOK` vide) : n'importe qui pourrait sinon l'appeler. Le remettre seulement dans une copie privée.
