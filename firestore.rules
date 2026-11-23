@@ -57,5 +57,52 @@ service cloud.firestore {
 
       allow update, delete: if false;
     }
+      // Portail : une demande par parcours (sans nom ni e-mail)
+    match /demandes/{id} {
+
+      allow read: if true;
+
+      allow create: if
+        request.resource.data.keys().hasOnly(['dossier_id', 'equipement', 'reponses', 'cree_le', 'donnee_fictive'])
+        && request.resource.data.keys().hasAll(['dossier_id', 'equipement', 'reponses', 'cree_le', 'donnee_fictive'])
+        && request.resource.data.dossier_id is string && request.resource.data.dossier_id.size() <= 40
+        && request.resource.data.equipement is string && request.resource.data.equipement.size() <= 100
+        && request.resource.data.reponses is string && request.resource.data.reponses.size() <= 2000
+        && request.resource.data.cree_le == request.time
+        && request.resource.data.donnee_fictive == true;
+
+      allow update, delete: if false;
+    }
+
+    // Portail : un diagnostic produit par demande (base du coût par diagnostic validé)
+    match /diagnostics_produits/{id} {
+
+      allow read: if true;
+
+      allow create: if
+        request.resource.data.keys().hasOnly([
+          'demande_id', 'diagnostic_code', 'source', 'canal', 'resultat', 'confiance', 'modele',
+          'tokens', 'cout_usd', 'duree_s', 'valide', 'cree_le', 'donnee_fictive'
+        ])
+        && request.resource.data.keys().hasAll([
+          'demande_id', 'diagnostic_code', 'source', 'canal', 'resultat', 'confiance', 'modele',
+          'tokens', 'cout_usd', 'duree_s', 'valide', 'cree_le', 'donnee_fictive'
+        ])
+        && request.resource.data.demande_id is string && request.resource.data.demande_id.size() <= 100
+        && request.resource.data.diagnostic_code is string && request.resource.data.diagnostic_code.size() <= 40
+        && request.resource.data.source in ['regle', 'cache', 'IA', 'aucun']
+        && request.resource.data.canal in ['formulaire', 'chat']
+        && request.resource.data.resultat is string && request.resource.data.resultat.size() <= 100
+        && request.resource.data.confiance in ['elevee', 'moyenne', 'faible', 'regle', 'aucune']
+        && request.resource.data.modele is string && request.resource.data.modele.size() <= 100
+        && request.resource.data.tokens is int && request.resource.data.tokens >= 0
+        && request.resource.data.cout_usd is number && request.resource.data.cout_usd >= 0
+        && request.resource.data.duree_s is int && request.resource.data.duree_s >= 0
+        && (request.resource.data.valide == null || request.resource.data.valide is bool)
+        && request.resource.data.cree_le == request.time
+        && request.resource.data.donnee_fictive == true;
+
+      allow update, delete: if false;
+    }
   }
 }

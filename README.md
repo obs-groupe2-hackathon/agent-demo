@@ -1,13 +1,24 @@
-# Agent de diagnostic Novalia (hackathon IAE × Orange Business)
+# Portail d'assistance Novalia + agent IA (hackathon IAE × Orange Business)
 
 Prototype pédagogique, non officiel. Données **SYNTHETIC** uniquement.
 
-Page web de conversation avec un modèle de langage. Chaque utilisateur choisit son fournisseur (Groq, ChatGPT, Claude, Gemini ou un service compatible OpenAI) et colle **sa propre clé API**. Le modèle est facultatif : laissé vide, l'application en choisit un qui fonctionne. L'agent se souvient des 20 derniers messages. Son rôle (message système) se modifie dans la page. La session mesure les tokens, le délai et le coût estimé par échange.
+**Page d'accueil (`index.html`)** : le portail d'assistance Novalia conçu par l'équipe (rubriques, questions guidées, FAQ commerciale, chat), avec les 7 manuels de dépannage (86 fiches) de `orange-mvp/data/synthetic/base-connaissances`.
+- **Les règles d'abord (0 token)** : les questions guidées et le chat répondent seuls quand une fiche correspond.
+- **L'IA ensuite, seulement si les règles ne concluent pas** (« Autre problème » dans le formulaire, question hors règles dans le chat). Elle reçoit les fiches du manuel et doit en choisir une, ou répondre « aucune » : une fiche inventée est refusée. Le diagnostic affiché est le texte du manuel, avec la mention « choisie par l'IA, à valider ».
+- **Bouton « Connecter l'IA »** dans l'en-tête : chacun saisit son fournisseur et sa clé (Groq par défaut). Sans clé, le portail fonctionne avec ses seules règles.
+- **Mesures** : chaque parcours crée une `demande` et un `diagnostic_produit` dans Firestore (source règle / IA / aucun, tokens, coût, durée, résolu ou non), base du coût par diagnostic validé. Aucun nom ni e-mail n'y est enregistré.
+
+**Labo de mesure (`labo.html`)** : comparaison agent initial / agent optimisé (jeu de test, Valider / Rejeter, coût par diagnostic validé). La connexion à l'IA est partagée avec le portail.
+
+> Le webhook Make du portail d'origine est retiré de ce dépôt public (`HOOK` vide) : n'importe qui pourrait sinon l'appeler. Le remettre seulement dans une copie privée.
 
 | Fichier | Rôle | Où |
 |---|---|---|
-| `index.html` | Structure et apparence (connexion, conversation, mesures) | GitHub |
-| `app.js` | Fournisseurs, appel au modèle, conversation, mesures, Firestore | GitHub |
+| `index.html` | Portail Novalia (interface de l'équipe, manuels intégrés) | GitHub |
+| `ia.js` | Couche IA du portail : connexion, choix de fiche par l'IA, enregistrement Firestore | GitHub |
+| `llm.js` | Appel aux fournisseurs d'IA (partagé portail / labo) | GitHub |
+| `labo.html` | Labo de mesure agent initial / optimisé | GitHub |
+| `app.js` | Logique du labo | GitHub |
 | `firebase-config.js` | Configuration Firebase (publique), à remplir | GitHub |
 | `firestore.rules` | Règles de sécurité de la base | Collé dans la console Firebase |
 | `README.md` | Ce fichier | GitHub |
@@ -18,7 +29,7 @@ Page web de conversation avec un modèle de langage. Chaque utilisateur choisit 
 1. Dans le dépôt, déposer `index.html`, `app.js`, `firebase-config.js`, `README.md` (et `firestore.rules`) à la racine. Vérifier qu'aucun nom n'a de « (1) ».
 2. **Settings → Pages → Deploy from a branch**, branche `main`, dossier `/ (root)`, **Save**.
 3. Attendre 1 à 2 minutes, ouvrir l'adresse affichée (`https://<compte>.github.io/<dépôt>/`).
-4. Choisir Groq, laisser Modèle vide, coller la clé, **Se connecter**, cliquer **Exemple 1**, **Envoyer**.
+4. Cliquer **Connecter l'IA**, laisser Groq et Modèle vide, coller la clé, **Se connecter**. Ouvrir une rubrique, répondre **Autre problème**, puis **Analyser avec l'IA**.
 
 > Dans notre workflow, `main` est la version DEMO. Pendant le BUILD, publier Pages depuis `develop` ou tester en local (`python -m http.server` dans le dossier, puis http://localhost:8000).
 
@@ -37,7 +48,7 @@ Page web de conversation avec un modèle de langage. Chaque utilisateur choisit 
 - **Validation par l'expert** : sous chaque diagnostic, « Valider » ou « Rejeter ». Une réponse sans ligne « Diagnostic : » est comptée comme question de relance, pas comme diagnostic.
 - **Comparatif** (panneau de droite) : réponses, diagnostics, validés, taux de validation, tokens moyens, délai, coût LLM et **coût LLM par diagnostic validé**. « Copier les mesures (CSV) » colle les données dans Excel.
 - Le coût affiché est la part LLM seulement. Le coût complet par diagnostic validé ajoute le socle et le temps de contrôle humain (hypothèses à documenter).
-- **Firestore** : chaque échange porte `mode` et `isDiagnostic` ; chaque décision de l'expert crée un document dans `validations`. **Republiez `firestore.rules`** après cette version, sinon les enregistrements sont refusés.
+- **Firestore** : chaque échange porte `mode` et `isDiagnostic` ; chaque décision de l'expert crée un document dans `validations`. **Republiez `firestore.rules`** après chaque nouvelle version (collections `demandes` et `diagnostics_produits` ajoutées pour le portail), sinon les enregistrements sont refusés.
 
 ## Dépannage
 | Symptôme | Que faire |
