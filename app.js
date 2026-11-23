@@ -142,12 +142,22 @@ async function callOnce(cfg, model, system, history, fetchFn, opts) {
     if (!r.ok) throw new ApiError(errorMessage(r.status, j.error?.message ? `Détail : ${j.error.message}` : ""), r.status);
     return parseResponse(PROVIDERS[cfg.provider].kind, j);
   };
-  try { return await send(opts); }
+  const low = opts.reasoningLow && supportsReasoningLow(cfg, model);
+  let r;
+  try { r = await send(opts); }
   catch (e) {
     // Si le fournisseur refuse le paramètre d'effort de raisonnement, on réessaie une fois sans.
-    if (e.status === 400 && opts.reasoningLow && supportsReasoningLow(cfg, model)) return send({ ...opts, reasoningLow: false });
-    throw e;
+    if (e.status === 400 && low) r = await send({ ...opts, reasoningLow: false });
+    else throw e;
   }
+  // Réponse vide (le modèle a seulement « raisonné ») : un nouvel essai, sans raisonnement réduit.
+  if (!(r.text || "").trim()) {
+    const r2 = await send({ ...opts, reasoningLow: false });
+    r2.tokensIn = (r2.tokensIn || 0) + (r.tokensIn || 0); r2.tokensOut = (r2.tokensOut || 0) + (r.tokensOut || 0); r2.retried = true;
+    if (!(r2.text || "").trim()) throw new ApiError("Réponse vide du modèle, même après un nouvel essai. Relancez ou changez de modèle.", 204);
+    return r2;
+  }
+  return r;
 }
 
 // Modèle saisi : respecté tel quel. Champ vide : modèle par défaut, puis repli via la liste des modèles.
@@ -282,14 +292,19 @@ if (typeof document !== "undefined") {
     const label = document.createElement("span"); label.textContent = "Diagnostic validé par l'expert ?";
     const mk = (v, t) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.dataset.v = v; return b; };
     const ok = mk("valide", "Valider"), ko = mk("rejete", "Rejeter");
+    const status = document.createElement("span"); status.className = "vstatus"; status.setAttribute("aria-live", "polite");
+    rec.statusEl = status;
     const set = v => {
       rec.verdict = rec.verdict === v ? null : v;
       ok.classList.toggle("on", rec.verdict === "valide"); ko.classList.toggle("on", rec.verdict === "rejete");
       renderTable();
-      if (rec.verdict && rec.docId && state.db) saveVerdict(rec);
+      if (!rec.verdict) { status.textContent = "Décision annulée (comparatif mis à jour)."; return; }
+      const word = rec.verdict === "valide" ? "Validé" : "Rejeté";
+      if (rec.docId && state.db) { status.textContent = `${word} · enregistrement…`; saveVerdict(rec); }
+      else status.textContent = `${word} · compté dans le comparatif${$("save").checked && state.db ? " (échange non enregistré dans Firestore)" : " (Firestore non coché)"}.`;
     };
     ok.addEventListener("click", () => set("valide")); ko.addEventListener("click", () => set("rejete"));
-    bar.append(label, ok, ko); div.append(bar);
+    bar.append(label, ok, ko, status); div.append(bar);
   };
 
   async function ask(text, history, cas) {
@@ -299,7 +314,7 @@ if (typeof document !== "undefined") {
     const rec = { id: state.records.length + 1, mode, cas: cas ?? "libre", model: r.model, tokensIn: r.tokensIn || 0, tokensOut: r.tokensOut || 0,
       latencyMs: r.latencyMs, isDiagnostic: isDiagnostic(r.text), verdict: null, docId: null };
     state.records.push(rec);
-    const div = addBubble("assistant", r.text || "(réponse vide)", `${cfgMode.label} · ${r.model} · ${rec.tokensIn} + ${rec.tokensOut} tokens · ${r.latencyMs} ms`);
+    const div = addBubble("assistant", r.text || "(réponse vide)", `${cfgMode.label} · ${r.model} · ${rec.tokensIn} + ${rec.tokensOut} tokens · ${r.latencyMs} ms${r.retried ? " · 2 essais (réponse vide)" : ""}`);
     addVerdict(div, rec);
     renderTable();
     if ($("save").checked && state.db) saveExchange(text, r, rec);
@@ -348,8 +363,9 @@ if (typeof document !== "undefined") {
     int: v => v === null ? "—" : Math.round(v).toLocaleString("fr-FR"),
     pct: v => v === null ? "—" : Math.round(v * 100) + " %",
     ms: v => v === null ? "—" : Math.round(v).toLocaleString("fr-FR") + " ms",
-    usd: v => v === null ? "—" : (v < 0.01 ? v.toFixed(5) : v.toFixed(3)) + " $"
+    usd: v => v === null ? (hasPrice() ? "—" : "tarif ?") : (v < 0.01 ? v.toFixed(5) : v.toFixed(3)) + " $"
   };
+  const hasPrice = () => !!(parseFloat($("priceIn").value) || parseFloat($("priceOut").value));
   function renderTable() {
     const s = summarize(state.records, parseFloat($("priceIn").value) || 0, parseFloat($("priceOut").value) || 0);
     const rows = [
@@ -390,12 +406,15 @@ if (typeof document !== "undefined") {
       rec.docId = ref.id;
       if (rec.verdict) saveVerdict(rec);
       $("fsErr").textContent = ""; loadRecent();
-    } catch (e) { $("fsErr").textContent = `Firestore n'a pas enregistré l'échange (${e.code || e.message}). Règles à jour ?`; }
+    } catch (e) { $("fsErr").textContent = `Firestore n'a pas enregistré l'échange (${e.code || e.message}).${e.code === "permission-denied" ? " Republiez le nouveau firestore.rules dans la console (onglet Règles → Publier)." : ""}`; }
   }
   async function saveVerdict(rec) {
     const { collection, addDoc, serverTimestamp } = state.fs;
-    try { await addDoc(collection(state.db, "validations"), { conversationId: rec.docId, verdict: rec.verdict, mode: rec.mode, createdAt: serverTimestamp(), source: "SYNTHETIC" }); }
-    catch (e) { $("fsErr").textContent = `Validation non enregistrée (${e.code || e.message}). Règles à jour ?`; }
+    const word = rec.verdict === "valide" ? "Validé" : "Rejeté";
+    try { await addDoc(collection(state.db, "validations"), { conversationId: rec.docId, verdict: rec.verdict, mode: rec.mode, createdAt: serverTimestamp(), source: "SYNTHETIC" });
+      if (rec.statusEl) rec.statusEl.textContent = `${word} · compté et enregistré dans Firestore ✓`; }
+    catch (e) { if (rec.statusEl) rec.statusEl.textContent = `${word} · compté, mais non enregistré (${e.code || e.message}).`;
+      $("fsErr").textContent = `Validation non enregistrée (${e.code || e.message}). Republiez firestore.rules dans la console.`; }
   }
   async function loadRecent() {
     const { collection, query, orderBy, limit, getDocs } = state.fs;

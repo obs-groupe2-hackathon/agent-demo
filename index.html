@@ -57,6 +57,7 @@ a{color:inherit}
 .note{align-self:center;font-size:13px;color:var(--mute);text-align:center;padding:2px 8px}
 .verdict{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
 .verdict button{min-height:36px;font-size:14px;padding:0 12px}
+.vstatus{flex-basis:100%;font-size:13px;color:var(--ink)}
 .verdict button.on[data-v=valide]{background:var(--ok);border-color:var(--ok);color:#fff}
 .verdict button.on[data-v=rejete]{background:var(--bad);border-color:var(--bad);color:#fff}
 #cmp{width:100%;border-collapse:collapse;font-size:14px}
@@ -117,8 +118,8 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}
           <table id="cmp"><thead><tr><th scope="col"></th><th scope="col">Initial</th><th scope="col">Optimisé</th></tr></thead><tbody></tbody></table>
           <p id="gain"></p>
           <div class="prices">
-            <div><label for="priceIn">Entrée, $/M tokens</label><input id="priceIn" type="number" min="0" step="0.01" inputmode="decimal"></div>
-            <div><label for="priceOut">Sortie, $/M tokens</label><input id="priceOut" type="number" min="0" step="0.01" inputmode="decimal"></div>
+            <div><label for="priceIn">Entrée, $/M tokens</label><input id="priceIn" type="number" min="0" step="0.001" inputmode="decimal" placeholder="ex. 0.075"></div>
+            <div><label for="priceOut">Sortie, $/M tokens</label><input id="priceOut" type="number" min="0" step="0.001" inputmode="decimal" placeholder="ex. 0.30"></div>
           </div>
           <p class="hint"><span id="priceHint">Saisissez les tarifs pour obtenir les coûts. </span>Tarifs à vérifier sur la page du fournisseur et à dater (HYPOTHÈSE). Coût LLM seul : le coût complet ajoute le socle et le contrôle humain.</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button type="button" id="copyCsv">Copier les mesures (CSV)</button><span class="hint" id="copied" aria-live="polite"></span></div>
