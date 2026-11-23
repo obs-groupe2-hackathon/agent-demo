@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Espace projet · Novalia Assist · HACKATHON OBS Groupe 2</title>
+<style>
+/* Espace projet : une page d'entrée unique vers la démo, le code et les documents du Drive.
+   Mise à jour : modifier uniquement le tableau DATA en bas de page (statuts, liens, dates). */
+:root{--bg:#F4F2EF;--card:#fff;--ink:#161616;--mut:#5A5650;--line:#DAD5CF;--acc:#FF7900;--acc-d:#A33D00;--ok:#1D7A46;--warn:#9A5B00;--todo:#B42318}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--acc-d)}
+header{background:#111;color:#fff;border-bottom:4px solid var(--acc)}
+header .in,main,footer .in{max-width:1180px;margin:0 auto;padding:14px 20px}
+header .in{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header b{font-size:1.05rem}header nav a{color:#fff;font-size:.92rem;margin-left:14px}
+main{padding-top:26px;padding-bottom:40px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.08;margin:0 0 8px;text-wrap:balance;max-width:24ch}
+.sub{color:var(--mut);margin:0;max-width:78ch}
+.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;align-items:end;margin-bottom:26px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.count{background:#111;color:#fff;border-radius:16px;padding:18px 20px}
+.count .v{font-size:clamp(34px,5vw,52px);font-weight:700;line-height:1;color:var(--acc);font-variant-numeric:tabular-nums}
+.count .l{color:#ddd;font-size:14px;margin-top:4px}
+.prog{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#333;margin-top:14px}
+.prog i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:#ccc;margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--c)}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 30px}
+@media(max-width:860px){.quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.quick a{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s}
+.quick a:hover,.quick a:focus-visible{border-color:var(--acc);transform:translateY(-2px)}
+.quick b{display:block;font-size:16px}.quick small{color:var(--mut);font-size:13px}
+.quick a.main{background:var(--acc);border-color:var(--acc)}.quick a.main small{color:#3a1a00}
+h2{font-size:21px;margin:30px 0 4px}
+.lead{color:var(--mut);margin:0 0 14px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.card .top{display:flex;gap:12px;align-items:flex-start}
+.num{flex:none;width:40px;height:40px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-weight:700}
+.card h3{margin:0;font-size:17px;line-height:1.25}
+.card p{margin:0;font-size:14.5px;color:#2b2b2b}
+.st{display:inline-block;font-size:12.5px;font-weight:600;border-radius:999px;padding:2px 9px;margin-top:4px;border:1px solid currentColor}
+.st.fait{color:var(--ok)}.st.cours{color:var(--warn)}.st.afaire{color:var(--todo)}
+.card ul{margin:2px 0 0;padding-left:18px;font-size:14px}
+.card li{margin:2px 0}
+.card .next{font-size:13.5px;color:var(--mut);border-top:1px dashed var(--line);padding-top:8px;margin-top:auto}
+.card .next b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:9px 12px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{border-top:0;background:#EEE9E3;font-weight:600}
+.note{font-size:13.5px;color:var(--mut);margin-top:10px}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13.5px}
+</style>
+</head>
+<body>
+<header><div class="in"><b>Novalia Assist · HACKATHON OBS Groupe 2</b>
+<nav><a href="index.html">Portail</a><a href="pilotage.html">Tableau de bord</a><a href="labo.html">Labo</a></nav></div></header>
+<main>
+<section class="hero">
+  <div>
+    <h1>Espace projet : la démo, le code et tous nos livrables</h1>
+    <p class="sub">Cas Orange Business « Agent IA et ROI – Novalia Services ». Démonstration finale le 28/11/2026. Données SYNTHETIC uniquement, prototype pédagogique non officiel.</p>
+    <p class="sub" id="maj"></p>
+  </div>
+  <div class="count" aria-live="polite">
+    <div class="v" id="ratio">–</div>
+    <div class="l">livrables du cas terminés</div>
+    <div class="prog" id="prog"></div>
+    <div class="legend"><span style="--c:var(--ok)">Fait</span><span style="--c:#E0A030">En cours</span><span style="--c:var(--todo)">À faire</span></div>
+  </div>
+</section>
+
+<nav class="quick" id="quick" aria-label="Accès rapides"></nav>
+
+<h2>Livrables, rangés comme le Drive de l'équipe</h2>
+<p class="lead">Chaque carte ouvre le dossier correspondant du Drive partagé « HACKATHON OBS Groupe 2 » (accès réservé aux membres du Drive).</p>
+<div class="grid" id="folders"></div>
+
+<h2>Documents de cadrage</h2>
+<p class="lead">Les consignes officielles et les documents de départ.</p>
+<div class="grid" id="refs"></div>
+
+<h2>Prochaines échéances</h2>
+<table><thead><tr><th>Quand</th><th>Quoi</th><th>Responsable</th></tr></thead><tbody id="jalons"></tbody></table>
+<p class="note">Les responsables sont décidés par l'équipe (matrice des rôles) : tant qu'une attribution n'est pas confirmée, elle reste « À confirmer avec l'équipe ».</p>
+</main>
+<footer><div class="in">Code : <a href="https://github.com/obs-groupe2-hackathon/agent-demo">github.com/obs-groupe2-hackathon/agent-demo</a> (source de vérité). Documents : Drive partagé de l'équipe. Aucune clé d'API n'est stockée ici.</div></footer>
+
+<script>
+/* ====== DONNÉES À METTRE À JOUR ======
+   statut : "fait" | "cours" | "afaire"     livrable : true si c'est un livrable officiel du cas */
+const DATA = {
+  maj: "23/11/2026",
+  drive: "https://drive.google.com/drive/folders/",
+  file: "https://drive.google.com/file/d/",
+  quick: [
+    {t:"Lancer la démo", s:"Portail Novalia Assist en ligne", u:"index.html", main:true},
+    {t:"Tableau de bord", s:"KPI en direct depuis Firestore", u:"pilotage.html"},
+    {t:"Labo de mesure", s:"Agent initial vs optimisé", u:"labo.html"},
+    {t:"Drive de l'équipe", s:"Tous les documents", u:"https://drive.google.com/drive/folders/0ABgTJ7Gs0eVjUk9PVA"}
+  ],
+  folders: [
+    {n:"0", t:"Pilotage", id:"1EXusHMf-XKYjDano2_ZXnjDLipUvNBl6", statut:"cours",
+     p:"Cadrage, dossier de preuves du MVP (39 captures), matrice de conformité, modèle de PV GO / NO-GO.",
+     docs:[{t:"Réunion de cadrage du 13/11", id:"1V9LvV0YtPbrsouXEUPB0VYPWjqp22n3W"}],
+     next:"Valider la matrice des rôles et passer le dossier de preuves en v1.0."},
+    {n:"1", t:"Référence humaine", id:"1R20KrTgDK7WqxvyP3QBpUYdz1nnWVUGs", statut:"afaire", livrable:true,
+     p:"Temps et coût d'un diagnostic fait par un technicien, sans IA. C'est la base de calcul du ROI.",
+     next:"Chronométrer 5 à 10 cas du jeu de test traités à la main."},
+    {n:"2", t:"Jeu de test", id:"1hmwXGMqgEIQCOmjWSK5dZYQKuaCcb_Mi", statut:"cours", livrable:true,
+     p:"Cas SYNTHETIC couvrant les 5 familles : normal, favorable, information manquante, incertain, contrôle humain obligatoire.",
+     next:"Formaliser 10 à 20 cas avec le résultat attendu."},
+    {n:"3", t:"Agents IA", id:"1OdE9r9KEZTvppZ4iG_T5a1bE2W8i8hiX", statut:"fait", livrable:true,
+     p:"Agent initial et agent optimisé, portail avec les 7 manuels (86 fiches), schéma d'architecture, copie du code.",
+     ext:[{t:"Code sur GitHub", u:"https://github.com/obs-groupe2-hackathon/agent-demo"}],
+     next:"Recette sur deux postes par un testeur extérieur au BUILD."},
+    {n:"4", t:"Optimisation des tokens", id:"1sv08dBo7uNtAooCxY0wDnPWn9z3n5tBj", statut:"fait", livrable:true,
+     p:"Mesures : −35 % de tokens, −45 % de latence, coût par diagnostic validé divisé par 4,5 (petit échantillon).",
+     docs:[{t:"Consommation de tokens, 5 cas", id:"1Ky0jzQtnC8wvTqpYpLbcN_dSRb8UNxzz"},{t:"Mission Tokenomics, réunion du 16/11", id:"1vVSJ1xSSvVV8yhAJ2RjdPfVc_SfciSbd"}],
+     next:"Refaire la mesure sur le jeu de test complet."},
+    {n:"5", t:"ROI", id:"1pnZ7FuC_xw_egD9DP8Wbk9CvPh3mY1DQ", statut:"cours", livrable:true,
+     p:"Grille KPI (formules), sensibilité du ROI, tableau de bord. Le tarif Groq utilisé reste une hypothèse.",
+     ext:[{t:"Tableau de bord en ligne", u:"pilotage.html"}],
+     next:"Recalculer le ROI dès que la référence humaine est mesurée."},
+    {n:"6", t:"Pitch", id:"1U2FgpujVrxzDKxLlNYkAQUnQ4ZiuZvqD", statut:"cours",
+     p:"Présentation de 15 diapositives avec notes, vidéo de 92 s sous-titrée, conducteur de répétition.",
+     docs:[{t:"Présentation Novalia (17/11)", id:"1-gizmXbkyGhuacr2Yn-826JakxhZfcTH"},{t:"Accès et processus", id:"1CE26zQ0qZs06RUw5SvbRRgWJJOUWTu9i"}],
+     next:"Répétition du 24/11, puis version finale v1.0."}
+  ],
+  refs: [
+    {t:"Consignes du hackathon (Orange Business)", id:"1B6DEA1VaW3dUUMySfjiRRCl8yqYLY6iv", p:"Le cas, les livrables attendus, les critères."},
+    {t:"Guide de la démarche Agent IA et ROI", id:"1ShDEvJ6PJRUP_-yAnan9HVvakrvUXlsU", p:"THINK PRODUCT → BUILD MVP → TEST WITH DATA → DEMO VALUE → PREPARE SCALE."},
+    {t:"Démarche du hackathon (diapositives)", id:"1nXdr6N3hW_6oEvz2821J2A5nNWuEN0id", p:"Version présentation du guide."},
+    {t:"Dossier jury Novalia Services (VF)", id:"1hWXa2B06k4uiPg-DOHCFneXCaN5haJ4s", p:"Le contexte client fictif Novalia Services."}
+  ],
+  jalons: [
+    {q:"24/11/2026", t:"Répétition de l'équipe avec la présentation, la vidéo et le conducteur", r:"Project Leader (à confirmer avec l'équipe)"},
+    {q:"Avant le 26/11", t:"Mesure de la référence humaine et jeu de test complet", r:"À confirmer avec l'équipe"},
+    {q:"Avant le 26/11", t:"Recette sur deux postes, PV GO / NO-GO", r:"À confirmer avec l'équipe"},
+    {q:"27/11/2026", t:"Gel des livrables en v1.0", r:"À confirmer avec l'équipe"},
+    {q:"28/11/2026", t:"Démonstration finale devant le jury", r:"Toute l'équipe"}
+  ]
+};
+/* ====== RENDU (ne pas modifier) ====== */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LBL={fait:"Fait",cours:"En cours",afaire:"À faire"};
+const ext=u=>/^https?:/.test(u)?' target="_blank" rel="noopener"':"";
+document.getElementById("maj").textContent="Mis à jour le "+DATA.maj+".";
+document.getElementById("quick").innerHTML=DATA.quick.map(q=>`<a class="${q.main?"main":""}" href="${esc(q.u)}"${ext(q.u)}><b>${esc(q.t)}</b><small>${esc(q.s)}</small></a>`).join("");
+const L=DATA.folders.filter(f=>f.livrable), c=k=>L.filter(f=>f.statut===k).length;
+document.getElementById("ratio").textContent=c("fait")+" / "+L.length;
+document.getElementById("prog").innerHTML=[["fait","var(--ok)"],["cours","#E0A030"],["afaire","var(--todo)"]].map(([k,col])=>`<i style="width:${100*c(k)/L.length}%;background:${col}"></i>`).join("");
+document.getElementById("folders").innerHTML=DATA.folders.map(f=>{
+  const items=[...(f.docs||[]).map(d=>`<li><a href="${DATA.file+d.id}/view" target="_blank" rel="noopener">${esc(d.t)}</a></li>`),...(f.ext||[]).map(e=>`<li><a href="${esc(e.u)}"${ext(e.u)}>${esc(e.t)}</a></li>`)];
+  return `<article class="card"><div class="top"><div class="num">${esc(f.n)}</div><div><h3><a href="${DATA.drive+f.id}" target="_blank" rel="noopener">${esc(f.n)}. ${esc(f.t)}</a></h3><span class="st ${f.statut}">${LBL[f.statut]}${f.livrable?" · livrable du cas":""}</span></div></div><p>${esc(f.p)}</p>${items.length?`<ul>${items.join("")}</ul>`:""}${f.next?`<div class="next"><b>Prochaine étape :</b> ${esc(f.next)}</div>`:""}</article>`}).join("");
+document.getElementById("refs").innerHTML=DATA.refs.map(r=>`<article class="card"><h3><a href="${DATA.file+r.id}/view" target="_blank" rel="noopener">${esc(r.t)}</a></h3><p>${esc(r.p)}</p></article>`).join("");
+document.getElementById("jalons").innerHTML=DATA.jalons.map(j=>`<tr><td>${esc(j.q)}</td><td>${esc(j.t)}</td><td>${esc(j.r)}</td></tr>`).join("");
+</script>
+</body>
+</html>
