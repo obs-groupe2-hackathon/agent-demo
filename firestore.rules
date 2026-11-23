@@ -1,21 +1,60 @@
 rules_version = '2';
+
 // Règles de démonstration (hackathon, données SYNTHETIC uniquement).
 // Lecture ouverte, création strictement bornée, aucune modification ni suppression.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Un document par échange avec l'agent
     match /conversations/{id} {
+
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['question','answer','createdAt','provider','model','tokensIn','tokensOut','latencyMs','source'])
-        && request.resource.data.keys().hasAll(['question','answer','createdAt','provider','model','tokensIn','tokensOut','latencyMs','source'])
-        && request.resource.data.question is string && request.resource.data.question.size() <= 2000
-        && request.resource.data.answer is string && request.resource.data.answer.size() <= 8000
+
+      allow create: if
+        request.resource.data.keys().hasOnly([
+          'question', 'answer', 'createdAt', 'provider', 'model', 'mode',
+          'isDiagnostic', 'tokensIn', 'tokensOut', 'latencyMs', 'source'
+        ])
+        && request.resource.data.keys().hasAll([
+          'question', 'answer', 'createdAt', 'provider', 'model', 'mode',
+          'isDiagnostic', 'tokensIn', 'tokensOut', 'latencyMs', 'source'
+        ])
+        && request.resource.data.question is string
+        && request.resource.data.question.size() <= 2000
+        && request.resource.data.answer is string
+        && request.resource.data.answer.size() <= 8000
         && request.resource.data.createdAt == request.time
-        && request.resource.data.provider in ['groq','openai','anthropic','gemini','other']
-        && request.resource.data.model is string && request.resource.data.model.size() <= 100
-        && request.resource.data.tokensIn is int && request.resource.data.tokensIn >= 0
-        && request.resource.data.tokensOut is int && request.resource.data.tokensOut >= 0
-        && request.resource.data.latencyMs is int && request.resource.data.latencyMs >= 0
+        && request.resource.data.provider in ['groq', 'openai', 'anthropic', 'gemini', 'other']
+        && request.resource.data.model is string
+        && request.resource.data.model.size() <= 100
+        && request.resource.data.mode in ['initial', 'optimise']
+        && request.resource.data.isDiagnostic is bool
+        && request.resource.data.tokensIn is int
+        && request.resource.data.tokensIn >= 0
+        && request.resource.data.tokensOut is int
+        && request.resource.data.tokensOut >= 0
+        && request.resource.data.latencyMs is int
+        && request.resource.data.latencyMs >= 0
         && request.resource.data.source == 'SYNTHETIC';
+
+      allow update, delete: if false;
+    }
+
+    // Un document par décision de l'expert (Valider / Rejeter) ; la dernière décision fait foi
+    match /validations/{id} {
+
+      allow read: if true;
+
+      allow create: if
+        request.resource.data.keys().hasOnly(['conversationId', 'verdict', 'mode', 'createdAt', 'source'])
+        && request.resource.data.keys().hasAll(['conversationId', 'verdict', 'mode', 'createdAt', 'source'])
+        && request.resource.data.conversationId is string
+        && request.resource.data.conversationId.size() <= 100
+        && request.resource.data.verdict in ['valide', 'rejete']
+        && request.resource.data.mode in ['initial', 'optimise']
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.source == 'SYNTHETIC';
+
       allow update, delete: if false;
     }
   }
