@@ -90,6 +90,25 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:7px 8px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
 thead th{border-top:0;color:var(--mut);font-weight:600}td:first-child,th:first-child{text-align:left}
 .n{font-size:13px;color:var(--mut)}
+.fam{margin:10px 0 0;font-weight:700;font-size:13px}
+@media(max-width:900px){
+  aside{padding:10px 0 10px 12px}
+  aside .n{display:none}aside h2{margin-bottom:6px}
+  #cases{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 12px 8px 0;-webkit-overflow-scrolling:touch}
+  #cases .fam{display:none}
+  .case{flex:0 0 150px;scroll-snap-align:start;margin:0;grid-template-columns:minmax(0,1fr);gap:2px}
+  .case .f{display:none}
+}
+@media(max-width:560px){
+  .brand small{display:none}
+  .top .in{gap:8px;padding:10px 14px}
+  .help{padding:6px 12px;font-size:14px;min-height:40px}
+  .modes button{min-width:0;flex:1 1 140px}
+  .kp b{font-size:20px}
+  .wrap{padding:12px 12px 32px}
+  .card{padding:14px}
+  .player input{width:100%}.player>div{flex:1 1 140px}
+}
 dialog{border:0;border-radius:16px;max-width:560px;padding:20px 22px;border-top:5px solid var(--acc)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h2{margin:0 0 8px}dialog li{margin:4px 0}
@@ -242,7 +261,7 @@ async function save(t){
 /* ====== COLONNE DES CAS ====== */
 function renderCases(){
   const by = FAM_ORDER.map(f => CASES.filter(c => c.fam === f));
-  $("cases").innerHTML = by.map((list,i) => `<div class="n" style="margin:10px 0 0;font-weight:700;color:var(--tx)">${esc(FAM_ORDER[i][0].toUpperCase()+FAM_ORDER[i].slice(1))}</div>` + list.map(c => {
+  $("cases").innerHTML = by.map((list,i) => `<div class="fam">${esc(FAM_ORDER[i][0].toUpperCase()+FAM_ORDER[i].slice(1))}</div>` + list.map(c => {
     const p = played(c.id);
     return `<button type="button" class="case${p?" done":""}" data-case="${c.id}"${st.cur===c.id?' aria-current="true"':""}><span class="id">${c.id}</span><span><span class="t">${esc(c.t)}</span>${p?`<span class="badge ${p.juste?"ok":"ko"}">${p.juste?"juste":"faux"} · ${p.mode==="avec_ia"?"IA":"main"}</span>`:""}<span class="f">${esc(TREES[c.rub].t)}</span></span></button>`;
   }).join("")).join("");
