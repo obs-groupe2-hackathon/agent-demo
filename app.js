@@ -7,7 +7,7 @@ const STORE_KEY = "novalia.agent.connexion";
 const MAX_HISTORY = 20;
 
 export const PROVIDERS = {
-  groq:      { label: "Groq", kind: "openai", base: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile", keyUrl: "https://console.groq.com/keys" },
+  groq:      { label: "Groq", kind: "openai", base: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-20b", keyUrl: "https://console.groq.com/keys" },
   openai:    { label: "ChatGPT (OpenAI)", kind: "openai", base: "https://api.openai.com/v1", model: "gpt-4o-mini", keyUrl: "https://platform.openai.com/api-keys" },
   anthropic: { label: "Claude (Anthropic)", kind: "anthropic", base: "https://api.anthropic.com/v1", model: "claude-haiku-5-5", keyUrl: "https://console.anthropic.com/settings/keys" },
   gemini:    { label: "Gemini (Google)", kind: "gemini", base: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.0-flash", keyUrl: "https://aistudio.google.com/apikey" },
@@ -69,7 +69,8 @@ export function parseResponse(kind, j) {
     tokensIn: j.usage?.prompt_tokens ?? null, tokensOut: j.usage?.completion_tokens ?? null };
 }
 
-const NOT_CHAT = /whisper|tts|embed|guard|image|dall|audio|moder|realtime|transcri|vision-preview|search|aqa|imagen|veo/i;
+const NOT_CHAT = /whisper|tts|orpheus|playai|embed|guard|image|dall|audio|moder|realtime|transcri|vision-preview|search|aqa|imagen|veo|compound/i;
+const PREFERRED = /gpt-oss|llama|qwen|mistral|mixtral|gemma|kimi|gpt-4|gpt-5|claude/i;
 
 export async function listModels(cfg, fetchFn = fetch) {
   const p = PROVIDERS[cfg.provider];
@@ -86,7 +87,8 @@ export async function listModels(cfg, fetchFn = fetch) {
       .map(m => m.name.replace(/^models\//, "")).filter(id => !NOT_CHAT.test(id));
     return [...ids.filter(id => /flash/.test(id)), ...ids.filter(id => !/flash/.test(id))];
   }
-  return (j.data || []).map(m => m.id).filter(id => id && !NOT_CHAT.test(id));
+  const ids = (j.data || []).map(m => m.id).filter(id => id && !NOT_CHAT.test(id));
+  return [...ids.filter(id => PREFERRED.test(id)), ...ids.filter(id => !PREFERRED.test(id))];
 }
 
 export class ApiError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
