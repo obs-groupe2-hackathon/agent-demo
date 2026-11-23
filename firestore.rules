@@ -1,0 +1,22 @@
+rules_version = '2';
+// Règles de démonstration (hackathon, données SYNTHETIC uniquement).
+// Lecture ouverte, création strictement bornée, aucune modification ni suppression.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /conversations/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['question','answer','createdAt','provider','model','tokensIn','tokensOut','latencyMs','source'])
+        && request.resource.data.keys().hasAll(['question','answer','createdAt','provider','model','tokensIn','tokensOut','latencyMs','source'])
+        && request.resource.data.question is string && request.resource.data.question.size() <= 2000
+        && request.resource.data.answer is string && request.resource.data.answer.size() <= 8000
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.provider in ['groq','openai','anthropic','gemini','other']
+        && request.resource.data.model is string && request.resource.data.model.size() <= 100
+        && request.resource.data.tokensIn is int && request.resource.data.tokensIn >= 0
+        && request.resource.data.tokensOut is int && request.resource.data.tokensOut >= 0
+        && request.resource.data.latencyMs is int && request.resource.data.latencyMs >= 0
+        && request.resource.data.source == 'SYNTHETIC';
+      allow update, delete: if false;
+    }
+  }
+}
