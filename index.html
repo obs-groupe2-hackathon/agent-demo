@@ -547,8 +547,12 @@ function validIdentity(){
 /* ---------- parcours diagnostic ---------- */
 function openDiag(key){
   S = {key: key, tree: TREES[key], id: null, path: [], ident: null, t0: Date.now(), ia: null};
-  openDlg(); stepIdent();
+  openDlg();
+  var E = window.NovaliaEspace, me = E && E.ident();
+  if (me) { S.ident = me; S.id = S.tree.s; S.path = []; stepQ(); } // client déjà connecté : pas de fenêtre d'identification
+  else stepIdent();
 }
+function firstBack(){ if (window.NovaliaEspace && window.NovaliaEspace.ident()) closeDlg(); else stepIdent(); }
 function stepIdent(){
   frame(S.tree.t, "Vos informations",
    '<p class="note">Démonstration fictive : n\'utilisez pas de vraies informations personnelles.</p>' +
@@ -570,7 +574,7 @@ function stepQ(){
    '</div><div class="acts"><button type="button" class="btn g" id="bk">‹ Retour</button></div>';
   frame(S.tree.t, "Précisons votre situation", body);
   $("qq").focus();
-  $("bk").onclick = function(){ if (S.path.length) { var p = S.path.pop(); S.id = p.id; stepQ(); } else stepIdent(); };
+  $("bk").onclick = function(){ if (S.path.length) { var p = S.path.pop(); S.id = p.id; stepQ(); } else firstBack(); };
   Array.prototype.forEach.call($("dlg").querySelectorAll(".op"), function(b){
     b.onclick = function(){
       var o = node.o[+b.getAttribute("data-i")];
@@ -588,7 +592,7 @@ function go(next){
   stepQ();
 }
 function backBtn(){ return '<button type="button" class="btn g" id="bk">‹ Retour</button>'; }
-function bindBack(){ var b = $("bk"); if (b) b.onclick = function(){ if (S.path.length) { var p = S.path.pop(); S.id = p.id; stepQ(); } else stepIdent(); }; }
+function bindBack(){ var b = $("bk"); if (b) b.onclick = function(){ if (S.path.length) { var p = S.path.pop(); S.id = p.id; stepQ(); } else firstBack(); }; }
 function recap(){
   return '<details class="rc"><summary>Récapitulatif de vos réponses</summary><ul>' +
     S.path.map(function(p){ return '<li>' + esc(p.q) + ' <strong>' + esc(p.a) + '</strong></li>'; }).join("") + '</ul></details>';
@@ -921,6 +925,7 @@ function send(txt){
 $("chf").onsubmit = function(e){ e.preventDefault(); send($("chi").value); };
 })();
 </script>
+<script src="scenarios.js"></script>
 <script type="module" src="ia.js"></script>
 <script type="module" src="espace-client.js"></script>
 </body></html>
