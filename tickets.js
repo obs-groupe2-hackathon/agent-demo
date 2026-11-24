@@ -2,8 +2,8 @@
    Firebase Firestore en temps réel (collections « tickets » et « ticket_events », création seule, rien d'effaçable).
    Repli automatique en local (même navigateur : localStorage + BroadcastChannel) si Firestore est indisponible.
    L'état d'un ticket se déduit de ses événements : messages, étapes du processus, statuts, appels IA. */
-import { firebaseConfig } from "./firebase-config.js";
-import { isFirebaseConfigured } from "./llm.js";
+import { firebaseConfig } from "./firebase-config.js?v=2026112502";
+import { isFirebaseConfigured } from "./llm.js?v=2026112502";
 
 export const STEPS = [
   { k: "lecture", t: "Lire la demande" }, { k: "securite", t: "Cas sensible ?" }, { k: "cadrage", t: "Demande claire ?" },
@@ -15,7 +15,7 @@ export const STATUS = {
 };
 // Horloge : le simulateur injecte window.__simClock (horloge virtuelle) pour des durées justes en lecture accélérée.
 export const clock = () => (typeof window !== "undefined" && typeof window.__simClock === "function") ? window.__simClock() : Date.now();
-const LS_T = "novalia.bus.tickets", LS_E = "novalia.bus.events";
+const LS_T = "novalia.bus.tickets", LS_E = "novalia.bus.events", LS_P = "novalia.direction";
 const safe = (f, d) => { try { return f(); } catch { return d; } };
 const clip = (s, n) => String(s ?? "").slice(0, n);
 
@@ -36,7 +36,9 @@ export function initBus() {
     const loadLocal = () => { state.tickets = safe(() => JSON.parse(localStorage.getItem(LS_T)), null) || []; state.events = safe(() => JSON.parse(localStorage.getItem(LS_E)), null) || []; };
     const local = {
       async createTicket(t) { loadLocal(); state.tickets.push(t); safe(() => localStorage.setItem(LS_T, JSON.stringify(state.tickets))); ch && ch.postMessage("t"); emit(); },
-      async addEvent(e) { loadLocal(); state.events.push(e); safe(() => localStorage.setItem(LS_E, JSON.stringify(state.events))); ch && ch.postMessage("e"); emit(); }
+      async addEvent(e) { loadLocal(); state.events.push(e); safe(() => localStorage.setItem(LS_E, JSON.stringify(state.events))); ch && ch.postMessage("e"); emit(); },
+      async saveParams(contenu) { safe(() => localStorage.setItem(LS_P, contenu)); },
+      async loadParams() { return safe(() => localStorage.getItem(LS_P), null); }
     };
     let api = local;
     // ----- mode Firestore (abandonné au bout de 7 s : réseau filtrant ou règles absentes → repli local) -----
@@ -66,7 +68,9 @@ export function initBus() {
         });
         return {
           async createTicket(t) { state.tickets.push(t); emit(); await fs.addDoc(fs.collection(db, "tickets"), { ...t, cree_le: fs.serverTimestamp() }); },
-          async addEvent(e) { state.events.push(e); emit(); await fs.addDoc(fs.collection(db, "ticket_events"), { ...e, cree_le: fs.serverTimestamp() }); }
+          async addEvent(e) { state.events.push(e); emit(); await fs.addDoc(fs.collection(db, "ticket_events"), { ...e, cree_le: fs.serverTimestamp() }); },
+          async saveParams(contenu) { await fs.addDoc(fs.collection(db, "parametres_direction"), { contenu, t_ms: Date.now(), cree_le: fs.serverTimestamp(), donnee_fictive: true }); },
+          async loadParams() { const snap = await fs.getDocs(fs.query(fs.collection(db, "parametres_direction"), fs.orderBy("t_ms", "desc"), fs.limit(1))); return snap.empty ? null : snap.docs[0].data().contenu; }
         };
       } catch (e) { console.warn("Firestore indisponible, repli local :", e.message || e); return null; }
     };
@@ -82,6 +86,9 @@ export function initBus() {
       get mode() { return state.mode; },
       tickets: () => dedupe(state.tickets, "ticket_id"),
       events: () => dedupe(state.events, "event_id"),
+      // Paramètres du tableau de l'excellence opérationnelle : Firebase si disponible (partagés par l'équipe), sinon ce navigateur
+      async saveParams(contenu) { safe(() => localStorage.setItem(LS_P, contenu)); if (api === local) return "local"; try { await api.saveParams(contenu); return "firestore"; } catch (e) { console.warn("Paramètres non enregistrés dans Firebase (règles à publier ?) :", e.message || e); return "local"; } },
+      async loadParams() { if (api !== local) { try { const c = await api.loadParams(); if (c) return { contenu: c, source: "firestore" }; } catch (e) { console.warn("Lecture des paramètres Firebase impossible :", e.message || e); } } const c = safe(() => localStorage.getItem(LS_P), null); return c ? { contenu: c, source: "local" } : null; },
       onChange(fn) { const f = () => fn(); listeners.tickets.add(f); listeners.events.add(f); return () => { listeners.tickets.delete(f); listeners.events.delete(f); }; },
       async createTicket(v) {
         const t = {

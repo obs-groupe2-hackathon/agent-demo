@@ -187,5 +187,19 @@ service cloud.firestore {
         && request.resource.data.donnee_fictive == true;
       allow update, delete: if false;
     }
+
+    // Paramètres du tableau de l'excellence opérationnelle (hypothèses de coûts et leviers) : chaque enregistrement
+    // ajoute une nouvelle version, la plus récente fait foi. Rien n'est modifiable ni effaçable.
+    match /parametres_direction/{id} {
+      allow read: if true;
+      allow create: if
+        request.resource.data.keys().hasOnly(['contenu', 't_ms', 'cree_le', 'donnee_fictive'])
+        && request.resource.data.keys().hasAll(['contenu', 't_ms', 'cree_le', 'donnee_fictive'])
+        && request.resource.data.contenu is string && request.resource.data.contenu.size() <= 20000
+        && request.resource.data.t_ms is number
+        && request.resource.data.cree_le == request.time
+        && request.resource.data.donnee_fictive == true;
+      allow update, delete: if false;
+    }
   }
 }
