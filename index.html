@@ -552,11 +552,15 @@ function openDiag(key){
 function stepIdent(){
   frame(S.tree.t, "Vos informations",
    '<p class="note">Démonstration fictive : n\'utilisez pas de vraies informations personnelles.</p>' +
+   '<button type="button" class="ec-d" id="dfill"><b>D</b> Démo : remplir avec un client fictif</button>' +
    '<form id="fi" novalidate>' + identityFields() +
    '<div class="acts"><button type="button" class="btn g" id="cc">‹ Retour</button><button class="btn p" type="submit">Continuer</button></div></form>');
-  if (S.ident) { ["nom","prenom","client","email"].forEach(function(k){ $(k).value = S.ident[k] || ""; }); }
+  var E = window.NovaliaEspace, pre = S.ident || (E && E.ident());
+  function fillId(v){ ["nom","prenom","client","email"].forEach(function(k){ $(k).value = v[k] || ""; }); }
+  if (pre) fillId(pre);
+  $("dfill").onclick = function(){ fillId(E ? E.fakeIdent() : {nom: "Martin", prenom: "Claire", client: "NV-482913", email: "claire.martin@exemple.fr"}); };
   $("cc").onclick = function(){ closeDlg(); };
-  $("fi").onsubmit = function(e){ e.preventDefault(); var v = validIdentity(); if (!v) return; S.ident = v; S.id = S.tree.s; S.path = []; stepQ(); };
+  $("fi").onsubmit = function(e){ e.preventDefault(); var v = validIdentity(); if (!v) return; S.ident = v; if (E) E.setIdent(v); S.id = S.tree.s; S.path = []; stepQ(); };
 }
 function stepQ(){
   var node = S.tree.n[S.id], n = S.path.length + 1;
@@ -600,7 +604,15 @@ function stepDiag(d, key){
    '<button type="button" class="btn s" id="ko">Le diagnostic n\'a pas résolu mon problème, transmettre à un technicien</button>' + backBtn() + '</div>');
   bindBack();
   $("ok").onclick = function(){ post("Résolu", key); closeDlg("Merci, votre problème est résolu. Votre demande est clôturée."); };
-  $("ko").onclick = function(){ post("Non résolu - transmis technicien", key); closeDlg("Votre demande a été transmise à un technicien, il reprendra contact avec vous."); };
+  $("ko").onclick = function(){ post("Non résolu - transmis technicien", key); toTech("Votre demande a été transmise à un technicien, il reprendra contact avec vous.", key, false); };
+}
+// Transmission au technicien : ouvre un ticket et le chat dans l'espace client (espace-client.js)
+function toTech(msg, leafKey, urgent){
+  var E = window.NovaliaEspace, key = S && S.key;
+  var ctx = S ? S.path.map(function(p){ return p.q + " → " + p.a; }).join(" | ") : "";
+  var sujet = (S && S.free) || (urgent ? "Urgence signalée : " + ctx : (leafKey ? "Le diagnostic proposé (« " + L[leafKey][0] + " ») n'a pas résolu mon problème." : "Les questions guidées n'ont pas permis de trouver la cause."));
+  closeDlg(E && key ? null : msg);
+  if (E && key) E.openFromPortal({ rubrique: key, sujet: sujet, contexte: ctx });
 }
 function sent(msg, extra){
   return '<div class="sent"><div class="ok"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></div>' + (extra || "") + '<p><strong>' + msg + '</strong></p></div>';
@@ -635,7 +647,7 @@ function stepNoneBase(){
    '<div class="acts">' + backBtn() + '<button type="button" class="btn p" id="cf">Confirmer</button></div>');
   bindBack();
   if (S.free) $("free").value = S.free;
-  $("cf").onclick = function(){ S.free = $("free").value.trim(); post("Aucun diagnostic - transmis technicien", null); closeDlg("Votre demande a été transmise, un technicien reprendra contact avec vous."); };
+  $("cf").onclick = function(){ S.free = $("free").value.trim(); post("Aucun diagnostic - transmis technicien", null); toTech("Votre demande a été transmise, un technicien reprendra contact avec vous.", null, false); };
 }
 function stepUrgent(){
   frame(S.tree.t, "Demande enregistrée",
@@ -643,7 +655,7 @@ function stepUrgent(){
    sent("Votre demande a été transmise avec succès, un technicien reprendra contact avec vous.") +
    '<div class="acts">' + backBtn() + '<button type="button" class="btn p" id="cf">Confirmer</button></div>');
   bindBack();
-  $("cf").onclick = function(){ post("Urgence sécurité - transmis technicien", null); closeDlg("Votre demande a été transmise, un technicien reprendra contact avec vous."); };
+  $("cf").onclick = function(){ post("Urgence sécurité - transmis technicien", null); toTech("Votre demande a été transmise, un technicien reprendra contact avec vous.", null, true); };
 }
 
 /* ---------- contact par mail ---------- */
@@ -910,4 +922,5 @@ $("chf").onsubmit = function(e){ e.preventDefault(); send($("chi").value); };
 })();
 </script>
 <script type="module" src="ia.js"></script>
+<script type="module" src="espace-client.js"></script>
 </body></html>
