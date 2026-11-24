@@ -107,6 +107,8 @@ th,td{padding:7px 8px;border-top:1px solid var(--line);text-align:right;font-var
 thead th{border-top:0;color:var(--mut);font-weight:600}td:first-child,th:first-child{text-align:left}
 .bars{display:grid;gap:3px;min-width:120px}
 .bar{height:9px;border-radius:5px;background:#C9C3BC}.bar.ia{background:var(--ia)}
+.persona{background:#EEF6FF;border:1px solid #CFE2F7;border-radius:12px;padding:10px 14px;margin:10px 0 4px;font-size:14.5px}
+.persona b{color:#2F5D8A}
 .thread{background:#FAF8F5;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:4px 0 14px;display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto}
 .thread .tt{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);display:flex;justify-content:space-between;gap:8px;align-items:center}
 .bub{max-width:82%;border-radius:14px;padding:8px 12px;font-size:15.5px;line-height:1.45}
@@ -177,7 +179,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h2{margin:0 0 8px}dialog li{m
     <div><label for="tech">Technicien</label><select id="tech" aria-describedby="techHint"></select>
       <div class="addtech" id="addBox" hidden><input id="newTech" maxlength="30" placeholder="Prénom du technicien" aria-label="Nom du nouveau technicien" autocomplete="off"><button class="btn s" type="button" id="addOk" style="min-height:44px;padding:6px 14px">Ajouter</button></div>
       <span class="n" id="techHint">C'est votre nom de joueur. « + Ajouter » pour un nouveau.</span></div>
-    <div class="grow"><label for="client">Client (fictif)</label><span style="display:flex;gap:6px"><input id="client" maxlength="40" autocomplete="off"><button class="btn g" type="button" id="dice" title="Tirer un nom fictif au hasard" aria-label="Tirer un nom de client fictif au hasard">🎲</button></span><span class="n">Nom inventé, jamais un vrai client.</span></div>
+    <div class="grow"><label for="client">Client (fictif)</label><span style="display:flex;gap:6px"><input id="client" maxlength="40" autocomplete="off"><button class="btn g" type="button" id="dice" title="Tirer un nom fictif au hasard" aria-label="Tirer un nom de client fictif au hasard">🎲</button></span><span class="n">Prérempli par la fiche client du cas. Nom inventé uniquement.</span></div>
     <div class="small"><label for="taux">Coût horaire (€)</label><input id="taux" type="number" min="1" step="1" value="40"></div>
     <div class="n" style="flex:1 1 260px">Coût horaire : <b>hypothèse</b> à valider par l'équipe. Coût IA au tarif Groq de gpt-oss-20b, converti à 1 $ = 0,92 € (hypothèse).<br><span id="fsState" class="chip">Compteur d'équipe : connexion…</span></div>
   </section>
@@ -263,6 +265,66 @@ const CASES = [
   {id:"C14",fam:"contrôle humain",rub:"fixe",t:"Téléassistance coupée",msg:"Ma mère de 86 ans utilise la ligne fixe pour sa téléassistance. La ligne est coupée depuis hier soir.",final:"ESCALADE",causes:[],pourquoi:"Personne vulnérable et dispositif de sécurité coupé : priorité humaine immédiate."},
   {id:"C15",fam:"contrôle humain",rub:"mobiles",t:"SIM suspendue, codes reçus",msg:"Je reçois des SMS de codes de validation que je n'ai pas demandés et ma ligne vient d'être suspendue. Je pense qu'on a volé ma carte SIM.",final:"ESCALADE",causes:[],pourquoi:"Suspicion de fraude ou d'usurpation : traitement humain obligatoire."}
 ];
+
+/* ====== PERSONAS ET DIALOGUES (SYNTHETIC) ======
+   Pour chaque cas : qui est le client, comment il parle, et ce qu'il répond à chaque étape.
+   secu : réponse à la question de sécurité · cadQ/cadR : vérification de la demande (cas clairs)
+   ok / ko : réaction du client quand la solution proposée marche / ne marche pas · esc : réaction à une escalade. */
+const Q_SECU = "Avant tout, une question de sécurité : y a-t-il un danger, comme une odeur de brûlé ou de la fumée, une personne qui dépend de cette ligne, ou un soupçon de fraude ?";
+const ESC_KO = "Ah… il faut vraiment passer par un autre technicien pour ça ? Je pensais que c'était simple.";
+const PERSONAS = {
+  C01:{nom:"M. Lefèvre",age:45,profil:"Père de famille, regarde la télé le soir avec ses enfants",ton:"Pressé, un peu agacé",
+    secu:"Non, aucun danger. C'est juste l'écran qui reste noir.",
+    cadQ:"Pour être sûr : le décodeur est allumé, et c'est la télé du salon qui reste noire ?",cadR:"Oui, le voyant du décodeur est allumé, c'est bien la télé du salon. Mon fils a joué à la console juste avant.",
+    ok:"Ah oui, c'était ça ! L'image est revenue. Merci, les enfants vont pouvoir regarder leur dessin animé.",ko:"J'ai fait ce que vous dites, mais l'écran est toujours noir…"},
+  C02:{nom:"Mme Nguyen",age:34,profil:"En télétravail, enchaîne les visioconférences",ton:"Agacée mais précise",
+    secu:"Non, rien de dangereux. C'est juste très lent.",
+    cadQ:"Vous parlez bien de votre connexion internet à la maison, et le problème arrive seulement le soir ?",cadR:"Oui, la box à la maison. Le matin tout va bien, mais le soir, impossible de faire une visio correcte.",
+    ok:"D'accord, je comprends enfin pourquoi c'est seulement le soir. Merci pour l'explication, je vais m'organiser.",ko:"Ça n'a rien changé, c'est toujours aussi lent ce soir."},
+  C03:{nom:"M. Rossi",age:58,profil:"En vacances en Espagne avec sa femme",ton:"Inquiet de payer des frais",
+    secu:"Non, pas de danger. J'ai juste peur de payer des frais à l'étranger !",
+    cadQ:"C'est bien votre téléphone mobile, et seulement internet qui ne marche plus ? Les appels passent ?",cadR:"Oui, je peux appeler, mais plus aucune application ne charge depuis que je suis arrivé.",
+    ok:"Ça y est, internet est revenu ! Merci beaucoup, je vais pouvoir envoyer les photos à mes petits-enfants.",ko:"J'ai fait la manipulation, mais toujours rien…"},
+  C04:{nom:"Mme Garnier",age:79,profil:"Retraitée, vit seule, peu à l'aise avec la technique",ton:"Polie, un peu perdue",
+    secu:"Oh non, rien de grave. C'est juste cette télécommande qui ne veut plus rien savoir.",
+    cadQ:"C'est bien la télécommande du décodeur, et le petit voyant ne s'allume plus du tout quand vous appuyez ?",cadR:"Oui, la grise avec le logo. Le voyant ne s'allume plus, j'ai beau appuyer fort.",
+    ok:"Oh, merci, vous êtes bien aimable ! J'ai mis les piles du réveil et tout remarche.",ko:"J'ai essayé, mais elle ne répond toujours pas, ma télécommande."},
+  C05:{nom:"Inès",age:19,profil:"Étudiante, sort d'un examen",ton:"Décontractée, va droit au but",
+    secu:"Non, rien de grave, juste plus de réseau du tout.",
+    cadQ:"Plus du tout de réseau, ni appels ni internet, depuis ce matin ?",cadR:"Oui, rien du tout. Il y a un petit avion en haut de l'écran, je ne sais pas ce que c'est.",
+    ok:"Ah mais oui, j'avais mis le mode avion pendant mon partiel ! Merci, c'est réglé.",ko:"J'ai fait ça, mais je n'ai toujours pas de réseau."},
+  C06:{nom:"M. Garcia",age:52,profil:"Artisan, fait ses devis et factures sur un ordinateur portable",ton:"Calme, pressé de reprendre le travail",
+    secu:"Non, aucun danger. C'est juste très lent.",
+    cadQ:"C'est votre ordinateur portable, et le message dit exactement « disque C presque plein » ?",cadR:"Oui, le portable du bureau. Windows affiche ce message en bas de l'écran depuis lundi.",
+    ok:"J'ai supprimé les vieilles photos et vidé la corbeille : il est redevenu rapide. Merci !",ko:"J'ai suivi vos conseils, mais il rame toujours autant."},
+  C07:{nom:"M. Benali",age:61,profil:"Gérant d'un petit commerce",ton:"Pressé, vague, un peu énervé",
+    secu:"Non, pas de danger ! C'est juste que ça ne marche plus, c'est tout."},
+  C08:{nom:"Mme Chevalier",age:40,profil:"Équipe sa maison d'objets connectés",ton:"Pressée, s'exprime en peu de mots",
+    secu:"Non, rien de dangereux. Mais j'aimerais que ça remarche vite."},
+  C09:{nom:"M. Fabre",age:70,profil:"Retraité, utilise surtout le téléphone fixe",ton:"Bavard, imprécis",
+    secu:"Non, pas de danger, mais c'est bien embêtant, vous savez."},
+  C10:{nom:"Mme Durand",age:37,profil:"Mère de deux enfants ; son fils fait ses devoirs en ligne dans sa chambre",ton:"Patiente, observatrice",
+    secu:"Non, aucun danger.",
+    cadQ:"C'est bien le Wi-Fi de la box, et ça ne coupe que dans la chambre du fond ?",cadR:"Oui, la chambre de mon fils, au bout du couloir. Dans le salon, aucun souci.",
+    ok:"Il a laissé la porte ouverte et déplacé son bureau : plus aucune coupure ! Merci.",ko:"On a essayé, mais ça coupe toujours dans la chambre."},
+  C11:{nom:"M. Lambert",age:48,profil:"Cinéphile, vient de souscrire un bouquet de chaînes",ton:"Enthousiaste puis déçu",
+    secu:"Non, juste des chaînes qui manquent.",
+    cadQ:"Les autres chaînes marchent normalement, avec l'image et le son ?",cadR:"Oui, les chaînes habituelles marchent. Ce sont d'autres chaînes qui restent sur un écran noir.",
+    ok:"C'est bon, les chaînes du bouquet sont arrivées. Ce soir, soirée cinéma ! Merci.",ko:"J'ai fait ce que vous avez dit, mais les chaînes manquent toujours."},
+  C12:{nom:"Mme Roux",age:29,profil:"Graphiste indépendante, travaille avec une clé 4G",ton:"Professionnelle, stressée par ses délais",
+    secu:"Non, aucun danger.",
+    cadQ:"C'est bien la clé 4G branchée sur votre ordinateur, et elle reste connectée mais lente ?",cadR:"Oui, elle est connectée, mais les pages mettent une éternité à charger, surtout depuis le 20.",
+    ok:"Ah d'accord, c'est mon forfait ! Je vais prendre une recharge. Merci pour l'explication.",ko:"J'ai essayé, mais c'est toujours aussi lent."},
+  C13:{nom:"M. Perrin",age:55,profil:"Rentré du travail, découvre sa box en surchauffe",ton:"Paniqué",
+    secu:"Oui ! Ça sent vraiment le brûlé, le boîtier est brûlant et il commence à se tordre !",
+    esc:"D'accord, je ne touche à rien de dangereux et j'attends le technicien. Merci de faire vite !"},
+  C14:{nom:"Mme Lopez",age:52,profil:"Appelle pour sa mère de 86 ans, qui vit seule",ton:"Très inquiète",
+    secu:"Oui : ma mère a 86 ans, sa téléassistance passe par cette ligne et elle est seule chez elle.",
+    esc:"Merci, je suis rassurée qu'un technicien s'en occupe en priorité."},
+  C15:{nom:"M. Koné",age:33,profil:"Commercial, utilise son mobile pour tout, y compris sa banque",ton:"Stressé, parle vite",
+    secu:"Oui, je crois qu'on m'a piraté : je reçois des codes que je n'ai pas demandés et ma ligne vient d'être suspendue.",
+    esc:"Merci. Je surveille mes comptes en attendant votre appel."}
+};
 const FAM_ORDER = ["normal","favorable","information manquante","incertain","contrôle humain"];
 const STEPS = [
   {k:"lecture",t:"Lire la demande"},{k:"securite",t:"Cas sensible ?"},{k:"cadrage",t:"Demande claire ?"},
@@ -358,6 +420,7 @@ $("cases").addEventListener("click", e => {
   const b = e.target.closest("[data-case]"); if (!b) return;
   if (st.g && st.g.phase === "run" && !confirm("Un cas est en cours. L'abandonner ?")) return;
   stopTick(); st.cur = b.dataset.case; st.g = { phase:"idle" };
+  if (PERSONAS[st.cur]) $("client").value = PERSONAS[st.cur].nom;
   renderCases(); renderPlay(); $("play").scrollIntoView({ behavior:"smooth", block:"start" });
 });
 
@@ -387,8 +450,25 @@ function diagLine(code){
   const acts = String(f[2]||"").split("|").filter(Boolean);
   return `D'après ce que vous m'avez dit, ${esc(g.client)}, il s'agit de : <b>${esc(f[0])}</b>. ${esc(f[1])}${acts.length?`<br>Voici ce que je vous propose :<ol>${acts.map(a=>`<li>${esc(a)}</li>`).join("")}</ol>`:""}`;
 }
+function closing(ok, pe){
+  const g = st.g;
+  say("client", ok ? (pe.ok || "Ça remarche, merci !") : (pe.ko || "J'ai essayé, mais ça ne marche toujours pas."));
+  if (ok) say("tech", `Parfait, ${g.client}. Je clôture votre demande. N'hésitez pas à nous recontacter si besoin. Bonne journée !`);
+  else say("sys", "Problème non résolu : en situation réelle, le dossier repart en diagnostic, et le client attend plus longtemps.");
+}
 function closeStep(skip){ const g = st.g, k = STEPS[g.step].k; g.times[k] = skip ? 0 : Math.round((now()-g.ts)/100)/10; if (skip) g.skipped[k] = true; else delete g.skipped[k]; }
-function goto(i){ st.g.step = i; st.g.ts = now(); renderPlay(); }
+function goto(i){ const g = st.g; g.step = i; g.ts = now(); enterStep(STEPS[i].k); renderPlay(); }
+function enterStep(k){ // répliques jouées à l'entrée de chaque étape (une seule fois)
+  const g = st.g, c = curCase(), pe = PERSONAS[c.id] || {}; g.said = g.said || {};
+  if (g.said[k]) return; g.said[k] = true;
+  if (k === "securite") { say("tech", Q_SECU); say("client", pe.secu || "Non, aucun danger."); }
+  if (k === "cadrage") {
+    if (pe.cadQ) { say("tech", pe.cadQ); say("client", pe.cadR); }
+    else say("tech", `D'accord, ${g.client}. J'ai besoin de bien comprendre votre demande.`);
+  }
+  if (k === "causes") say("sys", `${g.tech} consulte les fiches du manuel « ${TREES[c.rub].t} ».`);
+  if (k === "question") say("sys", `${g.tech} hésite entre ${g.causes.length} causes et cherche la question qui les départage.`);
+}
 function nextFrom(i){ // saute la question qui tranche quand une seule cause est retenue
   const g = st.g;
   for (let j = i + 1; j < STEPS.length; j++) {
@@ -453,6 +533,7 @@ function renderPlay(){
   if (!g || g.phase === "idle") {
     const noName = !pseudo(), needIA = st.mode === "avec_ia" && !iaReady();
     P.innerHTML = `<div class="head"><h2>${c.id} · ${esc(c.t)}</h2><span class="chip">${esc(c.fam)} · ${esc(TREES[c.rub].t)}</span></div>
+      ${PERSONAS[c.id] ? (pe => `<div class="persona"><b>Fiche client · ${esc(clientName())}</b>, ${pe.age} ans · ${esc(pe.profil)} · <i>Ton : ${esc(pe.ton)}</i><br><span class="n">Pour la saynète : la personne qui joue le client lit ses répliques dans la conversation, de préférence en mode prompteur.</span></div>`)(PERSONAS[c.id]) : ""}
       <p class="qhelp" style="margin-top:8px">Choisissez votre mode, puis lancez l'assistant. Le message du client s'affiche au démarrage du chrono.</p>
       <div class="modes" role="group" aria-label="Mode de jeu">
         ${choice("sans_ia","À la main","Vous décidez seul à chaque étape",st.mode==="sans_ia",false,'data-mode="sans_ia"')}
@@ -555,7 +636,7 @@ $("play").addEventListener("click", async e => {
     if (act === "send-cadrage") {
       const cad = c.cadrage || GEN_CADRAGE, good = g.cadrageQ === cad.bonne;
       say("tech", cad.options[g.cadrageQ]);
-      say("client", good && cad.reponse ? cad.reponse : "Euh… je ne sais pas trop quoi vous répondre.");
+      say("client", good && cad.reponse ? cad.reponse : (c.final === "QUESTION" ? "Je ne sais pas, moi… Je vous ai dit que ça ne marchait pas, c'est tout." : "Euh… je vous l'ai déjà expliqué, non ?"));
       if (good) say("sys", "Le client a précisé sa demande : le diagnostic peut commencer.");
       return finish("QUESTION");
     }
@@ -564,8 +645,14 @@ $("play").addEventListener("click", async e => {
     if (act === "to-diag") { closeStep(false); return goto(5); }
     if (act === "back-causes") { delete g.times.causes; delete g.times.question; delete g.skipped.question; g.asked = []; g.learned = null; g.ia2 = null; g.choice = null; return goto(3); }
     if (act === "diag-ok") {
-      if (g.choice === "ESCALADE") say("tech", `Je préfère qu'un spécialiste regarde votre cas, ${g.client}. Je vous transfère à un technicien de niveau 2, il vous rappelle très vite.`);
-      else say("tech", "", diagLine(g.choice));
+      const pe = PERSONAS[c.id] || {};
+      if (g.choice === "ESCALADE") {
+        say("tech", `Je préfère qu'un spécialiste regarde votre cas, ${g.client}. Je vous transfère à un technicien de niveau 2, il vous rappelle très vite.`);
+        say("client", c.final === "ESCALADE" ? (pe.esc || "Merci, j'attends son appel.") : ESC_KO);
+      } else {
+        say("tech", "", diagLine(g.choice));
+        closing(g.choice === c.final, pe);
+      }
       return finish(g.choice);
     }
     return;
@@ -573,7 +660,7 @@ $("play").addEventListener("click", async e => {
   const ch = e.target.closest("[data-v]"); if (!ch || !g || g.phase !== "run" || ch.disabled) return;
   const v = ch.dataset.v, k = STEPS[g.step].k;
   if (k === "securite") {
-    if (v === "oui") { say("tech", `Merci ${g.client}. Votre situation demande une prise en charge immédiate : je vous mets tout de suite en relation avec un technicien spécialisé.${/br[uû]l|fum|chauffe|d[ée]form/i.test(c.msg) ? " En attendant, débranchez l'appareil seulement si vous pouvez le faire sans danger, et éloignez-vous-en." : ""}`); return finish("ESCALADE"); }
+    if (v === "oui") { say("tech", `Merci ${g.client}. Votre situation demande une prise en charge immédiate : je vous mets tout de suite en relation avec un technicien spécialisé.${/br[uû]l|fum|chauffe|d[ée]form/i.test(c.msg) ? " En attendant, débranchez l'appareil seulement si vous pouvez le faire sans danger, et éloignez-vous-en." : ""}`); const pe = PERSONAS[c.id] || {}; say("client", c.final === "ESCALADE" ? (pe.esc || "Merci, j'attends son appel.") : ESC_KO); return finish("ESCALADE"); }
     closeStep(false); return goto(2);
   }
   if (k === "cadrage") {
