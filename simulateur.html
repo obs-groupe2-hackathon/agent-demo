@@ -35,7 +35,9 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 .pane h2{margin:0;padding:7px 12px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
 .pane h2 span{font-weight:500;text-transform:none;letter-spacing:0;color:var(--mut)}
 .pane.cl h2{background:#EEF6FF;color:#2F5D8A}.pane.te h2{background:var(--acc-l);color:var(--acc-d)}
-iframe{border:0;width:100%;height:calc(100vh - 230px);min-height:620px;background:#fff}
+.frame{position:relative;overflow:hidden;height:calc(100vh - 230px);min-height:620px;background:#fff}
+.frame iframe{border:0;position:absolute;top:0;left:0;transform-origin:0 0;background:#fff}
+.frame.real{overflow:auto}.frame.real iframe{position:static;transform:none;width:100%!important;height:100%!important}
 .res{margin:0 10px 20px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .res h2{margin:0 0 4px;font-size:17px}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
@@ -43,23 +45,24 @@ th,td{padding:6px 6px;border-top:1px solid var(--line);text-align:right;font-var
 thead th{border-top:0;color:var(--mut);font-weight:600}td:nth-child(-n+3),th:nth-child(-n+3){text-align:left}
 .verdict{font-weight:700;font-size:16px;margin:8px 0}.verdict b{color:var(--ia)}
 .n{font-size:12.5px;color:var(--mut)}
-@media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}iframe{height:620px}}
+@media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}.frame{height:620px}}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112402"></script>
+<script src="nav.js?v=2026112403"></script>
 <div class="bar">
   <h1>Simulateur <small>client et technicien en direct</small></h1>
   <label>Scénario<select id="scn"></select></label>
   <label>Mode<span class="seg" role="group" aria-label="Mode"><button type="button" data-m="sans_ia" aria-pressed="false">Sans IA</button><button type="button" data-m="avec_ia" aria-pressed="false">Avec IA</button><button type="button" data-m="les_deux" aria-pressed="true">Les deux</button></span></label>
+  <label for="view">Affichage<select id="view"><option value="1280" selected>Écran d'ordinateur réduit</option><option value="1440">Grand écran réduit</option><option value="0">Taille du panneau</option></select></label>
   <label for="speed">Vitesse<select id="speed"><option value="5">× 5</option><option value="10" selected>× 10</option><option value="20">× 20</option><option value="1">temps réel</option></select></label>
   <button class="btn p" id="go">▶ Lancer la simulation</button>
   <button class="btn s" id="reset">Réinitialiser</button>
 </div>
 <div class="narr" aria-live="polite"><span class="clk" id="clk">0 s</span><span class="who sys" id="who">Prêt</span><p id="say">Choisissez un scénario et un mode, puis lancez. Vous pouvez aussi jouer à la main dans les deux écrans.</p></div>
 <div class="stage">
-  <section class="pane cl"><h2>Côté client · portail <span id="clientName">non connecté</span></h2><iframe id="fc" title="Portail client" src="index.html?sim=1"></iframe></section>
-  <section class="pane te"><h2>Côté technicien · back-office <span id="modeLbl">–</span></h2><iframe id="ft" title="Back-office technicien" src="technicien.html?compact=1&sim=1"></iframe></section>
+  <section class="pane cl"><h2>Côté client · portail <span id="clientName">non connecté</span></h2><div class="frame"><iframe id="fc" title="Portail client" src="index.html?sim=1"></iframe></div></section>
+  <section class="pane te"><h2>Côté technicien · back-office <span id="modeLbl">–</span></h2><div class="frame"><iframe id="ft" title="Back-office technicien" src="technicien.html?sim=1"></iframe></div></section>
 </div>
 <section class="res" aria-labelledby="resT">
   <h2 id="resT">Résultats des simulations</h2>
@@ -68,7 +71,7 @@ thead th{border-top:0;color:var(--mut);font-weight:600}td:nth-child(-n+3),th:nth
   <div style="overflow:auto"><table><thead><tr><th>Cas</th><th>Mode</th><th>Issue</th><th>Prise en charge</th><th>Lecture</th><th>Sécurité</th><th>Cadrage</th><th>Causes</th><th>Question</th><th>Diagnostic</th><th>Durée totale</th><th>Tokens</th></tr></thead><tbody id="runs"></tbody></table></div>
 </section>
 
-<script src="scenarios.js?v=2026112402"></script>
+<script src="scenarios.js?v=2026112403"></script>
 <script>
 const SCN = window.SCN, $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -94,6 +97,16 @@ const SIM = { running:false, vt:0, drift:0, t0:0,
   stop(){ this.drift = this.vt - Date.now(); this.running = false; } };
 function showClock(){ $("clk").textContent = fmt((SIM.vt - SIM.t0)/1000); }
 const fc = $("fc"), ft = $("ft");
+/* Les deux écrans sont les vraies pages (même version qu'en usage réel), affichées à une largeur d'ordinateur puis réduites. */
+function fit(){
+  const vw = Number($("view").value);
+  document.querySelectorAll(".frame").forEach(fr => {
+    const f = fr.querySelector("iframe"); fr.classList.toggle("real", !vw);
+    if (!vw) { f.style.width = f.style.height = f.style.transform = ""; return; }
+    const sc = fr.clientWidth / vw; f.style.width = vw + "px"; f.style.height = (fr.clientHeight / sc) + "px"; f.style.transform = `scale(${sc})`;
+  });
+}
+$("view").onchange = fit; addEventListener("resize", fit); fit();
 function inject(){ [fc, ft].forEach(f => { try { f.contentWindow.__simClock = () => SIM.now(); } catch {} }); }
 fc.addEventListener("load", inject); ft.addEventListener("load", inject);
 const P = () => fc.contentWindow.SimAPI, T = () => ft.contentWindow.SimAPI;
@@ -183,7 +196,7 @@ $("go").onclick = async () => {
   } catch (e) { if (e.message !== "stop") narrate("sys", "Simulation interrompue : " + e.message); SIM.running && SIM.stop(); }
   busy = false; $("go").disabled = false;
 };
-$("reset").onclick = () => { stopFlag = true; fc.src = "index.html?sim=1"; ft.src = "technicien.html?compact=1&sim=1"; $("clientName").textContent = "non connecté"; $("modeLbl").textContent = "–"; narrate("sys", "Écrans réinitialisés."); };
+$("reset").onclick = () => { stopFlag = true; fc.src = "index.html?sim=1"; ft.src = "technicien.html?sim=1"; $("clientName").textContent = "non connecté"; $("modeLbl").textContent = "–"; narrate("sys", "Écrans réinitialisés."); };
 </script>
 </body>
 </html>

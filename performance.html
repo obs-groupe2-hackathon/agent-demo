@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="📊 Novalia : performance SLA de l'équipe support, avec ou sans IA">
+<meta property="og:description" content="Temps de traitement par technicien et par catégorie, respect des SLA, gain de l'assistance IA.">
+<meta property="og:image" content="https://obs-groupe2-hackathon.github.io/agent-demo/media/novalia-demo-poster.jpg">
+<title>Performance SLA de l'équipe support · Novalia Assist</title>
+<style>
+/* Tableau de performance opérationnelle (SLA) de l'équipe support : temps de traitement avec ou sans IA,
+   par technicien, par catégorie de demande, par phase, dans le temps. Tickets en direct (Firebase ou local)
+   + historique FICTIF en mode démo. Données SYNTHETIC. */
+:root{--acc:#FF7900;--acc-d:#A33D00;--acc-l:#FFF1E6;--bg:#F4F2EF;--card:#fff;--line:#DAD5CF;--grid:#ECE8E3;--tx:#161616;--mut:#575350;
+  --h:#D9730D;--a:#5B3FB0;--ok:#1B7F4B;--ok-l:#E8F5EE;--warn:#8A5A00;--warn-l:#FFF4DC;--bad:#B42318;--bad-l:#FDECEA}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #1F6FEB;outline-offset:2px}
+header.top{background:#111;color:#fff;border-bottom:4px solid var(--acc)}
+.top .in{max-width:1320px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.05rem}.brand small{font-weight:500;opacity:.8;margin-left:6px}
+.chip{display:inline-block;font-size:12px;border-radius:999px;padding:3px 10px;border:1px solid #666;color:#ddd}
+.chip.on{border-color:#4CC38A;color:#4CC38A}.chip.off{border-color:#FFB070;color:#FFB070}
+.top a.lnk{color:#fff;border:1.5px solid rgba(255,255,255,.7);border-radius:999px;padding:7px 14px;font-weight:600;text-decoration:none}
+.note{background:var(--acc);color:#000;font-size:.88rem}.note p{max-width:1320px;margin:0 auto;padding:6px 18px}
+body.reel .note{background:#2B2B2B;color:#fff}
+main{max-width:1320px;margin:0 auto;padding:14px 18px 40px}
+h1{font-size:1.5rem;margin:4px 0 2px}.sub{color:var(--mut);margin:0 0 12px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px}
+.filters label{display:flex;flex-direction:column;font-size:12.5px;color:var(--mut);gap:2px}
+.filters select,.filters input[type=number]{border:1.5px solid var(--line);border-radius:9px;padding:5px 8px;min-height:36px;background:#fff;color:var(--tx)}
+.filters input[type=number]{width:70px}
+.filters .chk{flex-direction:row;align-items:center;gap:6px;font-size:13.5px;color:var(--tx)}
+.filters fieldset{border:0;padding:0;margin:0;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.filters legend{font-size:12.5px;color:var(--mut);padding:0;margin-bottom:2px;float:left;width:100%}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:13px;color:var(--mut)}.kpi em{display:block;font-style:normal;font-size:12.5px;color:var(--mut);margin-top:4px}
+.kpi.hero{background:#111;color:#fff;border-color:#111}.kpi.hero b{color:var(--acc);font-size:34px}.kpi.hero span,.kpi.hero em{color:#ccc}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card.wide{grid-column:1 / -1}
+.card h2{font-size:16px;margin:0}.card .cs{font-size:13px;color:var(--mut);margin:2px 0 6px}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--mut);margin:4px 0 6px}
+.leg span{display:inline-flex;align-items:center;gap:5px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c)}
+.leg i.dash{height:0;width:16px;border-top:2px dashed var(--mut);border-radius:0;background:none}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:inherit}
+details{margin-top:6px;font-size:13px}details summary{cursor:pointer;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}thead th{border-top:0;color:var(--mut);font-weight:600}
+.tw{overflow:auto}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+.pill.ok{color:var(--ok);background:var(--ok-l)}.pill.warn{color:var(--warn);background:var(--warn-l)}.pill.bad{color:var(--bad);background:var(--bad-l)}.pill.na{color:var(--mut);background:#F1EEEA}
+.mini{display:inline-block;width:70px;height:6px;border-radius:3px;background:var(--grid);vertical-align:middle;margin-right:6px;position:relative;overflow:hidden}
+.mini i{position:absolute;left:0;top:0;bottom:0;background:var(--ok);border-radius:0 3px 3px 0}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+#tip{position:fixed;pointer-events:none;background:#111;color:#fff;font-size:12.5px;line-height:1.4;border-radius:8px;padding:6px 9px;z-index:50;max-width:260px;opacity:0;transition:opacity .1s}
+#tip.on{opacity:1}#tip b{color:#fff}
+.hyp{font-size:12px;color:var(--mut);margin-top:14px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<script src="nav.js?v=2026112403"></script>
+<header class="top"><div class="in">
+  <span class="brand">Novalia <small>Performance du support</small></span>
+  <span id="swHost"></span>
+  <span id="busState" class="chip">Connexion…</span>
+  <span style="flex:1"></span>
+  <a class="lnk" href="technicien.html">Back-office technicien</a>
+</div></header>
+<div class="note"><p role="note" id="noteTxt"></p></div>
+
+<main>
+  <h1>Performance SLA de l'équipe support</h1>
+  <p class="sub">Temps de traitement des tickets avec et sans assistance IA, par technicien et par catégorie de demande. Mise à jour en direct.</p>
+
+  <form class="filters" id="filters" onsubmit="return false">
+    <label>Période<select id="fPer"><option value="7">7 derniers jours</option><option value="28" selected>28 derniers jours</option><option value="0">Tout</option></select></label>
+    <label>Technicien<select id="fTech"></select></label>
+    <label>Catégorie<select id="fCat"></select></label>
+    <fieldset><legend>Sources</legend>
+      <label class="chk demo-only"><input type="checkbox" id="fDemo" checked> Historique fictif</label>
+      <label class="chk"><input type="checkbox" id="fPortail" checked> Portail</label>
+      <label class="chk"><input type="checkbox" id="fSim" checked> Simulateur</label>
+    </fieldset>
+    <label>Objectif prise en charge (min)<input type="number" id="slaP" min="1" max="60" step="1"></label>
+    <label>Objectif résolution (min)<input type="number" id="slaR" min="1" max="240" step="1"></label>
+  </form>
+
+  <section class="kpis" id="kpis" aria-label="Indicateurs clés"></section>
+
+  <div class="grid">
+    <section class="card wide" aria-labelledby="c1"><h2 id="c1">Durée moyenne de traitement par technicien</h2><p class="cs">Tickets clôturés, de l'ouverture à la clôture. Trait pointillé : objectif SLA de résolution.</p>
+      <div class="leg"><span><i style="--c:var(--h)"></i>Sans IA</span><span><i style="--c:var(--a)"></i>Avec IA</span><span><i class="dash"></i>Objectif SLA</span></div>
+      <div id="chTech"></div><details><summary>Voir les données</summary><div class="tw" id="tTech"></div></details></section>
+
+    <section class="card wide" aria-labelledby="c2"><h2 id="c2">Durée moyenne de traitement par catégorie de demande</h2><p class="cs">Mêmes tickets, regroupés par rubrique du portail.</p>
+      <div class="leg"><span><i style="--c:var(--h)"></i>Sans IA</span><span><i style="--c:var(--a)"></i>Avec IA</span><span><i class="dash"></i>Objectif SLA</span></div>
+      <div id="chCat"></div><details><summary>Voir les données</summary><div class="tw" id="tCat"></div></details></section>
+
+    <section class="card wide" aria-labelledby="c3"><h2 id="c3">Évolution de la durée de traitement</h2><p class="cs">Moyenne glissante sur 5 jours. Survolez la courbe pour le détail du jour.</p>
+      <div class="leg"><span><i style="--c:var(--h)"></i>Sans IA</span><span><i style="--c:var(--a)"></i>Avec IA</span><span><i class="dash"></i>Objectif SLA</span></div>
+      <div id="chTrend"></div></section>
+
+    <section class="card" aria-labelledby="c4"><h2 id="c4">Temps moyen par phase du processus</h2><p class="cs">Où l'IA fait gagner du temps : causes, question qui tranche, diagnostic.</p>
+      <div class="leg"><span><i style="--c:var(--h)"></i>Sans IA</span><span><i style="--c:var(--a)"></i>Avec IA</span></div>
+      <div id="chPhase"></div></section>
+
+    <section class="card" aria-labelledby="c5"><h2 id="c5">Répartition des durées de traitement</h2><p class="cs">Part des tickets de chaque mode par tranche de durée.</p>
+      <div class="leg"><span><i style="--c:var(--h)"></i>Sans IA</span><span><i style="--c:var(--a)"></i>Avec IA</span></div>
+      <div id="chHist"></div></section>
+
+    <section class="card wide" aria-labelledby="c6"><h2 id="c6">Tableau de l'équipe</h2><p class="cs">Respect du SLA de résolution : conforme dès 90 %, à surveiller dès 75 %.</p>
+      <div class="tw" id="team"></div></section>
+  </div>
+  <p class="hyp">Objectifs SLA, durées de l'historique fictif, adoption progressive de l'IA et écarts entre techniciens : <b>hypothèses de démonstration</b>, à remplacer par les mesures du jeu de test et des tickets réels. Coût IA : tarif Groq gpt-oss-20b (0,075 $ / 0,30 $ par million de tokens), 1 $ = 0,92 € (hypothèse).</p>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script src="manuels.js?v=2026112403"></script>
+<script type="module">
+import { initBus, derive, STEPS } from "./tickets.js";
+import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily } from "./perf.js";
+import { mountSwitch } from "./mode-switch.js";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TREES = window.TREES || {}, RUB = Object.keys(TREES), rubName = k => (TREES[k] || {}).t || k;
+const fmt = s => s === null || s === undefined ? "–" : s < 60 ? Math.round(s) + " s" : s < 3600 ? Math.floor(s/60) + " min " + String(Math.round(s%60)).padStart(2,"0") : Math.floor(s/3600) + " h " + String(Math.round((s%3600)/60)).padStart(2,"0");
+const fmtM = s => s === null || s === undefined ? "–" : (s/60).toFixed(1).replace(".", ",") + " min";
+const pct = x => x === null || x === undefined ? "–" : Math.round(x*100) + " %";
+const COL = { h: "#D9730D", a: "#5B3FB0", txt: "#161616", mut: "#575350", grid: "#ECE8E3", base: "#B5AEA6" };
+
+let bus = null, raf = 0;
+mountSwitch($("swHost"), () => render(), "Mode démo : historique fictif de l'équipe en plus des tickets en direct. Cas réel : seuls les tickets enregistrés.");
+
+/* ----- filtres ----- */
+const sla0 = getSLA(); $("slaP").value = sla0.prise_min; $("slaR").value = sla0.resolution_min;
+["slaP","slaR"].forEach(id => $(id).onchange = () => { const p = Math.max(1, Number($("slaP").value) || 2), r = Math.max(1, Number($("slaR").value) || 10); setSLA({ prise_min:p, resolution_min:r }); render(); });
+$("filters").addEventListener("change", e => { if (!["slaP","slaR"].includes(e.target.id)) render(); });
+function fillSelect(sel, opts, first){ const v = sel.value; sel.innerHTML = `<option value="">${first}</option>` + opts.map(([k,l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join(""); if ([...sel.options].some(o=>o.value===v)) sel.value = v; }
+
+/* ----- données ----- */
+function dataset(){
+  const real = bus ? (() => { const ev = bus.events(); return bus.tickets().map(t => { const d = derive(t, ev); return { ...d, technicien: techOf(d) }; }); })() : [];
+  const demo = isDemo() && $("fDemo").checked ? demoTickets(RUB.length ? RUB : ["autre"], techList()) : [];
+  return [...demo, ...real.filter(t => t.canal === "simulateur" ? $("fSim").checked : $("fPortail").checked)];
+}
+function filtered(all){
+  const per = Number($("fPer").value), since = per ? Date.now() - per * 86400000 : 0;
+  return all.filter(t => t.t_ms >= since && (!$("fTech").value || t.technicien === $("fTech").value) && (!$("fCat").value || t.rubrique === $("fCat").value));
+}
+
+/* ----- infobulle ----- */
+const tip = $("tip");
+function showTip(html, x, y){ tip.innerHTML = html; tip.classList.add("on"); const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(innerWidth - w - 8, x + 14) + "px"; tip.style.top = Math.max(8, y - h - 10) + "px"; }
+const hideTip = () => tip.classList.remove("on");
+document.addEventListener("mousemove", e => { const t = e.target.closest && e.target.closest("[data-tip]"); if (t) showTip(t.dataset.tip, e.clientX, e.clientY); else if (!e.target.closest || !e.target.closest(".xh")) hideTip(); });
+document.addEventListener("focusin", e => { const t = e.target.closest && e.target.closest("[data-tip]"); if (t) { const r = t.getBoundingClientRect(); showTip(t.dataset.tip, r.right, r.top); } });
+document.addEventListener("focusout", hideTip);
+
+/* ----- graphiques SVG ----- */
+// barre horizontale : extrémité de donnée arrondie (4 px), base carrée sur l'axe
+const hbarPath = (x, y, w, h) => { const r = Math.min(4, w, h/2); return w <= 0 ? "" : `M${x},${y}h${w-r}a${r},${r} 0 0 1 ${r},${r}v${h-2*r}a${r},${r} 0 0 1 -${r},${r}h-${w-r}z`; };
+const vbarPath = (x, y, w, h) => { const r = Math.min(4, h, w/2); return h <= 0 ? "" : `M${x},${y+h}v-${h-r}a${r},${r} 0 0 1 ${r},-${r}h${w-2*r}a${r},${r} 0 0 1 ${r},${r}v${h-r}z`; };
+function niceMax(v){ if (!v) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+function ticksMin(maxS){ const maxM = maxS / 60, step = maxM <= 4 ? 1 : maxM <= 10 ? 2 : maxM <= 25 ? 5 : maxM <= 60 ? 10 : 30; const out = []; for (let m = 0; m < maxM + step - 1e-9; m += step) out.push(m * 60); return out; }
+
+function groupedHBars(el, rows, target, labelW){
+  const W = Math.max(280, el.clientWidth), narrow = W < 600, lw = narrow ? 2 : (labelW || Math.min(190, W * .3)), right = narrow ? 64 : 120, bh = 11, gap = 2, rowH = bh*2 + gap + 16 + (narrow ? 16 : 0), top = 8, axisH = 22;
+  if (!rows.length) { el.innerHTML = `<p class="empty">Aucun ticket clôturé pour ces filtres.</p>`; return; }
+  const maxV = Math.max(target || 0, ...rows.flatMap(r => [r.h || 0, r.a || 0])) * 1.02, ticks = ticksMin(maxV), xMax = ticks[ticks.length-1] || maxV;
+  const pw = W - lw - right, x = v => lw + (v / xMax) * pw, H = top + rows.length * rowH + axisH;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagramme en barres groupées">`;
+  const tsk = pw / Math.max(1, ticks.length - 1) < 52 ? 2 : 1;
+  ticks.forEach((t, i) => { s += `<line x1="${x(t)}" x2="${x(t)}" y1="${top-4}" y2="${H-axisH}" stroke="${COL.grid}"/>` + (i % tsk ? "" : `<text x="${x(t)}" y="${H-6}" font-size="11.5" fill="${COL.mut}" text-anchor="${i === 0 && narrow ? "start" : "middle"}">${t/60} min</text>`); });
+  rows.forEach((r, i) => {
+    const y = top + i * rowH + 6 + (narrow ? 16 : 0);
+    s += narrow ? `<text x="${lw}" y="${y - 5}" font-size="13" fill="${COL.txt}">${esc(r.label)}${r.h && r.a ? ` · ${r.a <= r.h ? "−" : "+"}${Math.abs(Math.round((1 - r.a / r.h) * 100))} %` : ""}</text>` : `<text x="${lw - 10}" y="${y + bh + 4}" font-size="13" fill="${COL.txt}" text-anchor="end">${esc(r.label.length > 28 ? r.label.slice(0,27) + "…" : r.label)}</text>`;
+    [["h", "Sans IA", COL.h, r.h, r.nH], ["a", "Avec IA", COL.a, r.a, r.nA]].forEach(([k, lab, c, v, n], j) => {
+      const yy = y + j * (bh + gap), tipTxt = `<b>${esc(r.label)}</b><br>${lab} : ${v ? fmt(v) : "aucun ticket"}${n ? ` · ${n} ticket${n>1?"s":""}` : ""}${v && target ? `<br>${v <= target ? "✓ dans l'objectif" : "✕ au-dessus de l'objectif"} (${fmt(target)})` : ""}`;
+      s += `<g data-tip="${esc(tipTxt)}" tabindex="0"><rect x="${lw}" y="${yy - 3}" width="${pw + 60}" height="${bh + 4}" fill="transparent"/>`;
+      if (v) s += `<path d="${hbarPath(lw, yy, x(v) - lw, bh)}" fill="${c}"/><text x="${x(v) + 6}" y="${yy + bh - 1.5}" font-size="12" fill="${COL.mut}">${fmtM(v)}</text>`;
+      else s += `<text x="${lw + 4}" y="${yy + bh - 1.5}" font-size="11.5" fill="${COL.mut}">–</text>`;
+      s += `</g>`;
+    });
+    if (!narrow && r.h && r.a) { const g = Math.round((1 - r.a / r.h) * 100); s += `<text x="${W - 2}" y="${y + bh + 4}" font-size="12.5" font-weight="700" fill="${COL.txt}" text-anchor="end">${g >= 0 ? "−" : "+"}${Math.abs(g)} %</text>`; }
+  });
+  s += `<line x1="${lw}" x2="${lw}" y1="${top-4}" y2="${H-axisH}" stroke="${COL.base}"/>`;
+  if (target) s += `<line x1="${x(target)}" x2="${x(target)}" y1="${top-6}" y2="${H-axisH}" stroke="${COL.mut}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  el.innerHTML = s + `</svg>`;
+}
+
+function trend(el, pts, target){
+  const W = Math.max(280, el.clientWidth), nar = W < 600, H = nar ? 220 : 260, l = 50, r = nar ? 62 : 116, t = 12, b = 28;
+  const vals = pts.flatMap(p => [p.mh, p.ma]).filter(v => v !== null);
+  if (!vals.length) { el.innerHTML = `<p class="empty">Pas assez de tickets clôturés sur la période.</p>`; return; }
+  const yMax = niceMax(Math.max(target || 0, ...vals) * 1.1), ticks = ticksMin(yMax), yTop = ticks[ticks.length-1] || yMax;
+  const pw = W - l - r, ph = H - t - b, x = i => l + (pts.length === 1 ? pw/2 : i / (pts.length - 1) * pw), y = v => t + ph - v / yTop * ph;
+  const day = ms => new Date(ms).toLocaleDateString("fr-FR", { day:"numeric", month:"short" });
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbes de la durée moyenne de traitement par jour">`;
+  ticks.forEach(v => { s += `<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="${COL.grid}"/><text x="${l-8}" y="${y(v)+4}" font-size="11.5" fill="${COL.mut}" text-anchor="end">${v/60} min</text>`; });
+  const every = Math.ceil(pts.length / (nar ? 4 : 8)); pts.forEach((p, i) => { if (i % every === 0 || i === pts.length-1) s += `<text x="${x(i)}" y="${H-8}" font-size="11.5" fill="${COL.mut}" text-anchor="middle">${day(p.t0)}</text>`; });
+  if (target) s += `<line x1="${l}" x2="${W-r}" y1="${y(target)}" y2="${y(target)}" stroke="${COL.mut}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  const lastOf = k => { for (let i = pts.length - 1; i >= 0; i--) if (pts[i][k] !== null) return i; return -1; };
+  const ih = lastOf("mh"), ia = lastOf("ma");
+  let dyh = 0, dya = 0; if (ih >= 0 && ia >= 0 && Math.abs(y(pts[ih].mh) - y(pts[ia].ma)) < 16) { if (pts[ih].mh >= pts[ia].ma) { dyh = -8; dya = 8; } else { dyh = 8; dya = -8; } }
+  const line = (k, c, name, li, dy) => { let d = "", last = null; pts.forEach((p, i) => { if (p[k] === null) return; d += (last === null || last !== i - 1 ? "M" : "L") + x(i).toFixed(1) + "," + y(p[k]).toFixed(1); last = i; });
+    return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` + (li >= 0 ? `<circle cx="${x(li)}" cy="${y(pts[li][k])}" r="4" fill="${c}" stroke="#fff" stroke-width="2"/><text x="${x(li)+8}" y="${y(pts[li][k])+4+dy}" font-size="12.5" fill="${COL.txt}" font-weight="600">${name} ${fmtM(pts[li][k])}</text>` : ""); };
+  s += line("mh", COL.h, nar ? "" : "Sans IA", ih, dyh) + line("ma", COL.a, nar ? "" : "Avec IA", ia, dya);
+  s += `<line id="xhl" x1="0" x2="0" y1="${t}" y2="${t+ph}" stroke="${COL.mut}" stroke-width="1" visibility="hidden"/><circle id="xhh" r="4.5" fill="${COL.h}" stroke="#fff" stroke-width="2" visibility="hidden"/><circle id="xha" r="4.5" fill="${COL.a}" stroke="#fff" stroke-width="2" visibility="hidden"/>`;
+  s += `<rect class="xh" x="${l}" y="${t}" width="${pw}" height="${ph}" fill="transparent"/>`;
+  el.innerHTML = s + `</svg>`;
+  const svg = el.querySelector("svg"), ov = el.querySelector(".xh");
+  const move = e => { const bb = svg.getBoundingClientRect(), sx = (e.clientX - bb.left) * W / bb.width; const i = Math.max(0, Math.min(pts.length - 1, Math.round((sx - l) / pw * (pts.length - 1)))); const p = pts[i];
+    const L = svg.querySelector("#xhl"); L.setAttribute("x1", x(i)); L.setAttribute("x2", x(i)); L.setAttribute("visibility", "visible");
+    [["#xhh", p.mh], ["#xha", p.ma]].forEach(([id, v]) => { const c = svg.querySelector(id); if (v === null) c.setAttribute("visibility", "hidden"); else { c.setAttribute("cx", x(i)); c.setAttribute("cy", y(v)); c.setAttribute("visibility", "visible"); } });
+    showTip(`<b>${day(p.t0)}</b> · ${p.n} ticket${p.n>1?"s":""} clôturé${p.n>1?"s":""}<br>Sans IA : ${fmt(p.mh)}<br>Avec IA : ${fmt(p.ma)}<br>Part traitée avec IA : ${pct(p.share)}`, e.clientX, e.clientY); };
+  ov.addEventListener("mousemove", move);
+  ov.addEventListener("mouseleave", () => { hideTip(); ["#xhl","#xhh","#xha"].forEach(id => svg.querySelector(id).setAttribute("visibility","hidden")); });
+}
+
+function hist(el, list){
+  const closed = list.filter(t => t.closed), H0 = closed.filter(t => t.mode !== "avec_ia"), A0 = closed.filter(t => t.mode === "avec_ia");
+  if (!closed.length) { el.innerHTML = `<p class="empty">Aucun ticket clôturé.</p>`; return; }
+  const edges = [0,2,4,6,8,10,12,15,20], bins = edges.map((e,i) => ({ lo:e*60, hi: edges[i+1] ? edges[i+1]*60 : Infinity, lab: edges[i+1] ? `${e}–${edges[i+1]}` : `> ${e}` }));
+  bins.forEach(b => { const f = a => a.length ? a.filter(t => t.duree_s >= b.lo && t.duree_s < b.hi).length / a.length : 0; b.h = f(H0); b.a = f(A0); b.nh = H0.filter(t => t.duree_s >= b.lo && t.duree_s < b.hi).length; b.na = A0.filter(t => t.duree_s >= b.lo && t.duree_s < b.hi).length; });
+  const W = Math.max(300, el.clientWidth), Hh = 250, l = 40, r = 8, t = 10, bt = 40, pw = W - l - r, ph = Hh - t - bt;
+  const yMax = niceMax(Math.max(...bins.flatMap(b => [b.h, b.a])) * 1.05), y = v => t + ph - v / yMax * ph, slot = pw / bins.length, bw = Math.min(18, (slot - 10) / 2);
+  let s = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Histogramme des durées de traitement">`;
+  [0, yMax/2, yMax].forEach(v => { s += `<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="${COL.grid}"/><text x="${l-6}" y="${y(v)+4}" font-size="11.5" fill="${COL.mut}" text-anchor="end">${Math.round(v*100)} %</text>`; });
+  bins.forEach((b, i) => { const cx = l + slot * i + slot / 2;
+    s += `<g data-tip="${esc(`<b>${b.lab} min</b><br>Sans IA : ${pct(b.h)} (${b.nh})<br>Avec IA : ${pct(b.a)} (${b.na})`)}" tabindex="0"><rect x="${cx - slot/2}" y="${t}" width="${slot}" height="${ph}" fill="transparent"/>`
+      + `<path d="${vbarPath(cx - bw - 1, y(b.h), bw, t + ph - y(b.h))}" fill="${COL.h}"/><path d="${vbarPath(cx + 1, y(b.a), bw, t + ph - y(b.a))}" fill="${COL.a}"/></g>`
+      + `<text x="${cx}" y="${t + ph + 16}" font-size="11.5" fill="${COL.mut}" text-anchor="middle">${b.lab}</text>`; });
+  s += `<line x1="${l}" x2="${W-r}" y1="${t+ph}" y2="${t+ph}" stroke="${COL.base}"/><text x="${l + pw/2}" y="${Hh-4}" font-size="11.5" fill="${COL.mut}" text-anchor="middle">Durée de traitement (minutes)</text>`;
+  el.innerHTML = s + `</svg>`;
+}
+
+/* ----- tableaux ----- */
+const slaPill = x => x === null ? `<span class="pill na">–</span>` : x >= .9 ? `<span class="pill ok">✓ Conforme</span>` : x >= .75 ? `<span class="pill warn">⚠ À surveiller</span>` : `<span class="pill bad">✕ Hors SLA</span>`;
+const gainTxt = s => s.gain === null ? "–" : (s.gain >= 0 ? "−" : "+") + Math.abs(Math.round(s.gain * 100)) + " %";
+function dataTable(groups, head){
+  return `<table><thead><tr><th>${head}</th><th>Tickets</th><th>Sans IA</th><th>Avec IA</th><th>Écart</th></tr></thead><tbody>${groups.map(g => `<tr><td>${esc(g.label)}</td><td>${g.s.closed}</td><td>${fmt(g.s.avgH)}</td><td>${fmt(g.s.avgA)}</td><td>${gainTxt(g.s)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+/* ----- rendu ----- */
+
+function render(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }
+function draw(){
+  const all = dataset(), sla = getSLA(), target = sla.resolution_min * 60;
+  fillSelect($("fTech"), [...new Set([...techList(), ...all.map(t => t.technicien)])].map(n => [n, n]), "Toute l'équipe");
+  fillSelect($("fCat"), RUB.map(k => [k, rubName(k)]), "Toutes les catégories");
+  const list = filtered(all), S = stats(list, sla), nDemo = list.filter(t => t.demo).length, nLive = list.length - nDemo;
+  $("noteTxt").innerHTML = isDemo()
+    ? `<strong>Mode démo.</strong> ${nDemo} tickets d'un historique <b>fictif</b> de l'équipe${nLive ? ` + ${nLive} ticket${nLive>1?"s":""} en direct` : ""}. Décochez « Historique fictif » pour ne voir que les tickets en direct.`
+    : `<strong>Cas réel.</strong> Seuls les tickets enregistrés (portail${$("fSim").checked ? " et simulateur" : ""}) sont comptés : ${list.length} ticket${list.length>1?"s":""}.`;
+  const tile = (v, l, em, cls="") => `<div class="kpi ${cls}"><b>${v}</b><span>${l}</span>${em ? `<em>${em}</em>` : ""}</div>`;
+  $("kpis").innerHTML = [
+    tile(S.closed, "tickets traités", S.open ? `${S.open} encore ouvert${S.open>1?"s":""}` : ""),
+    tile(pct(S.sla), `résolus en moins de ${sla.resolution_min} min`, `sans IA ${pct(S.slaH)} · avec IA ${pct(S.slaA)}`),
+    tile(S.gain === null ? "–" : gainTxt(S), "de temps de traitement avec l'IA", `${fmt(S.avgH)} sans IA → ${fmt(S.avgA)} avec IA`, "hero"),
+    tile(fmt(S.prise), "délai moyen de prise en charge", `${pct(S.slaPrise)} sous ${sla.prise_min} min`),
+    tile(pct(S.fcr), "résolus au premier contact", ""),
+    tile(pct(S.esc), "escaladés au niveau 2", ""),
+    tile(pct(S.iaShare), "des tickets traités avec l'IA", `${S.nA} avec IA · ${S.nH} sans IA`),
+    tile(S.costPer === null ? "–" : (S.costPer * 0.92 * 100).toFixed(3).replace(".", ",") + " c€", "coût IA moyen par ticket", S.tokens ? `${S.tokens.toLocaleString("fr-FR")} tokens au total` : "")
+  ].join("");
+  const byTech = groupBy(list, t => t.technicien, techList()).map(g => ({ ...g, label: g.key }));
+  const byCat = groupBy(list, t => t.rubrique, RUB).map(g => ({ ...g, label: rubName(g.key) }));
+  const toRows = gs => gs.filter(g => g.s.closed).map(g => ({ label: g.label, h: g.s.avgH, a: g.s.avgA, nH: g.s.nH, nA: g.s.nA }));
+  groupedHBars($("chTech"), toRows(byTech), target, 130); $("tTech").innerHTML = dataTable(byTech, "Technicien");
+  groupedHBars($("chCat"), toRows(byCat), target); $("tCat").innerHTML = dataTable(byCat, "Catégorie");
+  const per = Number($("fPer").value) || Math.max(7, Math.ceil((Date.now() - Math.min(...list.map(t => t.t_ms), Date.now())) / 86400000) + 1);
+  trend($("chTrend"), daily(list, Math.min(per, 120)), target);
+  groupedHBars($("chPhase"), phaseStats(list).filter(p => p.h || p.a).map(p => ({ label: p.t, h: p.h, a: p.a })), 0, 130);
+  hist($("chHist"), list);
+  $("team").innerHTML = `<table><thead><tr><th>Technicien</th><th>Tickets</th><th>Avec IA</th><th>Durée sans IA</th><th>Durée avec IA</th><th>Écart</th><th>Prise en charge</th><th>1er contact</th><th>Escalades</th><th>Dans le SLA</th><th>Statut SLA</th></tr></thead><tbody>${
+    byTech.map(g => { const s = g.s; return `<tr><td><b>${esc(g.label)}</b></td><td>${s.closed}</td><td>${pct(s.iaShare)}</td><td>${fmt(s.avgH)}</td><td>${fmt(s.avgA)}</td><td>${gainTxt(s)}</td><td>${fmt(s.prise)}</td><td>${pct(s.fcr)}</td><td>${pct(s.esc)}</td><td><span class="mini"><i style="width:${(s.sla||0)*100}%"></i></span>${pct(s.sla)}</td><td>${slaPill(s.sla)}</td></tr>`; }).join("")
+    || `<tr><td colspan="11" class="empty">Aucun ticket pour ces filtres.</td></tr>`}</tbody></table>`;
+}
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+render();
+initBus().then(b => {
+  bus = b; const s = $("busState"); s.textContent = b.mode === "firestore" ? "Temps réel : Firebase" : "Temps réel : local (ce navigateur)"; s.className = "chip " + (b.mode === "firestore" ? "on" : "off");
+  b.onChange(render); render();
+});
+</script>
+</body>
+</html>

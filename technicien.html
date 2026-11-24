@@ -6,7 +6,8 @@
 <title>Back-office technicien · Novalia Assist</title>
 <style>
 /* Back-office technicien : file des tickets, chat en direct avec le client, processus de diagnostic guidé (avec ou sans IA),
-   tableau opérationnel (tickets, délais, temps par phase). Données SYNTHETIC. ?compact=1 : vue réduite pour le simulateur. */
+   tableau opérationnel (tickets, délais, temps par phase). Mode démo (prompteur, réponses du client simulées, tickets de démo) ou Cas réel.
+   Même page, même version dans le simulateur et en usage réel. Données SYNTHETIC. */
 :root{--navy:#111;--acc:#FF7900;--acc-d:#A33D00;--dk:#E56E00;--acc-l:#FFF1E6;--bg:#F4F2EF;--card:#fff;--line:#DAD5CF;--tx:#161616;--mut:#575350;--ok:#1B7F4B;--ok-l:#E8F5EE;--bad:#B42318;--bad-l:#FDECEA;--ia:#5B3FB0;--ia-l:#F1ECFB;--cl:#2F5D8A;--cl-l:#EEF6FF}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -92,34 +93,38 @@ textarea.big{width:100%;padding:8px 10px;border:1.5px solid var(--line);border-r
 .kpi.dark{background:#111;color:#fff}.kpi.dark span{color:#bbb}.kpi.dark b{color:var(--acc)}
 .bars{display:grid;gap:7px;margin-top:6px}
 .bar-row{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px;align-items:center;font-size:12.5px}
-.bar-row .b{display:grid;gap:2px}.bar-row i{display:block;height:8px;border-radius:4px;background:#C9C3BC}.bar-row i.a{background:var(--ia)}
+.bar-row .b{display:grid;gap:2px}.bar-row i{display:block;height:8px;border-radius:0 4px 4px 0;background:#D9730D}.bar-row i.a{background:var(--ia)}
 .bar-row em{font-style:normal;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
 table{width:100%;border-collapse:collapse;font-size:12.5px}
 th,td{padding:5px 4px;border-top:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
 thead th{border-top:0;color:var(--mut);font-weight:600}
 .tw{max-height:260px;overflow:auto}
+.prompt{background:#FFF8E6;border:1px dashed #E0B252;border-radius:10px;padding:8px 10px;margin:10px 0 0;font-size:13.5px}
+.prompt .pt{font-size:11.5px;font-weight:700;color:#8A5A00;text-transform:uppercase;letter-spacing:.4px}
+.prompt q{display:block;font-style:italic;margin:3px 0 6px}.prompt .acts{margin-top:4px;gap:6px}.prompt .btn{min-height:34px;padding:5px 12px;font-size:13px}
+.exp{display:inline-block;font-size:10.5px;font-weight:700;color:#8A5A00;background:#FFF1CC;border-radius:999px;padding:0 7px;margin-left:5px;vertical-align:middle}
+.top a.lnk{color:#fff;border:1.5px solid rgba(255,255,255,.7);border-radius:999px;padding:7px 14px;font-weight:600;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+body.reel .demo{background:#2B2B2B;color:#fff}
+.slab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
 .leg{display:flex;gap:12px;font-size:12px;color:var(--mut);margin:4px 0}.leg span::before{content:"";display:inline-block;width:10px;height:8px;border-radius:3px;margin-right:4px;background:var(--c)}
 @media(max-width:1300px){.app{grid-template-columns:250px minmax(0,1fr)}.kp-col{grid-column:1 / -1}}
 @media(max-width:1050px){.work{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.q{max-height:220px}.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
-body.compact .app{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}
-body.compact .q-col{display:none}body.compact .work{grid-template-columns:minmax(0,1fr)}
-body.compact .msgs{max-height:34vh}body.compact .chat{min-height:0}
-body.compact .demo{display:none}
-body.compact .work{display:flex;flex-direction:column-reverse}body.compact .fiches{max-height:170px}body.compact .proc{padding:10px}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112402"></script>
+<script src="nav.js?v=2026112403"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Back-office technicien</small></span>
   <label for="tech">Technicien</label><select id="tech"></select>
   <span class="iasw" role="group" aria-label="Assistance IA"><span style="font-size:13px;color:#ccc">Assistance IA</span><button type="button" data-ia="sans_ia" aria-pressed="true">Non</button><button type="button" data-ia="avec_ia" aria-pressed="false">Oui</button></span>
+  <span id="swHost"></span>
   <span id="busState" class="chip">Connexion…</span>
   <span style="flex:1"></span>
+  <a class="lnk" href="performance.html" id="perfLink">Performance SLA</a>
   <button class="help" type="button" id="helpBtn">Mode d'emploi</button>
 </div></header>
-<div class="demo"><p role="note"><strong>Démonstration du hackathon (cas fictif Novalia Services).</strong> Clients, tickets et messages fictifs. Le client écrit depuis le portail (bouton « Se connecter »).</p></div>
+<div class="demo"><p role="note" id="demoNote"></p></div>
 
 <div class="app">
   <section class="panel q-col" aria-labelledby="qT">
@@ -127,6 +132,7 @@ body.compact .work{display:flex;flex-direction:column-reverse}body.compact .fich
     <div class="filters" role="group" aria-label="Filtrer les tickets">
       <button type="button" data-f="active" aria-pressed="true">Actifs</button><button type="button" data-f="todo" aria-pressed="false">À traiter</button><button type="button" data-f="closed" aria-pressed="false">Clôturés</button><button type="button" data-f="all" aria-pressed="false">Tous</button>
     </div>
+    <button type="button" class="btn s demo-only" id="newDemo" style="width:100%;margin-bottom:8px;min-height:36px;padding:5px 12px;font-size:13.5px">+ Ticket de démo (client fictif)</button>
     <div class="q" id="queue"></div>
   </section>
 
@@ -137,19 +143,22 @@ body.compact .work{display:flex;flex-direction:column-reverse}body.compact .fich
     <label style="font-size:12.5px;display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" id="incSim" checked> Inclure les tickets du simulateur</label>
     <div class="kpis" id="kpis"></div>
     <h2 style="margin-top:14px">Temps moyen par phase</h2>
-    <div class="leg"><span style="--c:#C9C3BC">Sans IA</span><span style="--c:var(--ia)">Avec IA</span></div>
+    <div class="leg"><span style="--c:#D9730D">Sans IA</span><span style="--c:var(--ia)">Avec IA</span></div>
     <div class="bars" id="bars"></div>
     <h2 style="margin-top:14px">Tickets</h2>
     <div class="tw"><table><thead><tr><th>Ticket</th><th>Statut</th><th>IA</th><th>Prise en charge</th><th>Durée</th></tr></thead><tbody id="tkTbl"></tbody></table></div>
     <p style="font-size:11.5px;color:var(--mut);margin:8px 0 0">Durées des tickets du simulateur ramenées à l'échelle réelle (vitesse de lecture prise en compte).</p>
+    <div class="slab"><span style="font-size:13px;color:var(--mut)">Par technicien, par catégorie, avec ou sans IA, objectifs SLA :</span><a class="btn p" href="performance.html" style="text-decoration:none;white-space:nowrap;min-height:36px;padding:6px 14px">Tableau SLA →</a></div>
   </section>
 </div>
 
-<script src="manuels.js?v=2026112402"></script>
-<script src="scenarios.js?v=2026112402"></script>
-<script type="module" src="ia.js?v=2026112402"></script>
+<script src="manuels.js?v=2026112403"></script>
+<script src="scenarios.js?v=2026112403"></script>
+<script type="module" src="ia.js?v=2026112403"></script>
 <script type="module">
 import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js";
+import { isDemo, getSLA } from "./perf.js";
+import { mountSwitch } from "./mode-switch.js";
 const L = window.L, TREES = window.TREES, SCN = window.SCN;
 const LID = {}; Object.keys(L).forEach((k,i)=>{ LID[k] = "PT-" + String(i+1).padStart(3,"0"); });
 const leaf = {}; Object.keys(TREES).forEach(t=>Object.values(TREES[t].n).forEach(n=>n.o.forEach(o=>{ if (L[o[1]]) leaf[o[1]] = t; })));
@@ -160,7 +169,11 @@ const safe = (f,d) => { try { return f(); } catch { return d; } };
 const label = c => LID[c] ? LID[c] + " · " + L[c][0] : c;
 const CONF = { elevee:"élevée", moyenne:"moyenne", faible:"faible" };
 const params = new URLSearchParams(location.search);
-if (params.has("compact")) document.body.classList.add("compact");
+mountSwitch($("swHost"), d => {
+  $("demoNote").innerHTML = d ? `<strong>Mode démo (cas fictif Novalia Services).</strong> Prompteur des répliques, réponses du client simulées et tickets de démo. Clients et messages fictifs.`
+    : `<strong>Cas réel.</strong> Aucune aide de démonstration : vous traitez les demandes envoyées depuis le portail. N'utilisez pas de vraies informations personnelles.`;
+  if (typeof render === "function") safe(render);
+}, "Mode démo : prompteur, réponses du client simulées, tickets de démo. Cas réel : aucune aide. Même réglage que le portail.");
 
 let bus = null, cur = params.get("ticket") || null, filter = "active";
 /* ----- technicien et mode IA ----- */
@@ -227,7 +240,7 @@ async function analyse(second){
   let r = null;
   try {
     if (window.NovaliaIA && window.NovaliaIA.ready()) r = await window.NovaliaIA.assistTree(t.rubrique, exchanges(t), t.sujet + (t.contexte ? " | Parcours : " + t.contexte : ""));
-    else { r = simulatedIA(t, second); if (r) await new Promise(res => setTimeout(res, r.latencyMs)); }
+    else if (isDemo()) { r = simulatedIA(t, second); if (r) await new Promise(res => setTimeout(res, r.latencyMs)); }
     if (!r) throw new Error("connectez votre clé d'IA (bouton en haut) pour utiliser l'assistance");
   } catch (e) { u.iaBusy = false; u.iaErr = e.message || String(e); render(); return null; }
   u.iaBusy = false;
@@ -259,6 +272,54 @@ const A = {
   async reprendre(){ U(cur).choice = null; await status("en_cours", ""); await step("causes"); },
   async n2(){ await say("Je transmets votre demande à un technicien de niveau 2, qui reprend le diagnostic avec vous."); await status("escalade", "Demande escaladée au niveau 2."); }
 };
+
+/* ----- mode démo : prompteur, réponses du client simulées, tickets de démo ----- */
+const caseOf = t => t && t.cas_id ? SCN.CASES.find(c => c.id === t.cas_id) : null;
+function expected(t){ const c = caseOf(t); if (!c) return null; return { c, pe: SCN.PERSONAS[c.id] || {}, causes: c.fam === "favorable" ? [c.final] : (c.causes || []).filter(x => L[x]) }; }
+const issueTxt = c => c.final === "ESCALADE" ? "cas sensible : escalade immédiate" : c.final === "QUESTION" ? "demande floue : la qualifier et la transmettre" : "résolu avec la fiche " + label(c.final);
+function clientReply(t){
+  const x = expected(t); if (!x || t.closed) return ""; const { c, pe } = x, k = t.step;
+  const last = [...t.events].reverse().find(e => e.type === "message"); if (!last || last.auteur !== "technicien") return "";
+  if (k === "securite") return pe.secu || "";
+  if (k === "cadrage") return c.final === "QUESTION" ? (c.cadrage || {}).reponse || "" : pe.cadR || "";
+  if (k === "question") return c.qt ? c.qt.reponse : "";
+  if (k === "cloture") return t.status === "attente_client" ? (pe.ok || "Ça remarche, merci !") : "";
+  return "";
+}
+function prompter(t){
+  if (!isDemo() || t.closed) return "";
+  const x = expected(t), k = t.step;
+  const box = (line, acts, note) => `<div class="prompt demo-only"><span class="pt">Prompteur démo${x ? " · " + esc(x.c.id) : ""}</span>${line ? `<q>${esc(line)}</q>` : ""}${note ? `<div style="margin:3px 0 4px">${note}</div>` : ""}${acts ? `<div class="acts">${acts}</div>` : ""}</div>`;
+  const b = (a, txt, cls = "s") => `<button class="btn ${cls}" data-a="${a}">${txt}</button>`;
+  const rep = clientReply(t), simBtn = rep ? `<div style="margin-top:6px"><b>Réponse attendue du client :</b> « ${esc(rep)} »</div><div class="acts">${b("simClient", "Faire répondre le client")}</div>` : "";
+  if (!x) {
+    const g = k === "securite" ? [SCN.Q_SECU, b("qsecu", "Poser cette question")] : k === "cadrage" ? [SCN.GEN_CADRAGE.options[0], b("fillC", "Mettre dans le champ")] : k === "question" ? ["Qu'est-ce qui a changé juste avant le problème ?", b("fillQ", "Mettre dans le champ")] : null;
+    return g ? box(g[0], g[1], "Ticket sans scénario : réplique générique.") : "";
+  }
+  const { c, pe } = x;
+  if (!k || k === "lecture") return box("", "", `<b>${esc(pe.nom || "Client")}</b>${pe.age ? `, ${pe.age} ans` : ""} · ${esc(pe.profil || "")}${pe.ton ? ` · ton : ${esc(pe.ton)}` : ""}<br><b>Issue attendue :</b> ${esc(issueTxt(c))}`);
+  const asked = txt => t.events.some(e => e.type === "message" && e.auteur === "technicien" && e.texte === txt);
+  if (k === "securite") return box(asked(SCN.Q_SECU) ? "" : SCN.Q_SECU, asked(SCN.Q_SECU) ? "" : b("qsecu", "Poser cette question"), `<b>Décision attendue :</b> ${c.final === "ESCALADE" ? "cas sensible : escalader" : "pas de danger : continuer"}`) + (rep ? box("", "", simBtn) : "");
+  if (k === "cadrage") { const line = c.final === "QUESTION" ? c.cadrage.options[c.cadrage.bonne] : pe.cadQ;
+    return box(line, b("fillC", "Mettre dans le champ"), `<b>Décision attendue :</b> ${c.final === "QUESTION" ? "demande floue : qualifier et transmettre" : "demande claire : chercher les causes"}`) + (rep ? box("", "", simBtn) : ""); }
+  if (k === "causes") return box("", b("pickCauses", "Sélectionner ces causes"), `<b>Causes attendues :</b> ${x.causes.map(z => esc(label(z))).join(" · ")}`);
+  if (k === "question") return (c.qt ? box(c.qt.options[c.qt.bonne], b("fillQ", "Mettre dans le champ"), "") : "") + (rep ? box("", "", simBtn) : "");
+  if (k === "diagnostic") return box("", b("pickDiag", "Choisir cette fiche"), `<b>Fiche attendue :</b> ${esc(label(c.final))}`);
+  if (k === "cloture") return rep ? box("", "", simBtn) : "";
+  return "";
+}
+const expTag = (t, code) => { const x = isDemo() && expected(t); return x && (t.step === "diagnostic" ? x.c.final === code : x.causes.includes(code)) ? '<span class="exp demo-only">attendu</span>' : ""; };
+let demoIdx = Math.floor(Math.random() * 15);
+async function newDemoTicket(){
+  if (!bus) return; const list = SCN.CASES, c = list[demoIdx++ % list.length], pe = SCN.PERSONAS[c.id] || { nom: "Client démo" };
+  const parts = pe.nom.split(" "), prenom = parts.length > 1 ? parts[0] : "", nom = parts.length > 1 ? parts.slice(1).join(" ") : pe.nom;
+  const d = s2 => s2.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
+  const t = await bus.createTicket({ client_nom: nom, client_prenom: prenom, client_numero: "NV-" + (100000 + Math.floor(Math.random() * 899999)), client_email: (d(nom) || "client") + "." + Math.floor(Math.random() * 90 + 10) + "@exemple.fr", rubrique: c.rub, sujet: c.msg, cas_id: c.id, canal: "portail" });
+  await bus.addEvent({ ticket_id: t.ticket_id, type: "message", auteur: "client", texte: c.msg });
+  await bus.addEvent({ ticket_id: t.ticket_id, type: "statut", auteur: "systeme", valeur: "nouveau", texte: `Demande ${t.ticket_id} ouverte : un technicien va vous répondre.` });
+  cur = t.ticket_id; render();
+}
+$("newDemo").onclick = newDemoTicket;
 
 /* ----- rendu du ticket ----- */
 function stepper(t){
@@ -305,7 +366,7 @@ function procPanel(t){
     return `<p class="phase">Étape 4 · Causes probables</p><p class="qq">Quelles causes sont plausibles ?</p><p class="qh">1 à 3 fiches du manuel « ${esc((TREES[t.rubrique]||{}).t||t.rubrique)} ».</p>
     ${aiBox(u, a ? `<b>Causes proposées :</b> ${a.candidats.map(x=>esc(label(x.code))+" ("+CONF[x.confiance]+")").join(" · ") || "aucune"}` : "")}
     <div class="fi-tools"><input id="fq" type="search" placeholder="Chercher dans le manuel" value="${esc(u.q)}" aria-label="Chercher une fiche"><button class="btn g" data-a="toggleAll">${u.all?"Rubrique seule":"Toutes les rubriques"}</button></div>
-    <div class="fiches" id="fiches">${keys.map(x=>ch(x, `<span class="code">${LID[x]}</span> ${esc(L[x][0])}`, esc(L[x][1]), u.causes.includes(x), aiSet.has(x))).join("")}</div>
+    <div class="fiches" id="fiches">${keys.map(x=>ch(x, `<span class="code">${LID[x]}</span> ${esc(L[x][0])}${expTag(t,x)}`, esc(L[x][1]), u.causes.includes(x), aiSet.has(x))).join("")}</div>
     <div class="acts"><button class="btn p" data-a="causes" ${u.causes.length?"":"disabled"}>${u.causes.length>1?`Départager ces ${u.causes.length} causes`:"Valider cette cause"}</button></div>`; }
   if (k === "question") return `<p class="phase">Étape 5 · Question qui tranche</p><p class="qq">Quelle question départage vos causes ?</p><p class="qh">${u.causes.map(x=>esc(label(x))).join(" · ")}</p>
     ${aiBox(u, a && a.question_tranche ? `<b>Question suggérée :</b> « ${esc(a.question_tranche)} »` : "")}
@@ -314,7 +375,7 @@ function procPanel(t){
   if (k === "diagnostic") { const top = ((u.ia2 && u.ia2.candidats[0]) || (a && a.candidats[0]) || {}).code; if (!u.choice && top && u.causes.includes(top)) u.choice = top;
     return `<p class="phase">Étape 6 · Diagnostic</p><p class="qq">Quelle solution envoyer ?</p><p class="qh">La marche à suivre vient de la fiche du manuel.</p>
     ${aiBox(u, top ? `<b>Recommandation IA${u.ia2?" (après la réponse du client)":""} :</b> ${esc(label(top))}` : "")}
-    <div class="fiches">${u.causes.map(x=>ch(x, `<span class="code">${LID[x]}</span> ${esc(L[x][0])}`, esc(L[x][1]), u.choice===x, x===top)).join("")}</div>
+    <div class="fiches">${u.causes.map(x=>ch(x, `<span class="code">${LID[x]}</span> ${esc(L[x][0])}${expTag(t,x)}`, esc(L[x][1]), u.choice===x, x===top)).join("")}</div>
     <div class="acts"><button class="btn d" data-a="n2">Aucune ne convient : escalader</button><button class="btn p" data-a="solution" ${u.choice?"":"disabled"}>Envoyer la solution</button></div>`; }
   if (k === "cloture") return `<p class="phase">Étape 7 · Clôture</p><p class="qq">Le client confirme-t-il ?</p><p class="qh">${clientReplied ? `Dernier message du client : « ${esc(lastClient.texte)} »` : "En attente de la réponse du client…"}</p>
     <div class="acts"><button class="btn s" data-a="reprendre">Ça ne marche pas : reprendre</button><button class="btn d" data-a="n2">Escalader au niveau 2</button><button class="btn p" data-a="resolu">Clôturer : résolu</button></div>`;
@@ -334,7 +395,7 @@ function renderTicket(){
     <div class="work"><div class="chat"><div class="msgs" id="msgs">${chat(t)}</div>
       <div class="comp"><div class="quick">${["Je regarde votre demande.","Pouvez-vous préciser ?","Merci de votre patience."].map(q=>`<button type="button" data-quick="${esc(q)}">${esc(q)}</button>`).join("")}</div>
       <div class="row"><textarea id="draft" placeholder="Répondre au client…" aria-label="Message au client" ${t.closed?"disabled":""}></textarea><button class="btn p" data-a="send" ${t.closed?"disabled":""}>Envoyer</button></div></div></div>
-      <div class="proc" id="proc">${procPanel(t)}</div></div>`;
+      <div class="proc" id="proc">${procPanel(t)}${prompter(t)}</div></div>`;
   $("draft").value = draft;
   $("draft").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendDraft(); } };
   const m = $("msgs"); if (atBottom) m.scrollTop = m.scrollHeight;
@@ -352,6 +413,12 @@ $("ticket").addEventListener("click", async e => {
   if (a === "cadrage") { const tx = $("cdraft").value.trim(); if (!tx) { $("cdraft").focus(); return; } u.cdraft = ""; return A.cadrage(tx); }
   if (a === "question") { const tx = $("qdraft").value.trim(); if (!tx) { $("qdraft").focus(); return; } u.qdraft = ""; return A.question(tx); }
   if (a === "solution") return A.solution(u.choice);
+  if (a === "fillC" || a === "fillQ") { const x = expected(t), k = a === "fillC" ? "cdraft" : "qdraft";
+    u[k] = x ? (a === "fillC" ? (x.c.final === "QUESTION" ? x.c.cadrage.options[x.c.cadrage.bonne] : x.pe.cadQ) : x.c.qt.options[x.c.qt.bonne]) : (a === "fillC" ? SCN.GEN_CADRAGE.options[0] : "Qu'est-ce qui a changé juste avant le problème ?");
+    const f = $(k); if (f) { f.value = u[k]; f.focus(); } return; }
+  if (a === "pickCauses") { const x = expected(t); if (x) u.causes = x.causes.slice(0,3); return renderTicket(); }
+  if (a === "pickDiag") { const x = expected(t); if (x && u.causes.includes(x.c.final)) u.choice = x.c.final; else if (x) { u.causes = [...new Set([...u.causes, x.c.final])].slice(-3); u.choice = x.c.final; } return renderTicket(); }
+  if (a === "simClient") { const r = clientReply(t); if (r) await bus.addEvent({ ticket_id: t.ticket_id, type: "message", auteur: "client", texte: r }); return; }
   if (A[a]) return A[a]();
 });
 $("ticket").addEventListener("input", e => { if (e.target.id === "fq") { U(cur).q = e.target.value; renderTicket(); } });
@@ -363,14 +430,14 @@ function renderKpis(){
   const pct = x => x === null ? "–" : Math.round(x*100) + " %";
   const tiles = [["Tickets ouverts", K.n], ["À traiter", K.nouveau], ["En cours", K.en_cours + K.attente], ["Résolus", K.resolu],
     ["Escaladés", K.escalade], ["Qualifiés", K.qualifie], ["Délai de prise en charge", fmtS(K.prise_en_charge)], ["Durée moyenne de résolution", fmtS(K.resolution)],
-    ["Résolus au 1er contact", pct(K.premier_contact)], ["Coût IA cumulé", K.cost ? (K.cost*0.92*100).toFixed(2)+" c€" : "0 c€"]];
+    ["Résolus au 1er contact", pct(K.premier_contact)], [`Résolus en moins de ${getSLA().resolution_min} min (SLA)`, (() => { const c = list.filter(t => t.closed); return c.length ? Math.round(c.filter(t => t.duree_s <= getSLA().resolution_min*60).length / c.length * 100) + " %" : "–"; })()], ["Coût IA cumulé", K.cost ? (K.cost*0.92*100).toFixed(2)+" c€" : "0 c€"]];
   $("kpis").innerHTML = tiles.map(([l,v],i)=>`<div class="kpi${i===7?" dark":""}"><b>${v}</b><span>${l}</span></div>`).join("")
     + (K.resH !== null && K.resA !== null ? `<div class="kpi dark" style="grid-column:1/-1"><b>${K.resA <= K.resH ? "−" : "+"}${Math.round(Math.abs(1-K.resA/K.resH)*100)} %</b><span>durée de résolution avec l'IA (${fmtS(K.resA)}) vs sans IA (${fmtS(K.resH)})</span></div>` : "");
   const max = Math.max(1, ...K.phases.flatMap(p=>[p.h||0,p.a||0]));
   $("bars").innerHTML = K.phases.map(p=>`<div class="bar-row"><span>${p.t}</span><span class="b"><i style="width:${(p.h||0)/max*100}%"></i><em>${fmtS(p.h)}</em><i class="a" style="width:${(p.a||0)/max*100}%"></i><em>${fmtS(p.a)}</em></span></div>`).join("");
   $("tkTbl").innerHTML = list.map(t=>`<tr><td>${esc(t.ticket_id)}</td><td><span class="st ${t.status}">${STATUS[t.status]||t.status}</span></td><td>${t.mode==="avec_ia"?"oui":"non"}</td><td>${fmtS(t.prise_en_charge_s)}</td><td>${fmtS(t.duree_s)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">Aucun ticket.</td></tr>`;
 }
-function render(){ if (!bus) return; if (params.has("compact") && !cur) { const f = all()[0]; if (f) cur = f.ticket_id; } renderQueue(); renderTicket(); renderKpis(); }
+function render(){ if (!bus) return; renderQueue(); renderTicket(); renderKpis(); }
 
 /* ----- pilotage par le simulateur ----- */
 window.SimAPI = {
