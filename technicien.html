@@ -125,7 +125,7 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112501"></script>
+<script src="nav.js?v=2026112502"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Back-office technicien</small></span>
   <label for="tech">Technicien</label><select id="tech"></select>
@@ -137,6 +137,8 @@ body.reel .demo{background:#2B2B2B;color:#fff}
   <button class="help" type="button" id="helpBtn">Mode d'emploi</button>
 </div></header>
 <div class="demo"><p role="note" id="demoNote"></p></div>
+<div id="jsErr" hidden role="alert" style="background:#FDECEA;color:#B42318;border:1px solid #B42318;border-radius:12px;padding:10px 14px;margin:12px 14px;font-weight:600">La page n'a pas pu se charger complètement, sans doute à cause d'une ancienne version gardée en mémoire par le navigateur. Rechargez-la avec Ctrl+F5 (ou Cmd+Maj+R sur Mac).</div>
+<script>addEventListener("error", function (e) { var m = String(e.message || ""); if (/export|import|module|Unexpected/i.test(m)) { var d = document.getElementById("jsErr"); if (d) d.hidden = false; } }, true);</script>
 
 <section class="strip" aria-labelledby="kT">
   <div class="strip-hd"><h2 id="kT">Tableau opérationnel</h2>
@@ -159,13 +161,13 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 
 </div>
 
-<script src="manuels.js?v=2026112501"></script>
-<script src="scenarios.js?v=2026112501"></script>
-<script type="module" src="ia.js?v=2026112501"></script>
+<script src="manuels.js?v=2026112502"></script>
+<script src="scenarios.js?v=2026112502"></script>
+<script type="module" src="ia.js?v=2026112502"></script>
 <script type="module">
-import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js";
-import { isDemo, getSLA } from "./perf.js";
-import { mountSwitch } from "./mode-switch.js";
+import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112502";
+import { isDemo, getSLA } from "./perf.js?v=2026112502";
+import { mountSwitch } from "./mode-switch.js?v=2026112502";
 const L = window.L, TREES = window.TREES, SCN = window.SCN;
 const LID = {}; Object.keys(L).forEach((k,i)=>{ LID[k] = "PT-" + String(i+1).padStart(3,"0"); });
 const leaf = {}; Object.keys(TREES).forEach(t=>Object.values(TREES[t].n).forEach(n=>n.o.forEach(o=>{ if (L[o[1]]) leaf[o[1]] = t; })));
