@@ -72,9 +72,10 @@ Testé avec des réponses simulées (Groq, Claude, Gemini, OpenAI, repli de mod�
 
 ## Jeu de test (`jeu.html`)
 
-15 cas SYNTHETIC (3 par famille) à diagnostiquer à la main ou avec l'IA (l'IA propose, l'humain valide ou corrige). Compteur sans IA / avec IA, classement, export CSV (mesure de la référence humaine).
-Les cas sont dans le tableau `CASES` de `jeu.html` ; les fiches viennent de `manuels.js` (copie des manuels du portail).
-Compteur d'équipe partagé : collection Firestore `essais`, déclarée dans `firestore.rules` (republier les règles dans la console Firebase). Sans ces règles, les essais restent sur l'appareil.
+Assistant étape par étape qui suit le processus de diagnostic : lire la demande, cas sensible ?, demande claire ?, causes probables, question qui tranche, diagnostic. Chaque étape est chronométrée, à la main ou avec l'IA (l'IA pré-remplit chaque étape, l'humain décide).
+15 cas SYNTHETIC dans le tableau `CASES` de `jeu.html` (causes plausibles, questions qui tranchent, réponses du client). Les fiches viennent de `manuels.js`.
+Côté IA : `assistTree` dans `ia.js` (consigne `SYSTEM_ASSIST`) renvoie cas sensible, demande claire, 1 à 3 causes candidates et la question qui tranche ; un 2e appel réévalue après la réponse du client. Un filtre de mots-clés détecte les cas sensibles sans IA (0 token).
+Mesures enregistrées par essai : temps par étape, nombre de questions, appels IA, tokens d'entrée et de sortie, coût. Compteur d'équipe partagé via la collection Firestore `essais` (`firestore.rules`, à republier dans la console Firebase). Export CSV pour la référence humaine.
 
 ## Vidéo de l'espace projet
 

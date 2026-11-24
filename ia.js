@@ -82,6 +82,45 @@ export async function diagnose(cfg, { equipement, reponses, libre, fiches, L }, 
   return { ...d, model: r.model, tokensIn, tokensOut, latencyMs: r.latencyMs, cout: costUSD(r.model, tokensIn, tokensOut) };
 }
 
+// ---------- Assistant étape par étape (processus du logigramme) ----------
+export const SYSTEM_ASSIST = `Tu es l'assistant de diagnostic de Novalia Services (cas pédagogique fictif).
+Tu reçois la demande d'un client, éventuellement ses réponses à des questions, et une liste de fiches du manuel. Suis ce processus :
+1. sensible : true si danger physique (brûlé, fumée, étincelles, chaleur anormale), personne vulnérable qui dépend de la ligne (téléassistance, santé), ou fraude, piratage, vol de SIM. Sinon false.
+2. claire : true si l'équipement ET le symptôme sont connus. Sinon false, et propose question_cadrage (une question courte).
+3. candidats : 1 à 3 fiches plausibles, uniquement des codes de la liste, de la plus probable à la moins probable.
+4. Si plusieurs candidats restent plausibles, question_tranche : une seule question fermée qui élimine des candidats. Sinon vide.
+N'invente aucune fiche, cause ou procédure. Réponds UNIQUEMENT par un objet JSON sur une ligne, sans texte autour :
+{"sensible":false,"motif":"","claire":true,"question_cadrage":"","candidats":[{"code":"<code>","confiance":"elevee|moyenne|faible"}],"question_tranche":"","explication":"<une phrase>"}`;
+
+export function parseAssist(text, validCodes) {
+  const out = { sensible: false, motif: "", claire: true, question_cadrage: "", candidats: [], question_tranche: "", explication: "", lisible: false };
+  const m = String(text || "").match(/\{[\s\S]*\}/);
+  if (!m) return out;
+  let j; try { j = JSON.parse(m[0]); } catch { return out; }
+  const conf = c => { const n = norm(c); return n.startsWith("elev") ? "elevee" : n.startsWith("moy") ? "moyenne" : "faible"; };
+  const seen = new Set();
+  const cands = (Array.isArray(j.candidats) ? j.candidats : []).map(c => ({ code: String((c && c.code) || "").trim(), confiance: conf(c && c.confiance) }))
+    .filter(c => validCodes.includes(c.code) && !seen.has(c.code) && seen.add(c.code)).slice(0, 3); // fiche inventée refusée
+  return {
+    sensible: j.sensible === true || String(j.sensible).toLowerCase() === "true",
+    motif: String(j.motif || "").slice(0, 200),
+    claire: !(j.claire === false || String(j.claire).toLowerCase() === "false"),
+    question_cadrage: String(j.question_cadrage || "").slice(0, 300),
+    candidats: cands,
+    question_tranche: String(j.question_tranche || "").slice(0, 300),
+    explication: String(j.explication || "").slice(0, 400),
+    lisible: true
+  };
+}
+
+export async function assist(cfg, { equipement, reponses, libre, fiches, L }, fetchFn = fetch) {
+  const user = buildUserPrompt({ equipement, reponses, libre, fiches, L });
+  const r = await callModel(cfg, SYSTEM_ASSIST, [{ role: "user", content: user }], fetchFn, { reasoningLow: true });
+  const d = parseAssist(r.text, fiches);
+  const tokensIn = r.tokensIn || 0, tokensOut = r.tokensOut || 0;
+  return { ...d, model: r.model, tokensIn, tokensOut, latencyMs: r.latencyMs, cout: costUSD(r.model, tokensIn, tokensOut) };
+}
+
 // ---------- Interface (navigateur uniquement) ----------
 
 if (typeof document !== "undefined") {
@@ -200,6 +239,12 @@ if (typeof document !== "undefined") {
       const tree = window.TREES[treeKey];
       const fiches = fichesOfTree(tree, window.L);
       return diagnose(state.cfg, { equipement: tree.t, reponses, libre, fiches, L: window.L });
+    },
+    // Assistant étape par étape : sensible, claire, causes candidates, question qui tranche.
+    async assistTree(treeKey, reponses, libre) {
+      const tree = window.TREES[treeKey];
+      const fiches = fichesOfTree(tree, window.L);
+      return assist(state.cfg, { equipement: tree.t, reponses, libre, fiches, L: window.L });
     },
     // Chat : recherche dans les 86 fiches puis choix par l'IA.
     async diagnoseText(texte) {

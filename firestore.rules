@@ -113,7 +113,8 @@ service cloud.firestore {
       allow create: if
         request.resource.data.keys().hasOnly([
           'local_id', 'joueur', 'cas_id', 'famille', 'mode', 'reponse', 'juste', 'ia_code', 'ia_juste',
-          'duree_s', 'tokens', 'cout_usd', 'modele', 'cree_le', 'donnee_fictive'
+          'duree_s', 'tokens', 'cout_usd', 'modele', 'cree_le', 'donnee_fictive',
+          'etapes', 'nb_questions', 'appels_ia', 'tokens_in', 'tokens_out'
         ])
         && request.resource.data.keys().hasAll([
           'local_id', 'joueur', 'cas_id', 'famille', 'mode', 'reponse', 'juste', 'ia_code', 'ia_juste',
@@ -132,6 +133,12 @@ service cloud.firestore {
         && request.resource.data.tokens is int && request.resource.data.tokens >= 0
         && request.resource.data.cout_usd is number && request.resource.data.cout_usd >= 0
         && request.resource.data.modele is string && request.resource.data.modele.size() <= 100
+        // Champs de l'assistant étape par étape (facultatifs : les anciens essais restent valides)
+        && (!('etapes' in request.resource.data) || (request.resource.data.etapes is map && request.resource.data.etapes.size() <= 10))
+        && (!('nb_questions' in request.resource.data) || (request.resource.data.nb_questions is int && request.resource.data.nb_questions >= 0 && request.resource.data.nb_questions <= 10))
+        && (!('appels_ia' in request.resource.data) || (request.resource.data.appels_ia is int && request.resource.data.appels_ia >= 0 && request.resource.data.appels_ia <= 10))
+        && (!('tokens_in' in request.resource.data) || (request.resource.data.tokens_in is int && request.resource.data.tokens_in >= 0))
+        && (!('tokens_out' in request.resource.data) || (request.resource.data.tokens_out is int && request.resource.data.tokens_out >= 0))
         && request.resource.data.cree_le == request.time
         && request.resource.data.donnee_fictive == true;
 
