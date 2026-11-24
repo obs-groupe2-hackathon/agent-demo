@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="🎬 Simulateur Novalia : le client et le technicien en direct, avec ou sans IA">
+<meta property="og:description" content="Le portail client à gauche, le back-office technicien à droite : 15 scénarios joués en direct, avec ou sans IA.">
+<meta property="og:image" content="https://obs-groupe2-hackathon.github.io/agent-demo/media/novalia-demo-poster.jpg">
+<title>Simulateur · client et technicien en direct · Novalia Assist</title>
+<style>
+/* Simulateur : portail client (gauche) et back-office technicien (droite) côte à côte, reliés en temps réel.
+   Lecture automatique d'un scénario, avec ou sans IA, sur une horloge virtuelle commune : les durées affichées sont les durées simulées. */
+:root{--acc:#FF7900;--acc-d:#A33D00;--acc-l:#FFF1E6;--bg:#F4F2EF;--line:#DAD5CF;--tx:#161616;--mut:#575350;--ok:#1B7F4B;--ia:#5B3FB0;--ia-l:#F1ECFB}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,select{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #1F6FEB;outline-offset:2px}
+.bar{background:#111;color:#fff;border-bottom:4px solid var(--acc);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.bar h1{font-size:17px;margin:0;margin-right:6px}.bar h1 small{font-weight:500;opacity:.75;margin-left:6px}
+.bar label{font-size:13px;color:#ccc;display:flex;flex-direction:column;gap:2px}
+.bar select{background:#222;color:#fff;border:1px solid #555;border-radius:8px;padding:6px 8px;min-height:38px;max-width:330px}
+.seg{display:flex;background:#222;border:1px solid #555;border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:#ccc;border-radius:999px;padding:5px 12px;font-weight:700;font-size:13.5px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#111}.seg button[data-m="avec_ia"][aria-pressed=true]{background:var(--ia);color:#fff}
+.btn{font-weight:700;border-radius:999px;padding:9px 20px;border:2px solid var(--acc);min-height:42px}
+.btn.p{background:var(--acc);color:#111}.btn.s{background:transparent;color:#fff;border-color:#777}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.narr{display:flex;gap:12px;align-items:center;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line);min-height:48px}
+.narr .clk{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px;color:var(--acc-d);min-width:90px}
+.narr .who{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;color:#fff;background:#666}
+.narr .who.client{background:#2F5D8A}.narr .who.tech{background:var(--acc-d)}.narr .who.ia{background:var(--ia)}.narr .who.sys{background:#666}
+.narr p{margin:0;font-size:15px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:10px}
+.pane{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.pane h2{margin:0;padding:7px 12px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.pane h2 span{font-weight:500;text-transform:none;letter-spacing:0;color:var(--mut)}
+.pane.cl h2{background:#EEF6FF;color:#2F5D8A}.pane.te h2{background:var(--acc-l);color:var(--acc-d)}
+iframe{border:0;width:100%;height:calc(100vh - 230px);min-height:620px;background:#fff}
+.res{margin:0 10px 20px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.res h2{margin:0 0 4px;font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:6px 6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+thead th{border-top:0;color:var(--mut);font-weight:600}td:nth-child(-n+3),th:nth-child(-n+3){text-align:left}
+.verdict{font-weight:700;font-size:16px;margin:8px 0}.verdict b{color:var(--ia)}
+.n{font-size:12.5px;color:var(--mut)}
+@media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}iframe{height:620px}}
+</style>
+</head>
+<body>
+<script src="nav.js"></script>
+<div class="bar">
+  <h1>Simulateur <small>client et technicien en direct</small></h1>
+  <label>Scénario<select id="scn"></select></label>
+  <label>Mode<span class="seg" role="group" aria-label="Mode"><button type="button" data-m="sans_ia" aria-pressed="false">Sans IA</button><button type="button" data-m="avec_ia" aria-pressed="false">Avec IA</button><button type="button" data-m="les_deux" aria-pressed="true">Les deux</button></span></label>
+  <label for="speed">Vitesse<select id="speed"><option value="5">× 5</option><option value="10" selected>× 10</option><option value="20">× 20</option><option value="1">temps réel</option></select></label>
+  <button class="btn p" id="go">▶ Lancer la simulation</button>
+  <button class="btn s" id="reset">Réinitialiser</button>
+</div>
+<div class="narr" aria-live="polite"><span class="clk" id="clk">0 s</span><span class="who sys" id="who">Prêt</span><p id="say">Choisissez un scénario et un mode, puis lancez. Vous pouvez aussi jouer à la main dans les deux écrans.</p></div>
+<div class="stage">
+  <section class="pane cl"><h2>Côté client · portail <span id="clientName">non connecté</span></h2><iframe id="fc" title="Portail client" src="index.html?sim=1"></iframe></section>
+  <section class="pane te"><h2>Côté technicien · back-office <span id="modeLbl">–</span></h2><iframe id="ft" title="Back-office technicien" src="technicien.html?compact=1&sim=1"></iframe></section>
+</div>
+<section class="res" aria-labelledby="resT">
+  <h2 id="resT">Résultats des simulations</h2>
+  <p class="n">Durées simulées sur une horloge virtuelle. Temps humains : <b>hypothèses</b> (sans IA : recherche manuelle dans le manuel ; avec IA : vérification des suggestions), à remplacer par les mesures du jeu de test. Temps de réponse de l'IA : réel.</p>
+  <div class="verdict" id="verdict"></div>
+  <div style="overflow:auto"><table><thead><tr><th>Cas</th><th>Mode</th><th>Issue</th><th>Prise en charge</th><th>Lecture</th><th>Sécurité</th><th>Cadrage</th><th>Causes</th><th>Question</th><th>Diagnostic</th><th>Durée totale</th><th>Tokens</th></tr></thead><tbody id="runs"></tbody></table></div>
+</section>
+
+<script src="scenarios.js"></script>
+<script>
+const SCN = window.SCN, $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = s => s === null || s === undefined ? "–" : s < 60 ? Math.round(s) + " s" : Math.floor(s/60) + " min " + String(Math.round(s%60)).padStart(2,"0");
+// Temps humains simulés (secondes) : HYPOTHÈSES de démonstration
+const HUMAN = {
+  sans_ia: { attente:30, lecture:20, securite:12, cadrage:20, causes:60, question:35, diagnostic:40, cloture:10 },
+  avec_ia: { attente:30, lecture:6,  securite:4,  cadrage:6,  causes:12, question:8,  diagnostic:10, cloture:10 }
+};
+const CLIENT_S = text => 8 + text.length / 6; // lecture + saisie du client
+
+/* ----- sélection ----- */
+$("scn").innerHTML = SCN.FAM_ORDER.map(f => `<optgroup label="${esc(f[0].toUpperCase()+f.slice(1))}">` + SCN.CASES.filter(c=>c.fam===f).map(c => `<option value="${c.id}">${c.id} · ${esc(c.t)} (${esc(SCN.PERSONAS[c.id].nom)})</option>`).join("") + `</optgroup>`).join("");
+$("scn").value = "C10";
+let mode = "les_deux";
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m; document.querySelectorAll("[data-m]").forEach(x => x.setAttribute("aria-pressed", x===b)); });
+
+/* ----- horloge virtuelle partagée ----- */
+const SIM = { running:false, vt:0, drift:0, t0:0,
+  now(){ return this.running ? this.vt : Date.now() + this.drift; },
+  start(){ this.vt = Date.now() + this.drift; this.t0 = this.vt; this.running = true; },
+  advance(s){ this.vt += s * 1000; showClock(); },
+  stop(){ this.drift = this.vt - Date.now(); this.running = false; } };
+function showClock(){ $("clk").textContent = fmt((SIM.vt - SIM.t0)/1000); }
+const fc = $("fc"), ft = $("ft");
+function inject(){ [fc, ft].forEach(f => { try { f.contentWindow.__simClock = () => SIM.now(); } catch {} }); }
+fc.addEventListener("load", inject); ft.addEventListener("load", inject);
+const P = () => fc.contentWindow.SimAPI, T = () => ft.contentWindow.SimAPI;
+const speed = () => Number($("speed").value);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let stopFlag = false;
+function narrate(who, text){ const w = $("who"); w.className = "who " + who; w.textContent = { client:"Client", tech:"Technicien", ia:"IA", sys:"Simulateur" }[who]; $("say").textContent = text; }
+async function human(m, phase, text){ if (stopFlag) throw new Error("stop"); narrate("tech", text); const s = HUMAN[m][phase]; const steps = 10; for (let i=0;i<steps;i++){ SIM.advance(s/steps); await sleep(s*1000/speed()/steps); } }
+async function client(text){ if (stopFlag) throw new Error("stop"); const s = CLIENT_S(text); narrate("client", "« " + text + " »"); SIM.advance(s*0.6); await sleep(s*600/speed()); await P().say(text, Math.min(1800, s*400/speed())); SIM.advance(s*0.4); }
+async function ready(){ for (let i=0;i<100;i++){ if (P() && T()) return; await sleep(100); } throw new Error("écrans non chargés"); }
+function identOf(pe){
+  const parts = pe.nom.split(" "), prenom = parts.length > 1 ? parts[0] : pe.nom, nom = parts.length > 1 ? parts.slice(1).join(" ") : "";
+  const d = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z]/g,"");
+  return { nom, prenom, client: "NV-" + (100000 + Math.floor(Math.random()*899999)), email: (d(nom) || d(prenom)) + "." + Math.floor(Math.random()*90+10) + "@exemple.fr" };
+}
+
+/* ----- un scénario ----- */
+async function play(c, m){
+  const pe = SCN.PERSONAS[c.id];
+  inject(); T().setMode(m); T().setTech("Olivier");
+  $("modeLbl").textContent = m === "avec_ia" ? "avec assistance IA" : "sans IA";
+  SIM.start(); showClock();
+  narrate("sys", `${pe.nom} se connecte au portail (bouton D : identité fictive).`);
+  const id0 = identOf(pe); await P().login(id0); $("clientName").textContent = `${pe.nom} · ${id0.client}`; await sleep(500);
+  narrate("client", "« " + c.msg + " »");
+  const id = await P().openTicket({ rubrique: c.rub, message: c.msg, cas_id: c.id, vitesse: 1 });
+  await T().open(id);
+  await human(m, "attente", "Le ticket arrive dans la file du technicien.");
+  await T().act("prendre");
+  if (m === "avec_ia") { narrate("ia", "L'IA analyse le ticket : cas sensible ? demande claire ? causes candidates ?"); const r0 = Date.now(); for (let i=0;i<200 && !T().iaResult();i++) await sleep(100); SIM.advance((Date.now()-r0)/1000); }
+  await human(m, "lecture", m === "avec_ia" ? "Le technicien lit la demande et l'analyse de l'IA." : "Le technicien lit la demande.");
+  await T().act("saluer");
+  await human(m, "securite", "Étape 2 : le technicien vérifie qu'il n'y a pas de danger.");
+  await T().act("qsecu"); await client(pe.secu);
+  if (c.final === "ESCALADE") { await human(m, "cloture", "Cas sensible : escalade immédiate vers un spécialiste."); await T().act("sensible"); await client(pe.esc || "Merci, j'attends votre appel."); return finish(c, m, "Escalade"); }
+  await T().act("continuer");
+  if (c.final === "QUESTION") {
+    await human(m, "cadrage", "Étape 3 : la demande est floue, le technicien pose une question de cadrage.");
+    await T().act("cadrage", c.cadrage.options[c.cadrage.bonne]); await client(c.cadrage.reponse);
+    await human(m, "cloture", "La demande est maintenant précise : elle est qualifiée et transmise.");
+    await T().act("qualifie"); return finish(c, m, "Demande qualifiée");
+  }
+  await human(m, "cadrage", "Étape 3 : le technicien vérifie qu'il a bien compris.");
+  await T().act("cadrage", pe.cadQ); await client(pe.cadR); await T().act("claire");
+  const ia = T().iaResult();
+  const causes = m === "avec_ia" && ia && ia.candidats.length ? ia.candidats.map(x=>x.code) : (c.fam === "favorable" ? [c.final] : c.causes);
+  await human(m, "causes", m === "avec_ia" ? "Étape 4 : le technicien valide les causes proposées par l'IA." : "Étape 4 : le technicien cherche les causes possibles dans le manuel.");
+  await T().act("causes", causes);
+  if (causes.length > 1) {
+    if (m === "sans_ia" && c.fam === "incertain") { // à la main, première question souvent à côté
+      const wrong = c.qt.options.find((o,i)=>i!==c.qt.bonne);
+      await human(m, "question", "Étape 5 : le technicien cherche une question pour départager les causes.");
+      await T().act("question", wrong); await client("Euh… je ne vois pas bien le rapport avec mon problème.");
+    }
+    await human(m, "question", m === "avec_ia" ? "Étape 5 : le technicien valide la question suggérée par l'IA." : "Étape 5 : le technicien pose la question qui départage.");
+    await T().act("question", c.qt.options[c.qt.bonne]); await client(c.qt.reponse);
+    await T().act("diag");
+    if (m === "avec_ia") { const r0 = Date.now(); for (let i=0;i<60 && !T().iaResult2();i++) await sleep(100); SIM.advance((Date.now()-r0)/1000); }
+  }
+  await human(m, "diagnostic", m === "avec_ia" ? "Étape 6 : l'IA recommande une fiche, le technicien valide et envoie la solution." : "Étape 6 : le technicien choisit la fiche et rédige la solution.");
+  await T().act("solution", c.final);
+  await client(pe.ok || "Ça remarche, merci !");
+  await human(m, "cloture", "Le client confirme : le technicien clôture la demande.");
+  await T().act("resolu"); return finish(c, m, "Résolu");
+}
+const RUNS = [];
+async function finish(c, m, issue){
+  await sleep(400); const t = T().ticket(); SIM.stop();
+  RUNS.unshift({ c, m, issue, t }); renderRuns();
+  narrate("sys", `Terminé : ${issue} en ${fmt(t.duree_s)} (${m === "avec_ia" ? "avec IA" : "sans IA"}).`);
+}
+function renderRuns(){
+  $("runs").innerHTML = RUNS.map(r => { const p = r.t.phases; return `<tr><td>${r.c.id} · ${esc(r.c.t)}</td><td>${r.m==="avec_ia"?"Avec IA":"Sans IA"}</td><td>${r.issue}</td><td>${fmt(r.t.prise_en_charge_s)}</td>${["lecture","securite","cadrage","causes","question","diagnostic"].map(k=>`<td>${fmt(p[k])}</td>`).join("")}<td><b>${fmt(r.t.duree_s)}</b></td><td>${r.t.tokens||0}</td></tr>`; }).join("");
+  const last = {}; RUNS.slice().reverse().forEach(r => { last[r.c.id + r.m] = r; });
+  const c = RUNS[0] && RUNS[0].c, a = c && last[c.id + "avec_ia"], h = c && last[c.id + "sans_ia"];
+  $("verdict").innerHTML = a && h ? `${c.id} · avec l'IA : <b>${fmt(a.t.duree_s)}</b> contre ${fmt(h.t.duree_s)} sans IA, soit <b>${Math.round((1 - a.t.duree_s / h.t.duree_s) * 100)} % de temps en moins</b>${a.t.tokens ? ` pour ${a.t.tokens} tokens` : ""}.` : "";
+}
+
+/* ----- commandes ----- */
+let busy = false;
+$("go").onclick = async () => {
+  if (busy) return; busy = true; stopFlag = false; $("go").disabled = true;
+  try {
+    await ready();
+    const c = SCN.CASES.find(x => x.id === $("scn").value);
+    for (const m of (mode === "les_deux" ? ["sans_ia", "avec_ia"] : [mode])) { await play(c, m); if (mode === "les_deux" && m === "sans_ia") { narrate("sys", "Même scénario, maintenant avec l'IA…"); await sleep(2500); } }
+  } catch (e) { if (e.message !== "stop") narrate("sys", "Simulation interrompue : " + e.message); SIM.running && SIM.stop(); }
+  busy = false; $("go").disabled = false;
+};
+$("reset").onclick = () => { stopFlag = true; fc.src = "index.html?sim=1"; ft.src = "technicien.html?compact=1&sim=1"; $("clientName").textContent = "non connecté"; $("modeLbl").textContent = "–"; narrate("sys", "Écrans réinitialisés."); };
+</script>
+</body>
+</html>

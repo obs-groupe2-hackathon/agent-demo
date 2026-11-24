@@ -1,7 +1,10 @@
 /* Barre de navigation de l'équipe, commune aux 4 pages. Pour ajouter une page : compléter PAGES. */
 (function () {
+  if (window.self !== window.top) return; // pas de barre dans les écrans du simulateur
   var PAGES = [
-    ["index.html", "Portail (démo)"],
+    ["index.html", "Portail client"],
+    ["technicien.html", "Back-office technicien"],
+    ["simulateur.html", "Simulateur"],
     ["projet.html", "Espace projet"],
     ["pilotage.html", "Tableau de bord"],
     ["jeu.html", "Jeu de test"],
