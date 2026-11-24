@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mes demandes · Novalia Assistance</title>
+<style>
+/* Historique complet des demandes du client connecté (espace-client.js, élément #ec-page). Données SYNTHETIC. */
+:root{--navy:#111111;--acc:#FF7900;--acc-d:#A33D00;--dk:#E56E00;--acc-l:#FFF1E6;--bg:#F4F2EF;--card:#fff;--line:#DAD5CF;--tx:#161616;--mut:#575350;--ok:#1B7F4B;--warn:#8A4B00;--warn-bg:#FFF4E0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+:focus-visible{outline:3px solid #1F6FEB;outline-offset:2px}
+header.top{background:var(--navy);color:#fff;border-bottom:4px solid var(--acc)}
+header.top .in{max-width:1200px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;font-size:1.15rem;margin-right:auto}.brand small{font-weight:500;opacity:.8}
+.help{background:transparent;border:1.5px solid rgba(255,255,255,.7);color:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+.demo{background:var(--acc);color:#000;font-size:.9rem}.demo p{max-width:1200px;margin:0 auto;padding:7px 20px}
+main{max-width:1200px;margin:0 auto;padding:22px 20px 40px}
+.btn{font:inherit;font-weight:700;border-radius:999px;padding:10px 20px;border:2px solid var(--acc);cursor:pointer;min-height:46px}
+.btn.p{background:var(--acc);color:#111}.btn.s{background:#fff;color:var(--acc-d)}.btn.g{background:transparent;border-color:transparent;color:var(--mut)}
+</style>
+</head>
+<body>
+<script src="nav.js"></script>
+<header class="top"><div class="in">
+  <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#FF7900"/><path d="M10 24V10l14 14V10" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Novalia <small>Assistance</small></span></a>
+  <a class="help" href="index.html">← Retour au portail</a>
+</div></header>
+<div class="demo"><p role="note"><strong>Démonstration du hackathon (cas fictif Novalia Services).</strong> N'utilisez pas de vraies informations personnelles.</p></div>
+<main><div id="ec-page"><p style="color:var(--mut)">Chargement…</p></div></main>
+<script src="manuels.js"></script>
+<script src="scenarios.js"></script>
+<script type="module" src="espace-client.js"></script>
+</body>
+</html>

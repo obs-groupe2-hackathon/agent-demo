@@ -83,7 +83,8 @@ Mesures enregistrées par essai : temps par étape, nombre de questions, appels 
 
 ## Parcours client, back-office technicien et simulateur
 
-- **Portail client** (`index.html` + `espace-client.js`) : bouton « Se connecter » ou étape « Vos informations », avec le bouton **D** qui remplit une identité fictive. L'espace client liste les demandes et ouvre le chat du ticket. Un parcours guidé non résolu ouvre automatiquement un ticket.
+- **Portail client** (`index.html` + `espace-client.js`) : interrupteur **Mode démo / Cas réel** à côté du profil (démo : bouton D, scénarios de démo, réponses du client proposées ; cas réel : aucune aide). Client connecté : plus de fenêtre d'identification. Page **Mes demandes** (`mes-demandes.html`) : historique complet, filtres, recherche, chronologie.
+  Connexion : bouton « Se connecter » ou étape « Vos informations », avec le bouton **D** qui remplit une identité fictive. L'espace client liste les demandes et ouvre le chat du ticket. Un parcours guidé non résolu ouvre automatiquement un ticket.
 - **Back-office technicien** (`technicien.html`) : file des tickets, chat en direct, processus en 7 étapes (lecture, sécurité, cadrage, causes, question qui tranche, diagnostic, clôture), assistance IA activable (`assistTree`), tableau opérationnel (tickets par statut, délai de prise en charge, durée de résolution, résolution au 1er contact, temps moyen par phase avec et sans IA).
 - **Simulateur** (`simulateur.html`) : portail à gauche, back-office à droite ; lecture automatique des 15 scénarios (`scenarios.js`), sans IA, avec IA ou les deux, sur une horloge virtuelle commune. Temps humains = hypothèses affichées ; sans clé, une « IA simulée » tirée du scénario remplace l'IA réelle.
 - **Temps réel** (`tickets.js`) : collections Firestore `tickets` et `ticket_events` (création seule ; règles dans `firestore.rules`, à republier). Sans Firestore, repli automatique en local (même navigateur).
