@@ -49,10 +49,11 @@ export function demoTickets(rubriques, techs) {
       STEPS.forEach(s => { phases[s.k] = dur * W[s.k] * (0.8 + r() * 0.4); });
       if (status === "escalade") { phases.causes = phases.question = phases.diagnostic = 0; }
       const tokens = ia ? Math.round(1400 + r() * 1800) : 0;
+      const rated = r() < 0.55, sat = status === "escalade" ? 3 + (r() < 0.5 ? 1 : 0) : Math.min(5, Math.max(1, Math.round(4.1 + (dur < 480 ? 0.5 : -0.3) + norm())));
       list.push({
         ticket_id: "D-" + String(list.length + 1).padStart(4, "0"), demo: true, canal: "demo", technicien: tech, rubrique: rub,
         mode: ia ? "avec_ia" : "sans_ia", status, closed: true, duree_s: dur + prise, prise_en_charge_s: prise, phases,
-        premier_contact: status === "resolu" && r() < 0.86, tokens, cost: tokens * 0.00000018,
+        premier_contact: status === "resolu" && r() < 0.86, tokens, cost: tokens * 0.00000018, csat: rated ? sat : null,
         t_ms: date.setHours(8 + Math.floor(r() * 10), Math.floor(r() * 60), 0, 0)
       });
     }
@@ -77,6 +78,11 @@ export function stats(list, sla = getSLA()) {
     fcr: closed.length ? closed.filter(t => t.premier_contact).length / closed.length : null,
     esc: closed.length ? closed.filter(t => t.status === "escalade").length / closed.length : null,
     costPer: A.length ? A.reduce((x, t) => x + (t.cost || 0), 0) / A.length : null,
+    handleH: avg(H.map(t => Math.max(0, t.duree_s - (t.prise_en_charge_s || 0)))), handleA: avg(A.map(t => Math.max(0, t.duree_s - (t.prise_en_charge_s || 0)))),
+    csat: avg(list.filter(t => t.csat).map(t => t.csat)), csatH: avg(H.filter(t => t.csat).map(t => t.csat)), csatA: avg(A.filter(t => t.csat).map(t => t.csat)),
+    nAvis: list.filter(t => t.csat).length,
+    fcrH: H.length ? H.filter(t => t.premier_contact).length / H.length : null, fcrA: A.length ? A.filter(t => t.premier_contact).length / A.length : null,
+    escH: H.length ? H.filter(t => t.status === "escalade").length / H.length : null, escA: A.length ? A.filter(t => t.status === "escalade").length / A.length : null,
     tokens: list.reduce((x, t) => x + (t.tokens || 0), 0)
   };
 }
@@ -99,4 +105,52 @@ export function daily(list, days) {
   }
   // moyenne glissante sur 5 jours (lisse le bruit des petits volumes)
   return out.map((p, i) => { const w = out.slice(Math.max(0, i - 4), i + 1); return { ...p, mh: avg(w.flatMap(x => x.h)), ma: avg(w.flatMap(x => x.a)), share: p.n ? p.a.length / p.n : null }; });
+}
+
+/* ----- paramètres du directeur de l'excellence opérationnelle (hypothèses modifiables, enregistrées dans ce navigateur) ----- */
+const DIR_KEY = "novalia.direction";
+export const DIR_DEFAULT = () => ({
+  techs: techList().map(n => ({ nom: n, h_jour: 7, j_sem: 5, cout_h: 38 })),
+  couts: [
+    { lib: "Développement et mise en place de l'agent (MVP)", nature: "ponctuel", montant: 3000, ia: true },
+    { lib: "Formation des techniciens à l'outil", nature: "ponctuel", montant: 600, ia: true },
+    { lib: "Supervision et maintenance de l'agent IA", nature: "mensuel", montant: 200, ia: true },
+    { lib: "Hébergement Firebase (offre gratuite)", nature: "mensuel", montant: 0, ia: true },
+    { lib: "Licence de l'outil de ticketing", nature: "mensuel", montant: 150, ia: false },
+    { lib: "Téléphonie et postes de travail (par ticket)", nature: "ticket", montant: 0.4, ia: false }
+  ],
+  tarif_in: 0.075, tarif_out: 0.30, usd_eur: 0.92,
+  volume: 800, adoption: 70, gain_prevu: 40, duree_ref_min: 10, csat_cible: 4.2, horizon: 12
+});
+export function getDir() { const d = DIR_DEFAULT(), v = safe(() => JSON.parse(localStorage.getItem(DIR_KEY)), null); return v ? { ...d, ...v } : d; }
+export function setDir(v) { safe(() => localStorage.setItem(DIR_KEY, JSON.stringify(v))); const names = (v.techs || []).map(t => t.nom).filter(Boolean); if (names.length) safe(() => localStorage.setItem("novalia.jeu.techniciens", JSON.stringify(names))); }
+
+/* ----- création de valeur : coûts avec et sans IA, gains, retour sur investissement ----- */
+export function finance(S, D, tokEurMonth) {
+  const techs = D.techs.filter(t => t.nom), hMonth = t => (Number(t.h_jour) || 0) * (Number(t.j_sem) || 0) * 52 / 12;
+  const teamH = techs.reduce((x, t) => x + hMonth(t), 0);
+  const rate = teamH ? techs.reduce((x, t) => x + hMonth(t) * (Number(t.cout_h) || 0), 0) / teamH : 0;
+  const sum = (nat, ia) => D.couts.filter(c => c.nature === nat && !!c.ia === ia).reduce((x, c) => x + (Number(c.montant) || 0), 0);
+  const FIA = sum("mensuel", true), FN = sum("mensuel", false), PIA = sum("ticket", true), PN = sum("ticket", false), INV = sum("ponctuel", true) + sum("ponctuel", false);
+  const V = Number(D.volume) || 0, a = (Number(D.adoption) || 0) / 100, g0 = (Number(D.gain_prevu) || 0) / 100;
+  // durée de traitement du technicien (hors attente de prise en charge) : mesurée si possible, sinon hypothèse
+  const dH = S.handleH || (Number(D.duree_ref_min) || 10) * 60, srcH = S.handleH ? "mesuré" : "hypothèse";
+  const dAprev = dH * (1 - g0), dA = S.handleA || dAprev, srcA = S.handleA ? "mesuré" : "hypothèse (gain prévu)";
+  const tok = S.costPer !== null && S.costPer !== undefined ? S.costPer * D.usd_eur : 2500 * (0.7 * D.tarif_in + 0.3 * D.tarif_out) / 1e6 * D.usd_eur;
+  const pers = d => d / 3600 * rate;
+  const nIA = V * a, nH = V - nIA;
+  const parTicketH = pers(dH) + PN, parTicketA = pers(dA) + tok + PIA + PN + (nIA ? FIA / nIA : 0);
+  const sans = V * (pers(dH) + PN) + FN;
+  const avecOf = d => nIA * (pers(d) + tok + PIA + PN) + nH * (pers(dH) + PN) + FN + FIA;
+  const avec = avecOf(dA), avecPrev = avecOf(dAprev);
+  const gain = sans - avec, gainPrev = sans - avecPrev;
+  const hLib = nIA * Math.max(0, dH - dA) / 3600, etp = hLib / (7 * 52 * 5 / 12);
+  const capH = dH ? teamH * 3600 / dH : 0, capA = teamH * 3600 / (a * dA + (1 - a) * dH || 1);
+  const H = Number(D.horizon) || 12, roi = INV ? (gain * H - INV) / INV : null, payback = gain > 0 ? INV / gain : null;
+  const comp = {
+    sans: { pers: pers(dH), ia: 0, autres: PN },
+    avec: { pers: pers(dA), ia: tok + PIA + (nIA ? FIA / nIA : 0), autres: PN }
+  };
+  return { teamH, rate, FIA, FN, PIA, PN, INV, V, a, g0, dH, dA, dAprev, srcH, srcA, tok, tokEurMonth, parTicketH, parTicketA, sans, avec, avecPrev, gain, gainPrev, hLib, etp, capH, capA, H, roi, payback, comp,
+    cumul: Array.from({ length: H + 1 }, (_, m) => m * gain - INV) };
 }

@@ -95,7 +95,7 @@ export function initBus() {
       async addEvent(v) {
         const e = {
           event_id: clip(v.event_id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), 40), ticket_id: clip(v.ticket_id, 40),
-          type: ["message", "etape", "statut", "ia", "mode"].includes(v.type) ? v.type : "message",
+          type: ["message", "etape", "statut", "ia", "mode", "avis"].includes(v.type) ? v.type : "message",
           auteur: ["client", "technicien", "ia", "systeme"].includes(v.auteur) ? v.auteur : "systeme",
           texte: clip(v.texte, 2000), valeur: clip(v.valeur, 200), tokens: Math.max(0, Math.round(Number(v.tokens) || 0)),
           cout_usd: Math.max(0, Number(v.cout_usd) || 0), t_ms: clock(), donnee_fictive: true
@@ -113,18 +113,19 @@ export function derive(ticket, allEvents) {
   const v = ticket.vitesse || 1, sim = ms => ms * v / 1000;
   let status = "nouveau", step = null, mode = "sans_ia", firstTech = null, end = null;
   const phases = {}, stepsSeen = [];
-  let tokens = 0, cost = 0, iaCalls = 0;
+  let tokens = 0, cost = 0, iaCalls = 0, csat = null, avis = "";
   ev.forEach(e => {
     if (e.type === "message" && e.auteur === "technicien" && firstTech === null) { firstTech = e.t_ms; if (status === "nouveau") status = "en_cours"; }
     if (e.type === "statut") { status = e.valeur; if (["resolu", "escalade", "qualifie"].includes(e.valeur)) end = e.t_ms; }
     if (e.type === "mode") mode = e.valeur === "avec_ia" ? "avec_ia" : "sans_ia";
     if (e.type === "ia") { tokens += e.tokens; cost += e.cout_usd; iaCalls++; }
+    if (e.type === "avis") { const n = Number(e.valeur); if (n >= 1 && n <= 5) { csat = n; avis = e.texte; } }
     if (e.type === "etape") { stepsSeen.push({ k: e.valeur, t: e.t_ms }); step = e.valeur; if (status === "nouveau") status = "en_cours"; }
   });
   stepsSeen.forEach((s, i) => { const nx = stepsSeen[i + 1] ? stepsSeen[i + 1].t : (end || (s.k === "cloture" ? s.t : clock())); phases[s.k] = (phases[s.k] || 0) + sim(nx - s.t); });
   const closed = end !== null;
   return {
-    ...ticket, events: ev, status, step, mode, phases, tokens, cost, iaCalls, closed,
+    ...ticket, events: ev, status, step, mode, phases, tokens, cost, iaCalls, closed, csat, avis,
     messages: ev.filter(e => e.type === "message" || (e.type === "statut" && e.texte)),
     prise_en_charge_s: firstTech ? sim(firstTech - ticket.t_ms) : null,
     duree_s: sim((end || clock()) - ticket.t_ms),
