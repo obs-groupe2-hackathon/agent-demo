@@ -1,7 +1,7 @@
 /* Espace client du portail : connexion, interrupteur « Mode démo / Cas réel », demandes et chat en direct avec le technicien.
    Mode démo : bouton D (identité fictive), scénarios de démo et réponses du client proposées. Cas réel : rien de tout cela.
    S'affiche en fenêtre sur le portail, ou en page complète sur mes-demandes.html (élément #ec-page). */
-import { initBus, derive, STATUS, fmtS } from "./tickets.js";
+import { initBus, derive, STATUS, fmtS, CSAT_Q, csatValue } from "./tickets.js";
 
 const LS_ID = "novalia.client", LS_MODE = "novalia.mode";
 const $ = id => document.getElementById(id);
@@ -38,6 +38,16 @@ const css = `
 .ec-sw input:checked + .tr{background:var(--acc)}.ec-sw input:checked + .tr::after{transform:translateX(20px)}
 .ec-sw input:focus-visible + .tr{outline:3px solid #1F6FEB;outline-offset:2px}
 .ec-reel .ec-d,.ec-reel .ec-demo{display:none!important}
+.ec-csat{border:1px solid #E0B252;background:#FFF8E6;border-radius:12px;padding:10px 12px;margin:8px 0}
+.ec-csat h4{margin:0 0 6px;font-size:1rem}.ec-csat.done{font-size:.95rem}
+.ec-q{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;padding:4px 0;border-top:1px solid #F1DFB5;font-size:.92rem}
+.ec-q:first-of-type{border-top:0}.ec-opts{display:flex;gap:2px}
+.ec-star{border:0;background:transparent;font-size:1.45rem;line-height:1;color:#CFC8BF;cursor:pointer;padding:2px 3px;min-width:30px;min-height:32px}
+.ec-star[aria-pressed=true]{color:#E08A00}
+.ec-ch{border:1.5px solid #DAD5CF;background:#fff;border-radius:999px;padding:3px 11px;font:inherit;font-size:.88rem;cursor:pointer;min-height:32px}
+.ec-ch[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+.ec-stars{color:#E08A00;font-size:1.1rem;letter-spacing:1px}
+#ec-cc{width:100%;margin-top:6px;padding:7px 9px;border:1.5px solid #DAD5CF;border-radius:9px;font:inherit;min-height:44px;resize:vertical}
 .ec-pw{position:relative;display:inline-flex;margin-left:10px}
 .ec-me.prof{display:inline-flex;align-items:center;gap:8px;background:transparent;color:#fff;border:0;padding:4px 10px 4px 4px;margin-left:0}
 .ec-me.prof:hover,.ec-me.prof[aria-expanded=true]{background:rgba(255,255,255,.12)}
@@ -215,7 +225,27 @@ document.addEventListener("click", e => {
   if (a === "ok") sendText("Ça marche, le problème est résolu. Merci !");
   if (a === "ko") sendText("J'ai essayé, mais ça ne marche toujours pas.");
   if (a === "filter") { view.filter = b.dataset.f; render(); }
+  if (a === "csat") { const sv = survey(view.ticket); sv[b.dataset.k] = Number(b.dataset.v); render(); }
+  if (a === "csatsend") sendCsat();
 });
+document.addEventListener("input", e => { if (e.target.id === "ec-cc") survey(view.ticket).comment = e.target.value; });
+
+/* ---------- satisfaction en fin de ticket (4 questions au plus, notes sur 5) ---------- */
+const SURVEYS = {};
+const survey = id => SURVEYS[id] || (SURVEYS[id] = { comment: "" });
+function csatForm(t) {
+  if (t.csat) return `<div class="ec-csat done"><b>Merci pour votre avis !</b> <span class="ec-stars" aria-label="${t.csat.g} sur 5">${"★".repeat(Math.round(t.csat.g))}${"☆".repeat(5 - Math.round(t.csat.g))}</span> ${t.csat.g}/5</div>`;
+  const sv = survey(t.ticket_id), ready = sv.g && sv.ok !== undefined;
+  return `<div class="ec-csat"><h4>Votre avis en 4 questions</h4>${CSAT_Q.map(q => `<div class="ec-q"><span>${esc(q.t)}</span><div class="ec-opts" role="group" aria-label="${esc(q.t)}">${
+    q.type === "note" ? [1, 2, 3, 4, 5].map(n => `<button type="button" class="ec-star" data-ec="csat" data-k="${q.k}" data-v="${n}" aria-pressed="${(sv[q.k] || 0) >= n}" aria-label="${n} sur 5">★</button>`).join("")
+    : q.o.map(([v, l]) => `<button type="button" class="ec-ch" data-ec="csat" data-k="${q.k}" data-v="${v}" aria-pressed="${sv[q.k] === Number(v)}">${l}</button>`).join("")}</div></div>`).join("")}
+    <textarea id="ec-cc" maxlength="300" placeholder="Un commentaire ? (facultatif)" aria-label="Commentaire facultatif">${esc(sv.comment)}</textarea>
+    <div class="ec-acts" style="margin-top:6px"><button type="button" class="btn p" data-ec="csatsend" ${ready ? "" : "disabled"}>Envoyer mon avis</button></div></div>`;
+}
+async function sendCsat() {
+  const id = view.ticket, sv = survey(id); if (!id || !sv.g || sv.ok === undefined) return;
+  await busReady; await bus.addEvent({ ticket_id: id, type: "satisfaction", auteur: "client", valeur: csatValue({ g: sv.g, ok: sv.ok, r: sv.r, c: sv.c }), texte: (sv.comment || "").trim() });
+}
 
 /* ---------- données ---------- */
 const view = { ticket: null, creating: false, filter: "toutes", q: "" };
@@ -278,6 +308,7 @@ function saveState() { const m = $("ec-msgs"); return { atBottom: !m || m.scroll
 function restoreState(s, keepScroll) {
   const m = $("ec-msgs"); if (m && (s.atBottom || !keepScroll)) m.scrollTop = m.scrollHeight;
   const i = $("ec-in"); if (i) { i.value = s.draft; i.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }; if (s.focus === "ec-in") i.focus(); }
+  const cc = $("ec-cc"); if (cc && s.focus === "ec-cc") { cc.focus(); cc.setSelectionRange(cc.value.length, cc.value.length); }
   const q = $("ec-q"); if (q) { q.oninput = () => { view.q = q.value; render(); }; if (s.focus === "ec-q") { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
 }
 function chat(t, page) {
@@ -291,7 +322,7 @@ function chat(t, page) {
   return `<div class="ec-chathd"><b>${esc(t.ticket_id)} · ${esc(rub(t.rubrique))}</b><span class="ec-st ${t.status}">${esc(state)}</span></div>
     <div class="ec-msgs" id="ec-msgs" aria-live="polite">${msgs}</div>
     ${t.status === "attente_client" ? `<div class="ec-conf"><button type="button" class="btn p" data-ec="ok">Ça marche, merci</button><button type="button" class="btn s" data-ec="ko">Ça ne marche toujours pas</button></div>` : ""}
-    ${t.closed ? `<p class="ec-empty" style="padding:10px">Demande clôturée. Vous pouvez ouvrir une nouvelle demande à tout moment.</p>` :
+    ${t.closed ? csatForm(t) + `<p class="ec-empty" style="padding:6px 10px">Demande clôturée. Vous pouvez ouvrir une nouvelle demande à tout moment.</p>` :
       `${sg.length ? `<div class="ec-sugg ec-demo"><span>Réponses proposées (démo) :</span>${sg.map(x => `<button type="button" data-ec="sugg" data-t="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
        <div class="ec-comp"><textarea id="ec-in" maxlength="1000" placeholder="Écrivez votre message au technicien…" aria-label="Votre message"></textarea><button type="button" class="btn p" data-ec="send">Envoyer</button></div>`}${tl}`;
 }
@@ -367,5 +398,6 @@ window.SimAPI = {
     if (i) { const n = text.length, chunk = Math.max(1, Math.ceil(n / 40)), step = Math.max(8, typeMs / 40); for (let k = chunk; k <= n + chunk - 1; k += chunk) { i.value = text.slice(0, k); await new Promise(r => setTimeout(r, step)); } i.value = ""; }
     await sendText(text);
   },
+  async rate(o) { const sv = survey(view.ticket); Object.assign(sv, o); render(); await new Promise(r => setTimeout(r, 700)); await sendCsat(); },
   reset() { closeSpace(); }
 };

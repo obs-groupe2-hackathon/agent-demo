@@ -49,10 +49,14 @@ export function demoTickets(rubriques, techs) {
       STEPS.forEach(s => { phases[s.k] = dur * W[s.k] * (0.8 + r() * 0.4); });
       if (status === "escalade") { phases.causes = phases.question = phases.diagnostic = 0; }
       const tokens = ia ? Math.round(1400 + r() * 1800) : 0;
+      // avis client (6 tickets sur 10 répondent) : hypothèse, meilleur quand le ticket est rapide et réglé
+      const okv = status === "resolu" ? 1 : status === "qualifie" ? 0.5 : 0.5, fast = dur + prise <= 600;
+      const g = Math.max(1, Math.min(5, Math.round(3.6 + (fast ? 0.7 : -0.2) + (okv === 1 ? 0.4 : -0.6) + (skill[tech] < 1 ? 0.2 : skill[tech] > 1.1 ? -0.2 : 0) + norm())));
+      const csat = r() < 0.6 ? { g, ok: okv, r: Math.max(1, Math.min(5, Math.round((fast ? 4.5 : 3.3) + norm()))), c: Math.max(1, Math.min(5, Math.round(4.1 + norm()))), comment: "" } : null;
       list.push({
         ticket_id: "D-" + String(list.length + 1).padStart(4, "0"), demo: true, canal: "demo", technicien: tech, rubrique: rub,
         mode: ia ? "avec_ia" : "sans_ia", status, closed: true, duree_s: dur + prise, prise_en_charge_s: prise, phases,
-        premier_contact: status === "resolu" && r() < 0.86, tokens, cost: tokens * 0.00000018,
+        premier_contact: status === "resolu" && r() < 0.86, tokens, cost: tokens * 0.00000018, csat,
         t_ms: date.setHours(8 + Math.floor(r() * 10), Math.floor(r() * 60), 0, 0)
       });
     }
@@ -77,7 +81,12 @@ export function stats(list, sla = getSLA()) {
     fcr: closed.length ? closed.filter(t => t.premier_contact).length / closed.length : null,
     esc: closed.length ? closed.filter(t => t.status === "escalade").length / closed.length : null,
     costPer: A.length ? A.reduce((x, t) => x + (t.cost || 0), 0) / A.length : null,
-    tokens: list.reduce((x, t) => x + (t.tokens || 0), 0)
+    tokens: list.reduce((x, t) => x + (t.tokens || 0), 0),
+    csat: avg(list.filter(t => t.csat).map(t => t.csat.g)), csatH: avg(H.filter(t => t.csat).map(t => t.csat.g)), csatA: avg(A.filter(t => t.csat).map(t => t.csat.g)),
+    csatN: list.filter(t => t.csat).length,
+    fcrH: H.length ? H.filter(t => t.premier_contact).length / H.length : null, fcrA: A.length ? A.filter(t => t.premier_contact).length / A.length : null,
+    escH: H.length ? H.filter(t => t.status === "escalade").length / H.length : null, escA: A.length ? A.filter(t => t.status === "escalade").length / A.length : null,
+    tokPerA: A.length ? A.reduce((x, t) => x + (t.tokens || 0), 0) / A.length : null
   };
 }
 export function groupBy(list, keyFn, order) {

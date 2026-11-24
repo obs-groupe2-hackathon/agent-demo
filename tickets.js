@@ -95,7 +95,7 @@ export function initBus() {
       async addEvent(v) {
         const e = {
           event_id: clip(v.event_id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), 40), ticket_id: clip(v.ticket_id, 40),
-          type: ["message", "etape", "statut", "ia", "mode"].includes(v.type) ? v.type : "message",
+          type: ["message", "etape", "statut", "ia", "mode", "satisfaction"].includes(v.type) ? v.type : "message",
           auteur: ["client", "technicien", "ia", "systeme"].includes(v.auteur) ? v.auteur : "systeme",
           texte: clip(v.texte, 2000), valeur: clip(v.valeur, 200), tokens: Math.max(0, Math.round(Number(v.tokens) || 0)),
           cout_usd: Math.max(0, Number(v.cout_usd) || 0), t_ms: clock(), donnee_fictive: true
@@ -107,24 +107,38 @@ export function initBus() {
   return BUS;
 }
 
+/* ----- Satisfaction client en fin de ticket : 4 questions au plus, notes sur 5 ----- */
+export const CSAT_Q = [
+  { k: "g", t: "Globalement, êtes-vous satisfait de cette assistance ?", type: "note" },
+  { k: "ok", t: "Votre problème est-il réglé ?", type: "choix", o: [["1", "Oui"], ["0.5", "En partie"], ["0", "Non"]] },
+  { k: "r", t: "Le technicien a-t-il été rapide ?", type: "note" },
+  { k: "c", t: "Les explications étaient-elles claires ?", type: "note" }
+];
+export function parseCsat(valeur, texte) {
+  const o = {}; String(valeur || "").split(";").forEach(p => { const [k, v] = p.split("="); if (k && v !== undefined && !isNaN(Number(v))) o[k] = Number(v); });
+  return o.g ? { ...o, comment: texte || "" } : null;
+}
+export const csatValue = o => Object.entries(o).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => k + "=" + v).join(";");
+
 /* ----- État d'un ticket déduit de ses événements ----- */
 export function derive(ticket, allEvents) {
   const ev = allEvents.filter(e => e.ticket_id === ticket.ticket_id).sort((a, b) => a.t_ms - b.t_ms);
   const v = ticket.vitesse || 1, sim = ms => ms * v / 1000;
   let status = "nouveau", step = null, mode = "sans_ia", firstTech = null, end = null;
   const phases = {}, stepsSeen = [];
-  let tokens = 0, cost = 0, iaCalls = 0;
+  let tokens = 0, cost = 0, iaCalls = 0, csat = null;
   ev.forEach(e => {
     if (e.type === "message" && e.auteur === "technicien" && firstTech === null) { firstTech = e.t_ms; if (status === "nouveau") status = "en_cours"; }
     if (e.type === "statut") { status = e.valeur; if (["resolu", "escalade", "qualifie"].includes(e.valeur)) end = e.t_ms; }
     if (e.type === "mode") mode = e.valeur === "avec_ia" ? "avec_ia" : "sans_ia";
     if (e.type === "ia") { tokens += e.tokens; cost += e.cout_usd; iaCalls++; }
+    if (e.type === "satisfaction") csat = parseCsat(e.valeur, e.texte);
     if (e.type === "etape") { stepsSeen.push({ k: e.valeur, t: e.t_ms }); step = e.valeur; if (status === "nouveau") status = "en_cours"; }
   });
   stepsSeen.forEach((s, i) => { const nx = stepsSeen[i + 1] ? stepsSeen[i + 1].t : (end || (s.k === "cloture" ? s.t : clock())); phases[s.k] = (phases[s.k] || 0) + sim(nx - s.t); });
   const closed = end !== null;
   return {
-    ...ticket, events: ev, status, step, mode, phases, tokens, cost, iaCalls, closed,
+    ...ticket, events: ev, status, step, mode, phases, tokens, cost, iaCalls, closed, csat,
     messages: ev.filter(e => e.type === "message" || (e.type === "statut" && e.texte)),
     prise_en_charge_s: firstTech ? sim(firstTech - ticket.t_ms) : null,
     duree_s: sim((end || clock()) - ticket.t_ms),
@@ -145,7 +159,8 @@ export function kpis(list) {
     premier_contact: closed.length ? closed.filter(t => t.premier_contact).length / closed.length : null,
     phases: STEPS.map(s => ({ ...s, h: phaseAvg(H, s.k), a: phaseAvg(A, s.k) })),
     resH: avg(H.filter(t => t.closed).map(t => t.duree_s)), resA: avg(A.filter(t => t.closed).map(t => t.duree_s)),
-    tokens: list.reduce((x, t) => x + t.tokens, 0), cost: list.reduce((x, t) => x + t.cost, 0)
+    tokens: list.reduce((x, t) => x + t.tokens, 0), cost: list.reduce((x, t) => x + t.cost, 0),
+    csat: avg(list.filter(t => t.csat).map(t => t.csat.g)), csatN: list.filter(t => t.csat).length
   };
 }
 export const fmtS = s => s === null || s === undefined ? "–" : s < 60 ? s.toFixed(s < 10 ? 1 : 0) + " s" : s < 3600 ? Math.floor(s / 60) + " min " + String(Math.round(s % 60)).padStart(2, "0") : Math.floor(s / 3600) + " h " + String(Math.round((s % 3600) / 60)).padStart(2, "0");
