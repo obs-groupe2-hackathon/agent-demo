@@ -49,7 +49,7 @@ thead th{border-top:0;color:var(--mut);font-weight:600}td:nth-child(-n+3),th:nth
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112403"></script>
+<script src="nav.js?v=2026112404"></script>
 <div class="bar">
   <h1>Simulateur <small>client et technicien en direct</small></h1>
   <label>Scénario<select id="scn"></select></label>
@@ -71,7 +71,7 @@ thead th{border-top:0;color:var(--mut);font-weight:600}td:nth-child(-n+3),th:nth
   <div style="overflow:auto"><table><thead><tr><th>Cas</th><th>Mode</th><th>Issue</th><th>Prise en charge</th><th>Lecture</th><th>Sécurité</th><th>Cadrage</th><th>Causes</th><th>Question</th><th>Diagnostic</th><th>Durée totale</th><th>Tokens</th></tr></thead><tbody id="runs"></tbody></table></div>
 </section>
 
-<script src="scenarios.js?v=2026112403"></script>
+<script src="scenarios.js?v=2026112404"></script>
 <script>
 const SCN = window.SCN, $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -175,6 +175,9 @@ async function play(c, m){
 const RUNS = [];
 async function finish(c, m, issue){
   await sleep(400); const t = T().ticket(); SIM.stop();
+  // avis du client en fin de ticket (hypothèse : la note de rapidité suit la durée du ticket)
+  const rq = t.duree_s <= 300 ? 5 : t.duree_s <= 600 ? 4 : 3, okv = issue === "Résolu" ? 1 : 0.5;
+  try { narrate("client", "Le client donne son avis en fin de ticket (4 questions, notes sur 5)."); await P().rate({ g: Math.max(1, rq - (okv < 1 ? 1 : 0)), ok: okv, r: rq, c: okv === 1 ? 5 : 4 }); await sleep(600); } catch {}
   RUNS.unshift({ c, m, issue, t }); renderRuns();
   narrate("sys", `Terminé : ${issue} en ${fmt(t.duree_s)} (${m === "avec_ia" ? "avec IA" : "sans IA"}).`);
 }

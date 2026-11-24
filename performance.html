@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta property="og:title" content="📊 Novalia : performance SLA de l'équipe support, avec ou sans IA">
-<meta property="og:description" content="Temps de traitement par technicien et par catégorie, respect des SLA, gain de l'assistance IA.">
+<meta property="og:title" content="📊 Novalia : tableau de l'Excellence opérationnelle (SLA, coûts, création de valeur de l'IA)">
+<meta property="og:description" content="Paramètres de l'équipe et des coûts, création de valeur de l'assistant IA, fiche A3 DMAIC dynamique, SLA de l'équipe support.">
 <meta property="og:image" content="https://obs-groupe2-hackathon.github.io/agent-demo/media/novalia-demo-poster.jpg">
-<title>Performance SLA de l'équipe support · Novalia Assist</title>
+<title>Excellence opérationnelle · SLA et création de valeur · Novalia Assist</title>
 <style>
-/* Tableau de performance opérationnelle (SLA) de l'équipe support : temps de traitement avec ou sans IA,
-   par technicien, par catégorie de demande, par phase, dans le temps. Tickets en direct (Firebase ou local)
-   + historique FICTIF en mode démo. Données SYNTHETIC. */
+/* Tableau du directeur de l'Excellence opérationnelle : paramètres (équipe, horaires, coûts, tokens, leviers, estimation initiale),
+   création de valeur de l'assistant IA, fiche A3 DMAIC dynamique (prévu / réalisé), SLA de l'équipe support et satisfaction client.
+   Tickets en direct (Firebase ou local) + historique FICTIF en mode démo. Données SYNTHETIC, valeurs par défaut = hypothèses. */
 :root{--acc:#FF7900;--acc-d:#A33D00;--acc-l:#FFF1E6;--bg:#F4F2EF;--card:#fff;--line:#DAD5CF;--grid:#ECE8E3;--tx:#161616;--mut:#575350;
-  --h:#D9730D;--a:#5B3FB0;--ok:#1B7F4B;--ok-l:#E8F5EE;--warn:#8A5A00;--warn-l:#FFF4DC;--bad:#B42318;--bad-l:#FDECEA}
+  --h:#D9730D;--a:#5B3FB0;--a-l:#F1ECFB;--ok:#1B7F4B;--ok-l:#E8F5EE;--warn:#8A5A00;--warn-l:#FFF4DC;--bad:#B42318;--bad-l:#FDECEA}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 button,select,input{font:inherit;color:inherit}
@@ -26,48 +26,100 @@ header.top{background:#111;color:#fff;border-bottom:4px solid var(--acc)}
 .note{background:var(--acc);color:#000;font-size:.88rem}.note p{max-width:1320px;margin:0 auto;padding:6px 18px}
 body.reel .note{background:#2B2B2B;color:#fff}
 main{max-width:1320px;margin:0 auto;padding:14px 18px 40px}
-h1{font-size:1.5rem;margin:4px 0 2px}.sub{color:var(--mut);margin:0 0 12px}
-.filters{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px}
-.filters label{display:flex;flex-direction:column;font-size:12.5px;color:var(--mut);gap:2px}
-.filters select,.filters input[type=number]{border:1.5px solid var(--line);border-radius:9px;padding:5px 8px;min-height:36px;background:#fff;color:var(--tx)}
-.filters input[type=number]{width:70px}
+h1{font-size:1.55rem;margin:4px 0 2px}.sub{color:var(--mut);margin:0 0 10px}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.toc a{font-size:13.5px;font-weight:600;color:var(--tx);text-decoration:none;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:4px 12px}
+.toc a:hover{border-color:var(--acc)}
+h2.sec{font-size:1.2rem;margin:26px 0 4px;display:flex;align-items:center;gap:10px}
+h2.sec .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#111;color:var(--acc);font-size:14px}
+.secsub{color:var(--mut);margin:0 0 10px;font-size:14px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:6px}
+.filters label,.fld{display:flex;flex-direction:column;font-size:12.5px;color:var(--mut);gap:2px}
+select,input[type=number],input[type=text],input[type=time],input[type=date]{border:1.5px solid var(--line);border-radius:9px;padding:5px 8px;min-height:36px;background:#fff;color:var(--tx)}
+input[type=number]{width:90px}
 .filters .chk{flex-direction:row;align-items:center;gap:6px;font-size:13.5px;color:var(--tx)}
 .filters fieldset{border:0;padding:0;margin:0;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .filters legend{font-size:12.5px;color:var(--mut);padding:0;margin-bottom:2px;float:left;width:100%}
+.fnote{font-size:12.5px;color:var(--mut);margin:0 0 4px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.kpi b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi b{display:block;font-size:27px;line-height:1.1;font-variant-numeric:tabular-nums}
 .kpi span{display:block;font-size:13px;color:var(--mut)}.kpi em{display:block;font-style:normal;font-size:12.5px;color:var(--mut);margin-top:4px}
-.kpi.hero{background:#111;color:#fff;border-color:#111}.kpi.hero b{color:var(--acc);font-size:34px}.kpi.hero span,.kpi.hero em{color:#ccc}
+.kpi.hero{background:#111;color:#fff;border-color:#111}.kpi.hero b{color:var(--acc);font-size:32px}.kpi.hero span,.kpi.hero em{color:#ccc}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .card.wide{grid-column:1 / -1}
-.card h2{font-size:16px;margin:0}.card .cs{font-size:13px;color:var(--mut);margin:2px 0 6px}
+.card h3{font-size:16px;margin:0}.card .cs{font-size:13px;color:var(--mut);margin:2px 0 8px}
 .leg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--mut);margin:4px 0 6px}
 .leg span{display:inline-flex;align-items:center;gap:5px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c)}
 .leg i.dash{height:0;width:16px;border-top:2px dashed var(--mut);border-radius:0;background:none}
-svg{display:block;width:100%;height:auto;overflow:visible}
-svg text{font-family:inherit}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{font-family:inherit}
 details{margin-top:6px;font-size:13px}details summary{cursor:pointer;color:var(--mut)}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:6px 6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}thead th{border-top:0;color:var(--mut);font-weight:600}
 .tw{overflow:auto}
-.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
 .pill.ok{color:var(--ok);background:var(--ok-l)}.pill.warn{color:var(--warn);background:var(--warn-l)}.pill.bad{color:var(--bad);background:var(--bad-l)}.pill.na{color:var(--mut);background:#F1EEEA}
 .mini{display:inline-block;width:70px;height:6px;border-radius:3px;background:var(--grid);vertical-align:middle;margin-right:6px;position:relative;overflow:hidden}
 .mini i{position:absolute;left:0;top:0;bottom:0;background:var(--ok);border-radius:0 3px 3px 0}
-.empty{color:var(--mut);text-align:center;padding:30px 10px}
-#tip{position:fixed;pointer-events:none;background:#111;color:#fff;font-size:12.5px;line-height:1.4;border-radius:8px;padding:6px 9px;z-index:50;max-width:260px;opacity:0;transition:opacity .1s}
-#tip.on{opacity:1}#tip b{color:#fff}
+.empty{color:var(--mut);text-align:center;padding:24px 10px}
+/* paramètres */
+.params{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:14px}
+.params .card h3{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ptab td,.ptab th{padding:4px 4px;text-align:left}.ptab input[type=text]{width:100%;min-width:120px}.ptab input[type=time]{width:92px;padding:5px 4px}.ptab input[type=number]{width:64px}.ptab td.lib input{min-width:210px}.ptab select{max-width:190px}
+.ptab td.num{text-align:right;color:var(--mut);font-size:12.5px}
+.ptab tr.auto td{background:var(--a-l);font-size:13px}
+.del{border:0;background:transparent;color:var(--mut);font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;border-radius:6px}.del:hover{color:var(--bad);background:var(--bad-l)}
+.add{border:1.5px dashed var(--line);background:#fff;border-radius:9px;padding:5px 12px;margin-top:6px;cursor:pointer;font-weight:600;font-size:13.5px}
+.add:hover{border-color:var(--acc)}
+.btn{font-weight:700;border-radius:999px;padding:7px 16px;border:2px solid var(--acc);min-height:38px;cursor:pointer}
+.btn.p{background:var(--acc);color:#111}.btn.s{background:#fff;color:var(--acc-d)}.btn.g{background:transparent;border-color:var(--line);color:var(--mut)}
+.lev{display:grid;gap:10px}
+.lev .row{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:4px 10px;align-items:center}
+.lev label{font-size:13.5px}.lev output{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.lev input[type=range]{grid-column:1 / -1;width:100%;accent-color:var(--acc)}
+.lev .hint{grid-column:1 / -1;font-size:12px;color:var(--mut);margin-top:-4px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:2px;background:#fff}
+.seg button{border:0;background:transparent;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:#111;color:#fff}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px}
+.pgrid .fld input,.pgrid .fld select{width:100%}
+/* A3 */
+.a3{background:#fff;border:2px solid #111;border-radius:6px;overflow:hidden}
+.a3-hd{background:#111;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.a3-hd b{font-size:17px}.a3-hd span{font-size:12.5px;color:#ccc}
+.a3-id{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:2px solid #111}
+.a3-id label{display:flex;flex-direction:column;font-size:11.5px;font-weight:700;color:var(--mut);padding:5px 8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);gap:2px}
+.a3-id input{border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:2px 0;min-height:26px;font-weight:600;color:var(--tx);width:100%;background:transparent}
+.a3-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.a3-col{display:grid;align-content:start}.a3-col:first-child{border-right:2px solid #111}
+.blk{padding:10px 12px;border-bottom:1px solid var(--line);font-size:13.5px}
+.blk h4{margin:0 0 6px;font-size:13.5px;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.3px}
+.blk h4 .L{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--acc);color:#111;font-size:13px}
+.blk h4 .L.k{background:#111;color:#fff}
+.blk dl{margin:0;display:grid;grid-template-columns:minmax(120px,38%) minmax(0,1fr);gap:3px 10px}
+.blk dt{color:var(--mut);font-size:12.5px}.blk dd{margin:0}
+.blk ol,.blk ul{margin:0;padding-left:18px}.blk li{margin:1px 0}
+.bar2{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr) 48px;gap:6px;align-items:center;font-size:12.5px;margin:2px 0}
+.bar2 i{display:block;height:8px;border-radius:0 4px 4px 0;background:var(--h)}
+.a3-ft{font-size:11.5px;color:var(--mut);padding:6px 12px}
+#tip{position:fixed;pointer-events:none;background:#111;color:#fff;font-size:12.5px;line-height:1.4;border-radius:8px;padding:6px 9px;z-index:50;max-width:280px;opacity:0;transition:opacity .1s}
+#tip.on{opacity:1}
 .hyp{font-size:12px;color:var(--mut);margin-top:14px}
-@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1100px){.params{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid,.a3-body{grid-template-columns:minmax(0,1fr)}.a3-col:first-child{border-right:0}.a3-id{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{
+  @page{size:A3 landscape;margin:10mm}
+  body{background:#fff}#teambar,header.top,.note,main>*:not(#a3wrap),#a3wrap .noprint{display:none!important}
+  main{max-width:none;padding:0}#a3wrap{display:block!important}.a3{border-radius:0}.blk{break-inside:avoid}
+  .a3-id input{border:0}
+}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112403"></script>
+<script src="nav.js?v=2026112404"></script>
 <header class="top"><div class="in">
-  <span class="brand">Novalia <small>Performance du support</small></span>
+  <span class="brand">Novalia <small>Excellence opérationnelle</small></span>
   <span id="swHost"></span>
   <span id="busState" class="chip">Connexion…</span>
   <span style="flex:1"></span>
@@ -76,78 +128,163 @@ th:first-child,td:first-child{text-align:left}thead th{border-top:0;color:var(--
 <div class="note"><p role="note" id="noteTxt"></p></div>
 
 <main>
-  <h1>Performance SLA de l'équipe support</h1>
-  <p class="sub">Temps de traitement des tickets avec et sans assistance IA, par technicien et par catégorie de demande. Mise à jour en direct.</p>
+  <h1>Tableau de bord de l'Excellence opérationnelle</h1>
+  <p class="sub">SLA de l'équipe support, coûts et création de valeur de l'assistant IA. Les paramètres sont modifiables ; les mesures viennent des tickets.</p>
+  <nav class="toc" aria-label="Sections"><a href="#s1">1 · Paramètres</a><a href="#s2">2 · Création de valeur</a><a href="#s3">3 · Fiche A3 DMAIC</a><a href="#s4">4 · SLA de l'équipe</a></nav>
 
-  <form class="filters" id="filters" onsubmit="return false">
+  <form class="filters" id="filters" onsubmit="return false" aria-label="Filtres des mesures">
     <label>Période<select id="fPer"><option value="7">7 derniers jours</option><option value="28" selected>28 derniers jours</option><option value="0">Tout</option></select></label>
     <label>Technicien<select id="fTech"></select></label>
     <label>Catégorie<select id="fCat"></select></label>
-    <fieldset><legend>Sources</legend>
+    <fieldset><legend>Sources des mesures</legend>
       <label class="chk demo-only"><input type="checkbox" id="fDemo" checked> Historique fictif</label>
       <label class="chk"><input type="checkbox" id="fPortail" checked> Portail</label>
       <label class="chk"><input type="checkbox" id="fSim" checked> Simulateur</label>
     </fieldset>
-    <label>Objectif prise en charge (min)<input type="number" id="slaP" min="1" max="60" step="1"></label>
-    <label>Objectif résolution (min)<input type="number" id="slaR" min="1" max="240" step="1"></label>
   </form>
+  <p class="fnote">Les filtres s'appliquent aux mesures (durées, SLA, satisfaction) utilisées dans tout le tableau.</p>
 
-  <section class="kpis" id="kpis" aria-label="Indicateurs clés"></section>
+  <!-- 1. PARAMÈTRES -->
+  <h2 class="sec" id="s1"><span class="n">1</span>Paramètres</h2>
+  <p class="secsub">Équipe, horaires, coûts et hypothèses du business case. Enregistrés dans ce navigateur. <button type="button" class="btn g" id="resetP" style="min-height:30px;padding:2px 12px;margin-left:6px">Réinitialiser</button></p>
+  <div class="params">
+    <div style="display:grid;gap:14px;align-content:start">
+      <section class="card"><h3>Équipe support et horaires</h3><p class="cs">Coût horaire chargé (salaire et charges). Les noms alimentent aussi la liste du back-office.</p>
+        <div class="tw"><table class="ptab"><thead><tr><th>Technicien</th><th>Début</th><th>Fin</th><th>Pause (min)</th><th>Jours / sem.</th><th>€ / heure</th><th>h / mois</th><th></th></tr></thead><tbody id="pTeam"></tbody></table></div>
+        <button type="button" class="add" id="addTech">+ Ajouter un technicien</button></section>
+      <section class="card"><h3>Lignes de coût</h3><p class="cs">Cochez « Lié à l'IA » pour les coûts qui n'existent qu'avec l'assistant. Le coût des tokens est calculé par l'outil.</p>
+        <div class="tw"><table class="ptab"><thead><tr><th>Libellé</th><th>Type</th><th>Montant (€)</th><th>Lié à l'IA</th><th></th></tr></thead><tbody id="pCost"></tbody></table></div>
+        <button type="button" class="add" id="addCost">+ Ajouter une ligne de coût</button></section>
+    </div>
+    <div style="display:grid;gap:14px;align-content:start">
+      <section class="card"><h3>Leviers</h3><p class="cs">Faites varier les hypothèses : tout le tableau se recalcule.</p><div class="lev" id="pLev"></div></section>
+      <section class="card"><h3>Tarif des tokens</h3><div class="pgrid" id="pTok"></div></section>
+      <section class="card"><h3>Estimation initiale (business case)</h3><p class="cs">Ce qui était prévu au lancement : comparé au réalisé dans la fiche A3.</p><div class="pgrid" id="pPrev"></div></section>
+      <section class="card"><h3>Objectifs SLA</h3><div class="pgrid"><label class="fld">Prise en charge (min)<input type="number" id="slaP" min="1" max="60"></label><label class="fld">Résolution (min)<input type="number" id="slaR" min="1" max="240"></label></div></section>
+    </div>
+  </div>
 
+  <!-- 2. CRÉATION DE VALEUR -->
+  <h2 class="sec" id="s2"><span class="n">2</span>Création de valeur de l'assistant IA</h2>
+  <p class="secsub" id="valSub"></p>
+  <section class="kpis" id="vKpis" aria-label="Indicateurs financiers"></section>
   <div class="grid">
-    <section class="card wide" aria-labelledby="c1"><h2 id="c1">Durée moyenne de traitement par technicien</h2><p class="cs">Tickets clôturés, de l'ouverture à la clôture. Trait pointillé : objectif SLA de résolution.</p>
+    <section class="card"><h3>Du coût mensuel sans IA au coût mensuel avec IA</h3><p class="cs">Temps des techniciens gagné, moins les coûts propres à l'IA.</p>
+      <div class="leg"><span><i style="--c:#3B3835"></i>Coût total</span><span><i style="--c:var(--a)"></i>Économie</span><span><i style="--c:var(--h)"></i>Coût ajouté par l'IA</span></div>
+      <div id="chWf"></div></section>
+    <section class="card"><h3>Comparatif sans IA / avec IA</h3><p class="cs">Mesures des tickets (filtres en haut) et paramètres de coût.</p><div class="tw" id="cmp"></div></section>
+    <section class="card wide"><h3>Coûts opérationnels du mois</h3><p class="cs">Répartition des coûts mensuels projetés, liés ou non à l'IA.</p><div class="tw" id="costTbl"></div></section>
+  </div>
+
+  <!-- 3. A3 DMAIC -->
+  <h2 class="sec" id="s3"><span class="n">3</span>Fiche A3 · DMAIC dynamique</h2>
+  <p class="secsub">Remplie automatiquement à partir des mesures et des paramètres. La décision GO / NO-GO revient à l'équipe. <button type="button" class="btn s" id="printA3" style="min-height:30px;padding:2px 12px;margin-left:6px">Imprimer la fiche A3</button></p>
+  <div id="a3wrap"></div>
+
+  <!-- 4. SLA -->
+  <h2 class="sec" id="s4"><span class="n">4</span>SLA de l'équipe support</h2>
+  <p class="secsub">Temps de traitement des tickets avec et sans assistance IA, par technicien et par catégorie de demande, satisfaction client. Mise à jour en direct.</p>
+  <section class="kpis" id="kpis" aria-label="Indicateurs SLA"></section>
+  <div class="grid">
+    <section class="card wide"><h3>Durée moyenne de traitement par technicien</h3><p class="cs">Tickets clôturés, de l'ouverture à la clôture. Trait pointillé : objectif SLA de résolution.</p>
       <div class="leg"><span><i style="--c:var(--h)"></i>Sans IA</span><span><i style="--c:var(--a)"></i>Avec IA</span><span><i class="dash"></i>Objectif SLA</span></div>
       <div id="chTech"></div><details><summary>Voir les données</summary><div class="tw" id="tTech"></div></details></section>
-
-    <section class="card wide" aria-labelledby="c2"><h2 id="c2">Durée moyenne de traitement par catégorie de demande</h2><p class="cs">Mêmes tickets, regroupés par rubrique du portail.</p>
+    <section class="card wide"><h3>Durée moyenne de traitement par catégorie de demande</h3><p class="cs">Mêmes tickets, regroupés par rubrique du portail.</p>
       <div class="leg"><span><i style="--c:var(--h)"></i>Sans IA</span><span><i style="--c:var(--a)"></i>Avec IA</span><span><i class="dash"></i>Objectif SLA</span></div>
       <div id="chCat"></div><details><summary>Voir les données</summary><div class="tw" id="tCat"></div></details></section>
-
-    <section class="card wide" aria-labelledby="c3"><h2 id="c3">Évolution de la durée de traitement</h2><p class="cs">Moyenne glissante sur 5 jours. Survolez la courbe pour le détail du jour.</p>
+    <section class="card wide"><h3>Évolution de la durée de traitement</h3><p class="cs">Moyenne glissante sur 5 jours. Survolez la courbe pour le détail du jour.</p>
       <div class="leg"><span><i style="--c:var(--h)"></i>Sans IA</span><span><i style="--c:var(--a)"></i>Avec IA</span><span><i class="dash"></i>Objectif SLA</span></div>
       <div id="chTrend"></div></section>
-
-    <section class="card" aria-labelledby="c4"><h2 id="c4">Temps moyen par phase du processus</h2><p class="cs">Où l'IA fait gagner du temps : causes, question qui tranche, diagnostic.</p>
+    <section class="card"><h3>Temps moyen par phase du processus</h3><p class="cs">Où l'IA fait gagner du temps.</p>
       <div class="leg"><span><i style="--c:var(--h)"></i>Sans IA</span><span><i style="--c:var(--a)"></i>Avec IA</span></div>
       <div id="chPhase"></div></section>
-
-    <section class="card" aria-labelledby="c5"><h2 id="c5">Répartition des durées de traitement</h2><p class="cs">Part des tickets de chaque mode par tranche de durée.</p>
+    <section class="card"><h3>Répartition des durées de traitement</h3><p class="cs">Part des tickets de chaque mode par tranche de durée.</p>
       <div class="leg"><span><i style="--c:var(--h)"></i>Sans IA</span><span><i style="--c:var(--a)"></i>Avec IA</span></div>
       <div id="chHist"></div></section>
-
-    <section class="card wide" aria-labelledby="c6"><h2 id="c6">Tableau de l'équipe</h2><p class="cs">Respect du SLA de résolution : conforme dès 90 %, à surveiller dès 75 %.</p>
+    <section class="card wide"><h3>Tableau de l'équipe</h3><p class="cs">Respect du SLA de résolution : conforme dès 90 %, à surveiller dès 75 %. Satisfaction : moyenne des avis de fin de ticket (sur 5).</p>
       <div class="tw" id="team"></div></section>
   </div>
-  <p class="hyp">Objectifs SLA, durées de l'historique fictif, adoption progressive de l'IA et écarts entre techniciens : <b>hypothèses de démonstration</b>, à remplacer par les mesures du jeu de test et des tickets réels. Coût IA : tarif Groq gpt-oss-20b (0,075 $ / 0,30 $ par million de tokens), 1 $ = 0,92 € (hypothèse).</p>
+  <p class="hyp">Valeurs par défaut (coûts horaires, lignes de coût, volume, adoption, estimation initiale, objectifs), historique fictif et avis fictifs : <b>hypothèses de démonstration</b>, à remplacer par vos données. Coût des tokens : tarif Groq gpt-oss-20b (0,075 $ / 0,30 $ par million de tokens), 1 $ = 0,92 € (hypothèse). Temps technicien = durée du ticket × part mobilisée (levier).</p>
 </main>
 <div id="tip" role="tooltip"></div>
 
-<script src="manuels.js?v=2026112403"></script>
+<script src="manuels.js?v=2026112404"></script>
 <script type="module">
 import { initBus, derive, STEPS } from "./tickets.js";
 import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily } from "./perf.js";
+import { load, save, reset, compute, COST_TYPES, hoursPerMonth } from "./valeur.js";
 import { mountSwitch } from "./mode-switch.js";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TREES = window.TREES || {}, RUB = Object.keys(TREES), rubName = k => (TREES[k] || {}).t || k;
-const fmt = s => s === null || s === undefined ? "–" : s < 60 ? Math.round(s) + " s" : s < 3600 ? Math.floor(s/60) + " min " + String(Math.round(s%60)).padStart(2,"0") : Math.floor(s/3600) + " h " + String(Math.round((s%3600)/60)).padStart(2,"0");
+const fmt = s => s === null || s === undefined || isNaN(s) ? "–" : s < 60 ? Math.round(s) + " s" : s < 3600 ? Math.floor(s/60) + " min " + String(Math.round(s%60)).padStart(2,"0") : Math.floor(s/3600) + " h " + String(Math.round((s%3600)/60)).padStart(2,"0");
 const fmtM = s => s === null || s === undefined ? "–" : (s/60).toFixed(1).replace(".", ",") + " min";
-const pct = x => x === null || x === undefined ? "–" : Math.round(x*100) + " %";
-const COL = { h: "#D9730D", a: "#5B3FB0", txt: "#161616", mut: "#575350", grid: "#ECE8E3", base: "#B5AEA6" };
+const pct = x => x === null || x === undefined || isNaN(x) ? "–" : Math.round(x*100) + " %";
+const eur0 = new Intl.NumberFormat("fr-FR", { style:"currency", currency:"EUR", maximumFractionDigits:0 }), eur2 = new Intl.NumberFormat("fr-FR", { style:"currency", currency:"EUR", minimumFractionDigits:2, maximumFractionDigits:2 });
+const E = x => x === null || x === undefined || isNaN(x) ? "–" : Math.abs(x) > 0 && Math.abs(x) < 10 ? eur2.format(x) : eur0.format(x), E2 = x => x === null || x === undefined || isNaN(x) ? "–" : eur2.format(x);
+const num = (x, d=0) => x === null || x === undefined || isNaN(x) ? "–" : x.toLocaleString("fr-FR", { maximumFractionDigits:d, minimumFractionDigits:d });
+const star = x => x === null || x === undefined ? "–" : x.toFixed(1).replace(".", ",") + " / 5";
+const COL = { h: "#D9730D", a: "#5B3FB0", txt: "#161616", mut: "#575350", grid: "#ECE8E3", base: "#B5AEA6", tot: "#3B3835" };
 
 let bus = null, raf = 0;
+let P = load(techList());
 mountSwitch($("swHost"), () => render(), "Mode démo : historique fictif de l'équipe en plus des tickets en direct. Cas réel : seuls les tickets enregistrés.");
 
-/* ----- filtres ----- */
-const sla0 = getSLA(); $("slaP").value = sla0.prise_min; $("slaR").value = sla0.resolution_min;
-["slaP","slaR"].forEach(id => $(id).onchange = () => { const p = Math.max(1, Number($("slaP").value) || 2), r = Math.max(1, Number($("slaR").value) || 10); setSLA({ prise_min:p, resolution_min:r }); render(); });
-$("filters").addEventListener("change", e => { if (!["slaP","slaR"].includes(e.target.id)) render(); });
-function fillSelect(sel, opts, first){ const v = sel.value; sel.innerHTML = `<option value="">${first}</option>` + opts.map(([k,l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join(""); if ([...sel.options].some(o=>o.value===v)) sel.value = v; }
+/* ================= PARAMÈTRES ================= */
+function persist(){ save(P); const names = P.equipe.map(e => e.nom.trim()).filter(Boolean); if (names.length) try { localStorage.setItem("novalia.jeu.techniciens", JSON.stringify(names)); } catch {} render(); }
+function renderParams(){
+  $("pTeam").innerHTML = P.equipe.map((e, i) => `<tr><td><input type="text" data-p="equipe.${i}.nom" value="${esc(e.nom)}" aria-label="Nom du technicien"></td>
+    <td><input type="time" data-p="equipe.${i}.debut" value="${esc(e.debut)}" aria-label="Début de journée"></td><td><input type="time" data-p="equipe.${i}.fin" value="${esc(e.fin)}" aria-label="Fin de journée"></td>
+    <td><input type="number" min="0" max="240" data-p="equipe.${i}.pause" value="${e.pause}" aria-label="Pause en minutes"></td><td><input type="number" min="1" max="7" data-p="equipe.${i}.jours" value="${e.jours}" aria-label="Jours par semaine"></td>
+    <td><input type="number" min="0" step="0.5" data-p="equipe.${i}.cout_h" value="${e.cout_h}" aria-label="Coût horaire chargé"></td><td class="num" id="hm${i}"></td>
+    <td><button type="button" class="del" data-del="equipe.${i}" aria-label="Retirer ${esc(e.nom)}">×</button></td></tr>`).join("");
+  $("pCost").innerHTML = P.couts.map((c, i) => `<tr><td class="lib"><input type="text" data-p="couts.${i}.lib" value="${esc(c.lib)}" aria-label="Libellé"></td>
+    <td><select data-p="couts.${i}.type" aria-label="Type de coût">${Object.entries(COST_TYPES).map(([k, l]) => `<option value="${k}"${c.type===k?" selected":""}>${l}</option>`).join("")}</select></td>
+    <td><input type="number" min="0" step="1" data-p="couts.${i}.montant" style="width:84px" value="${c.montant}" aria-label="Montant en euros"></td>
+    <td style="text-align:center"><input type="checkbox" data-p="couts.${i}.ia" ${c.ia?"checked":""} aria-label="Lié à l'IA"></td>
+    <td><button type="button" class="del" data-del="couts.${i}" aria-label="Retirer la ligne ${esc(c.lib)}">×</button></td></tr>`).join("")
+    + `<tr class="auto"><td colspan="5" style="white-space:normal"><b>Tokens IA</b> (calculé par l'outil) · <span id="tokAuto"></span></td></tr>`;
+  const L = P.leviers;
+  $("pLev").innerHTML = `
+    <div class="row"><label for="lv-vol">Volume de tickets par mois</label><output id="o-vol"></output><input type="range" id="lv-vol" data-p="leviers.volume" min="100" max="10000" step="100" value="${L.volume}"></div>
+    <div class="row"><label for="lv-ad">Part des tickets traités avec l'IA</label><output id="o-ad"></output><input type="range" id="lv-ad" data-p="leviers.adoption" min="0" max="100" step="5" value="${L.adoption}"></div>
+    <div class="row"><span style="font-size:13.5px">Gain de temps avec l'IA <span class="seg" role="group" aria-label="Source du gain"><button type="button" data-gm="mesure" aria-pressed="${L.gain_mode==="mesure"}">Mesuré</button><button type="button" data-gm="manuel" aria-pressed="${L.gain_mode!=="mesure"}">Manuel</button></span></span><output id="o-gain"></output>
+      <input type="range" id="lv-gain" data-p="leviers.gain" min="0" max="80" step="1" value="${L.gain}" ${L.gain_mode==="mesure"?"disabled":""} aria-label="Gain de temps manuel"><span class="hint" id="h-gain"></span></div>
+    <div class="row"><label for="lv-tt">Part de la durée du ticket mobilisant le technicien</label><output id="o-tt"></output><input type="range" id="lv-tt" data-p="leviers.temps_tech" min="20" max="100" step="5" value="${L.temps_tech}"><span class="hint">100 % : le technicien est occupé pendant tout le ticket (chat en direct).</span></div>`;
+  const T = P.tokens;
+  $("pTok").innerHTML = `<label class="fld">Prix entrée ($ / M tokens)<input type="number" step="0.005" min="0" data-p="tokens.prix_in" value="${T.prix_in}"></label>
+    <label class="fld">Prix sortie ($ / M tokens)<input type="number" step="0.01" min="0" data-p="tokens.prix_out" value="${T.prix_out}"></label>
+    <label class="fld">Part des tokens en entrée (%)<input type="number" min="0" max="100" data-p="tokens.part_in" value="${T.part_in}"></label>
+    <label class="fld">Taux 1 $ en €<input type="number" step="0.01" min="0" data-p="tokens.usd_eur" value="${T.usd_eur}"></label>`;
+  const V = P.prevu;
+  $("pPrev").innerHTML = [["gain","Gain de temps prévu (%)",1],["volume","Volume prévu (tickets / mois)",100],["adoption","Adoption IA prévue (%)",5],["cout_ia_mois","Coût IA prévu (€ / mois)",10],["invest","Investissement prévu (€)",100],["sla","SLA de résolution visé (%)",1],["csat","Satisfaction visée (sur 5)",0.1]]
+    .map(([k,l,st]) => `<label class="fld">${l}<input type="number" step="${st}" min="0" data-p="prevu.${k}" value="${V[k]}"></label>`).join("");
+  const sla = getSLA(); $("slaP").value = sla.prise_min; $("slaR").value = sla.resolution_min;
+}
+function setPath(path, val){ const k = path.split("."); let o = P; for (let i = 0; i < k.length - 1; i++) o = o[k[i]]; o[k[k.length-1]] = val; }
+document.querySelector(".params").addEventListener("input", e => {
+  const el = e.target; if (el.id === "slaP" || el.id === "slaR") { setSLA({ prise_min: Math.max(1, Number($("slaP").value) || 2), resolution_min: Math.max(1, Number($("slaR").value) || 10) }); return render(); }
+  const p = el.dataset.p; if (!p) return;
+  setPath(p, el.type === "checkbox" ? el.checked : el.type === "number" || el.type === "range" ? Number(el.value) : el.value); persist();
+});
+document.querySelector(".params").addEventListener("change", e => { if (e.target.type === "checkbox" && e.target.dataset.p) { setPath(e.target.dataset.p, e.target.checked); persist(); } });
+document.querySelector(".params").addEventListener("click", e => {
+  const d = e.target.closest("[data-del]"); if (d) { const [arr, i] = d.dataset.del.split("."); if (arr === "equipe" && P.equipe.length <= 1) return; P[arr].splice(Number(i), 1); renderParams(); persist(); return; }
+  const g = e.target.closest("[data-gm]"); if (g) { P.leviers.gain_mode = g.dataset.gm; renderParams(); persist(); }
+});
+$("addTech").onclick = () => { P.equipe.push({ nom: "Technicien " + (P.equipe.length + 1), debut: "09:00", fin: "17:30", pause: 60, jours: 5, cout_h: 38 }); renderParams(); persist(); };
+$("addCost").onclick = () => { P.couts.push({ lib: "Nouvelle ligne de coût", type: "mensuel", montant: 0, ia: true }); renderParams(); persist(); const ins = $("pCost").querySelectorAll('input[type=text]'); ins[ins.length-1].select(); };
+$("resetP").onclick = () => { reset(); P = load(techList()); renderParams(); render(); };
+$("printA3").onclick = () => print();
+renderParams();
 
-/* ----- données ----- */
+/* ================= FILTRES ET DONNÉES ================= */
+$("filters").addEventListener("change", () => render());
+function fillSelect(sel, opts, first){ const v = sel.value; sel.innerHTML = `<option value="">${first}</option>` + opts.map(([k,l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join(""); if ([...sel.options].some(o=>o.value===v)) sel.value = v; }
+const teamNames = () => P.equipe.map(e => e.nom).filter(Boolean);
 function dataset(){
   const real = bus ? (() => { const ev = bus.events(); return bus.tickets().map(t => { const d = derive(t, ev); return { ...d, technicien: techOf(d) }; }); })() : [];
-  const demo = isDemo() && $("fDemo").checked ? demoTickets(RUB.length ? RUB : ["autre"], techList()) : [];
+  const demo = isDemo() && $("fDemo").checked ? demoTickets(RUB.length ? RUB : ["autre"], teamNames().length ? teamNames() : techList()) : [];
   return [...demo, ...real.filter(t => t.canal === "simulateur" ? $("fSim").checked : $("fPortail").checked)];
 }
 function filtered(all){
@@ -155,7 +292,7 @@ function filtered(all){
   return all.filter(t => t.t_ms >= since && (!$("fTech").value || t.technicien === $("fTech").value) && (!$("fCat").value || t.rubrique === $("fCat").value));
 }
 
-/* ----- infobulle ----- */
+/* ================= INFOBULLE ================= */
 const tip = $("tip");
 function showTip(html, x, y){ tip.innerHTML = html; tip.classList.add("on"); const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(innerWidth - w - 8, x + 14) + "px"; tip.style.top = Math.max(8, y - h - 10) + "px"; }
 const hideTip = () => tip.classList.remove("on");
@@ -241,36 +378,165 @@ function hist(el, list){
   el.innerHTML = s + `</svg>`;
 }
 
-/* ----- tableaux ----- */
-const slaPill = x => x === null ? `<span class="pill na">–</span>` : x >= .9 ? `<span class="pill ok">✓ Conforme</span>` : x >= .75 ? `<span class="pill warn">⚠ À surveiller</span>` : `<span class="pill bad">✕ Hors SLA</span>`;
-const gainTxt = s => s.gain === null ? "–" : (s.gain >= 0 ? "−" : "+") + Math.abs(Math.round(s.gain * 100)) + " %";
-function dataTable(groups, head){
-  return `<table><thead><tr><th>${head}</th><th>Tickets</th><th>Sans IA</th><th>Avec IA</th><th>Écart</th></tr></thead><tbody>${groups.map(g => `<tr><td>${esc(g.label)}</td><td>${g.s.closed}</td><td>${fmt(g.s.avgH)}</td><td>${fmt(g.s.avgA)}</td><td>${gainTxt(g.s)}</td></tr>`).join("")}</tbody></table>`;
+
+
+function waterfall(el, steps){
+  const W = Math.max(300, el.clientWidth), H = 280, l = 8, r = 8, t = 26, b = 54, pw = W - l - r, ph = H - t - b;
+  const top = Math.max(...steps.map(s => s.total ? s.v : Math.max(s.from, s.from + s.v))) * 1.08 || 1;
+  const y = v => t + ph - v / top * ph, slot = pw / steps.length, bw = Math.min(70, slot * 0.62);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cascade du coût mensuel sans IA au coût mensuel avec IA">`;
+  s += `<line x1="${l}" x2="${W-r}" y1="${t+ph}" y2="${t+ph}" stroke="${COL.base}"/>`;
+  steps.forEach((st, i) => {
+    const cx = l + slot * i + slot / 2, x0 = cx - bw / 2;
+    const v0 = st.total ? 0 : Math.min(st.from, st.from + st.v), v1 = st.total ? st.v : Math.max(st.from, st.from + st.v);
+    const c = st.total ? COL.tot : st.v < 0 ? COL.a : COL.h, hgt = Math.max(1.5, y(v0) - y(v1));
+    s += `<g data-tip="${esc(`<b>${st.lab}</b><br>${st.total ? E(st.v) + " par mois" : (st.v < 0 ? "− " : "+ ") + E(Math.abs(st.v)) + " par mois"}`)}" tabindex="0">`
+      + `<rect x="${x0}" y="${y(v1)}" width="${bw}" height="${hgt}" rx="3" fill="${c}"/>`
+      + `<text x="${cx}" y="${y(v1) - 7}" font-size="12.5" font-weight="700" fill="${COL.txt}" text-anchor="middle">${st.total ? E(st.v) : (st.v < 0 ? "−" : "+") + E(Math.abs(st.v)).replace(/\s?€/, " €")}</text></g>`;
+    if (i < steps.length - 1) { const nx = l + slot * (i + 1) + slot / 2 - bw / 2, lv = st.total ? st.v : st.from + st.v; s += `<line x1="${x0 + bw}" x2="${nx}" y1="${y(lv)}" y2="${y(lv)}" stroke="${COL.mut}" stroke-dasharray="3 3"/>`; }
+    const words = st.lab.split(" "), lines = []; let ln = ""; words.forEach(w => { if ((ln + " " + w).trim().length > Math.max(10, slot / 7)) { lines.push(ln.trim()); ln = w; } else ln += " " + w; }); lines.push(ln.trim());
+    lines.slice(0, 3).forEach((x, j) => { s += `<text x="${cx}" y="${t + ph + 16 + j * 14}" font-size="11.5" fill="${COL.mut}" text-anchor="middle">${esc(x)}</text>`; });
+  });
+  el.innerHTML = s + `</svg>`;
 }
 
-/* ----- rendu ----- */
+/* ================= TABLEAUX ================= */
+const slaPill = x => x === null ? `<span class="pill na">–</span>` : x >= .9 ? `<span class="pill ok">✓ Conforme</span>` : x >= .75 ? `<span class="pill warn">⚠ À surveiller</span>` : `<span class="pill bad">✕ Hors SLA</span>`;
+const gainTxt = s => s.gain === null ? "–" : (s.gain >= 0 ? "−" : "+") + Math.abs(Math.round(s.gain * 100)) + " %";
+const ok = (cond) => cond === null ? `<span class="pill na">–</span>` : cond ? `<span class="pill ok">✓ Atteint</span>` : `<span class="pill bad">✕ Non atteint</span>`;
+function dataTable(groups, head){
+  return `<table><thead><tr><th>${head}</th><th>Tickets</th><th>Sans IA</th><th>Avec IA</th><th>Écart</th><th>Satisfaction</th></tr></thead><tbody>${groups.map(g => `<tr><td>${esc(g.label)}</td><td>${g.s.closed}</td><td>${fmt(g.s.avgH)}</td><td>${fmt(g.s.avgA)}</td><td>${gainTxt(g.s)}</td><td>${star(g.s.csat)}</td></tr>`).join("")}</tbody></table>`;
+}
+const diff = (h, a, lowerBetter, f) => h === null || a === null || h === undefined || a === undefined || isNaN(h) || isNaN(a) ? "–" : (() => { const d = a - h, good = lowerBetter ? d <= 0 : d >= 0; return `<span style="color:${good ? "var(--ok)" : "var(--bad)"};font-weight:700">${d > 0 ? "+" : d < 0 ? "−" : ""}${f(Math.abs(d))}</span>`; })();
 
+/* ================= FICHE A3 ================= */
+function a3Html(S, V, list){
+  const sla = getSLA(), pv = P.prevu, A = P.a3;
+  const ph = phaseStats(list), totH = ph.reduce((x, p) => x + (p.h || 0), 0), top = ph.filter(p => p.h).sort((a, b) => b.h - a.h).slice(0, 3);
+  const days = list.length ? Math.max(1, Math.round((Math.max(...list.map(t => t.t_ms)) - Math.min(...list.map(t => t.t_ms))) / 86400000) + 1) : 0;
+  const src = [list.some(t => t.demo) && "historique fictif", list.some(t => !t.demo && t.canal !== "simulateur") && "portail", list.some(t => t.canal === "simulateur") && "simulateur"].filter(Boolean).join(", ") || "aucune";
+  const gainOk = S.avgH && S.avgA ? (1 - S.avgA / S.avgH) * 100 >= pv.gain : null;
+  const fld = (k, l, type = "text") => `<label>${l}<input type="${type}" data-a3="${k}" value="${esc(A[k])}"></label>`;
+  return `<div class="a3"><div class="a3-hd"><b>FICHE PROJET · A3 / DMAIC</b><span>Les 5 phases D · M · A · I · C · mise à jour en direct le ${new Date().toLocaleDateString("fr-FR")}</span></div>
+  <div class="a3-id">${fld("ref","Réf. projet")}${fld("titre","Intitulé du projet")}${fld("pilote","Pilote")}${fld("sponsor","Sponsor")}${fld("site","Périmètre / site")}${fld("equipe","Équipe projet")}${fld("g0","Date G0 (lancement)","date")}${fld("g7","Date G7 cible (clôture)","date")}</div>
+  <div class="a3-body"><div class="a3-col">
+    <div class="blk"><h4><span class="L">D</span>Définir · contexte et problématique</h4><dl>
+      <dt>Contexte</dt><dd>Support technique de Novalia Services (cas fictif) : demandes clients par le portail, traitées en chat par ${V.nT} technicien${V.nT>1?"s":""}.</dd>
+      <dt>Problématique</dt><dd>Sans IA, un ticket dure en moyenne <b>${fmt(S.avgH)}</b> et seuls <b>${pct(S.slaH)}</b> sont résolus en moins de ${sla.resolution_min} min.</dd>
+      <dt>Périmètre</dt><dd>Inclus : diagnostic guidé des 7 rubriques du portail. Exclus : facturation, interventions sur site.</dd>
+      <dt>Enjeu et valeur attendue</dt><dd>Prévu : ${pv.gain} % de temps gagné sur ${num(pv.volume)} tickets / mois, soit <b>${E(V.netPrevu)} / mois</b> net de ${E(pv.cout_ia_mois)} de coûts IA.</dd>
+      <dt>Impact client et conformité</dt><dd>Cas sensibles (danger, vulnérabilité, fraude) toujours escaladés à un humain ; données fictives uniquement.</dd></dl></div>
+    <div class="blk"><h4><span class="L">M</span>Mesurer · état actuel (sans IA)</h4><dl>
+      <dt>Tickets mesurés</dt><dd>${S.nH} sans IA · ${S.nA} avec IA</dd>
+      <dt>Durée moyenne</dt><dd><b>${fmt(S.avgH)}</b> par ticket</dd>
+      <dt>Respect du SLA</dt><dd>${pct(S.slaH)} résolus en moins de ${sla.resolution_min} min</dd>
+      <dt>Coût complet par ticket</dt><dd>${E2(V.cH)}</dd>
+      <dt>Satisfaction · 1er contact</dt><dd>${star(S.csatH)} · ${pct(S.fcrH)}</dd>
+      <dt>Charge de l'équipe</dt><dd>${pct(V.occH)} de la capacité (${num(V.capH)} h / mois) au volume de ${num(V.V)} tickets</dd>
+      <dt>Source et période</dt><dd>${esc(src)} · ${days} jour${days>1?"s":""}</dd></dl></div>
+    <div class="blk"><h4><span class="L k">◎</span>Objectif et cible (SMART)</h4><dl>
+      <dt>Objectif mesurable</dt><dd>Réduire la durée de traitement de ${pv.gain} % grâce à l'assistant IA</dd>
+      <dt>Cible chiffrée</dt><dd>${pv.sla} % des tickets en moins de ${sla.resolution_min} min · satisfaction ≥ ${num(pv.csat,1)} / 5 · coût IA ≤ ${E(pv.cout_ia_mois)} / mois</dd>
+      <dt>Échéance</dt><dd>${A.g7 ? new Date(A.g7).toLocaleDateString("fr-FR") : "À confirmer avec l'équipe"}</dd></dl></div>
+    <div class="blk"><h4><span class="L">A</span>Analyser · causes racines</h4>
+      <p style="margin:0 0 4px">Où part le temps d'un ticket sans IA :</p>
+      ${top.map(p => `<div class="bar2"><span>${esc(p.t)}</span><i style="width:${totH ? p.h / totH * 100 : 0}%"></i><b>${totH ? Math.round(p.h / totH * 100) : 0} %</b></div>`).join("") || `<p class="empty" style="padding:6px">Pas encore de mesure par phase.</p>`}
+      <ul style="margin-top:6px"><li>Recherche manuelle de la bonne fiche dans 7 manuels et 86 fiches.</li><li>Questions qui ne départagent pas les causes : allers-retours avec le client.</li><li>Escalades au niveau 2 : ${pct(S.escH)} des tickets sans IA.</li></ul></div>
+  </div><div class="a3-col">
+    <div class="blk"><h4><span class="L">I</span>Améliorer · solution et résultats</h4><dl>
+      <dt>Solution retenue</dt><dd>Assistant IA dans le back-office : détection des cas sensibles, causes candidates, question qui tranche, fiche recommandée. Le technicien valide.</dd>
+      <dt>Résultat avec IA</dt><dd><b>${fmt(S.avgA)}</b> par ticket (${S.avgH && S.avgA ? "−" + Math.round((1 - S.avgA / S.avgH) * 100) + " %" : "–"}) · SLA ${pct(S.slaA)} · satisfaction ${star(S.csatA)}</dd>
+      <dt>Coût par ticket</dt><dd>${E2(V.cH)} → <b>${E2(V.cA)}</b> (tokens : ${E2(V.tokCostTicket)})</dd>
+      <dt>Valeur créée</dt><dd><b>${E(V.net)} / mois</b> net · ${num(V.hoursFreed)} h libérées (${num(V.fte,1)} ETP) · ROI 12 mois ${V.roi === null ? "–" : Math.round(V.roi * 100) + " %"} · retour sur investissement en ${V.payback === null ? "–" : num(V.payback,1) + " mois"}</dd></dl></div>
+    <div class="blk"><h4><span class="L k">▸</span>Plan de mise en œuvre (qui · quoi · quand)</h4><ol>
+      <li>Mesurer la référence humaine avec le jeu de test — À confirmer avec l'équipe — avant la démo</li>
+      <li>Connecter la clé IA et tester les 15 scénarios — À confirmer avec l'équipe — répétition du 24/11</li>
+      <li>Démonstration et décision GO / NO-GO — équipe — 28/11/2026</li></ol>
+      <dl style="margin-top:6px"><dt>Ressources / budget</dt><dd>Investissement ${E(V.invest)} · coûts IA ${E(V.iaCosts)} / mois</dd>
+      <dt>Risques</dt><dd>Suggestion IA erronée (le technicien valide toujours) · dépendance au fournisseur d'IA · adoption par l'équipe</dd></dl></div>
+    <div class="blk"><h4><span class="L">C</span>Maîtriser · suivi et pérennisation</h4>
+      <table><thead><tr><th>Indicateur</th><th>Prévu</th><th>Réalisé</th><th>Statut</th></tr></thead><tbody>
+        <tr><td>Gain de temps</td><td>${pv.gain} %</td><td>${S.avgH && S.avgA ? Math.round((1 - S.avgA / S.avgH) * 100) + " %" : "–"}</td><td>${ok(gainOk)}</td></tr>
+        <tr><td>Économie nette / mois</td><td>${E(V.netPrevu)}</td><td>${E(V.net)}</td><td>${ok(V.net >= V.netPrevu)}</td></tr>
+        <tr><td>Coût IA / mois</td><td>${E(pv.cout_ia_mois)}</td><td>${E(V.iaCosts)}</td><td>${ok(V.iaCosts <= pv.cout_ia_mois)}</td></tr>
+        <tr><td>Investissement</td><td>${E(pv.invest)}</td><td>${E(V.invest)}</td><td>${ok(V.invest <= pv.invest)}</td></tr>
+        <tr><td>SLA de résolution (avec IA)</td><td>${pv.sla} %</td><td>${pct(S.slaA)}</td><td>${ok(S.slaA === null ? null : S.slaA * 100 >= pv.sla)}</td></tr>
+        <tr><td>Satisfaction client (avec IA)</td><td>${num(pv.csat,1)} / 5</td><td>${star(S.csatA)}</td><td>${ok(S.csatA === null ? null : S.csatA >= pv.csat)}</td></tr>
+      </tbody></table>
+      <p style="margin:6px 0 0;font-size:12.5px;color:var(--mut)">Suivi en direct dans ce tableau et le back-office · procédure : processus en 7 étapes · formation des techniciens au mode avec IA.</p></div>
+    <div class="blk"><h4><span class="L k">✓</span>Validation · gates</h4><dl>
+      <dt>Gate actuel</dt><dd><input type="text" data-a3="gate" value="${esc(A.gate)}" style="width:100%;min-height:30px"></dd>
+      <dt>Décision GO / NO-GO</dt><dd><b>À décider par l'équipe</b> (l'outil ne valide pas la décision)</dd>
+      <dt>Pilote · Sponsor</dt><dd>${esc(A.pilote)} · ${esc(A.sponsor)}</dd></dl></div>
+  </div></div>
+  <div class="a3-ft">Méthode : A3 structuré selon les 5 phases DMAIC (Define · Measure · Analyze · Improve · Control). Chiffres calculés à partir des mesures filtrées et des paramètres (hypothèses de démonstration).</div></div>`;
+}
+$("a3wrap").addEventListener("input", e => { const k = e.target.dataset.a3; if (!k) return; P.a3[k] = e.target.value; save(P); clearTimeout(a3t); a3t = setTimeout(render, 600); });
+let a3t;
+
+/* ================= RENDU ================= */
 function render(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }
 function draw(){
   const all = dataset(), sla = getSLA(), target = sla.resolution_min * 60;
-  fillSelect($("fTech"), [...new Set([...techList(), ...all.map(t => t.technicien)])].map(n => [n, n]), "Toute l'équipe");
+  fillSelect($("fTech"), [...new Set([...teamNames(), ...all.map(t => t.technicien)])].map(n => [n, n]), "Toute l'équipe");
   fillSelect($("fCat"), RUB.map(k => [k, rubName(k)]), "Toutes les catégories");
   const list = filtered(all), S = stats(list, sla), nDemo = list.filter(t => t.demo).length, nLive = list.length - nDemo;
+  const m0 = new Date(); m0.setDate(1); m0.setHours(0,0,0,0);
+  const tokMonth = all.filter(t => t.t_ms >= m0.getTime()).reduce((x, t) => x + (t.tokens || 0), 0);
+  const V = compute(P, S, tokMonth);
   $("noteTxt").innerHTML = isDemo()
-    ? `<strong>Mode démo.</strong> ${nDemo} tickets d'un historique <b>fictif</b> de l'équipe${nLive ? ` + ${nLive} ticket${nLive>1?"s":""} en direct` : ""}. Décochez « Historique fictif » pour ne voir que les tickets en direct.`
-    : `<strong>Cas réel.</strong> Seuls les tickets enregistrés (portail${$("fSim").checked ? " et simulateur" : ""}) sont comptés : ${list.length} ticket${list.length>1?"s":""}.`;
+    ? `<strong>Mode démo.</strong> ${nDemo} tickets d'un historique <b>fictif</b>${nLive ? ` + ${nLive} ticket${nLive>1?"s":""} en direct` : ""}. Décochez « Historique fictif » pour ne voir que les tickets en direct.`
+    : `<strong>Cas réel.</strong> Seuls les tickets enregistrés sont comptés : ${list.length} ticket${list.length>1?"s":""}.`;
+  // paramètres calculés
+  P.equipe.forEach((e, i) => { const c = $("hm" + i); if (c) c.textContent = num(hoursPerMonth(e)) + " h"; });
+  if ($("tokAuto")) $("tokAuto").innerHTML = `ce mois-ci : <b>${num(tokMonth)}</b> tokens → <b>${E2(V.tokMonthEur)}</b> · projeté : ${E2(V.tokensMonthProj)} / mois (${num(V.tokTicket)} tokens par ticket avec IA)`;
+  const L = P.leviers; $("o-vol").textContent = num(L.volume); $("o-ad").textContent = L.adoption + " %"; $("o-tt").textContent = L.temps_tech + " %";
+  $("o-gain").textContent = Math.round(V.gain * 100) + " %"; $("h-gain").textContent = V.gainMes === null ? "Pas encore de mesure avec et sans IA : valeur manuelle utilisée." : `Gain mesuré sur les tickets filtrés : ${Math.round(V.gainMes * 100)} %.`;
+  // 2. valeur
+  $("valSub").innerHTML = `Projection mensuelle à ${num(V.V)} tickets, dont ${L.adoption} % avec l'IA, coût horaire moyen ${E2(V.rate)} pour ${V.nT} technicien${V.nT>1?"s":""} (${num(V.capH)} h disponibles par mois).`;
   const tile = (v, l, em, cls="") => `<div class="kpi ${cls}"><b>${v}</b><span>${l}</span>${em ? `<em>${em}</em>` : ""}</div>`;
+  $("vKpis").innerHTML = [
+    tile(E(V.net), "de valeur nette créée par mois", `${E(V.timeSaved)} de temps gagné − ${E(V.iaCosts)} de coûts IA`, "hero"),
+    tile(V.roi === null ? "–" : Math.round(V.roi * 100) + " %", "retour sur investissement à 12 mois", `investissement ${E(V.invest)}`),
+    tile(V.payback === null ? "–" : num(V.payback, 1) + " mois", "pour rembourser l'investissement", V.net > 0 ? "" : "valeur nette négative : pas de retour"),
+    tile(num(V.hoursFreed) + " h", "de techniciens libérées par mois", `${num(V.fte, 1)} équivalent temps plein`),
+    tile(`${E2(V.cH)} → ${E2(V.cA)}`, "coût complet d'un ticket, sans puis avec IA", `dont tokens ${E2(V.tokCostTicket)}`),
+    tile(`${pct(V.occH)} → ${pct(V.occA)}`, "charge de l'équipe (part de la capacité)", `${num(V.loadH)} h → ${num(V.loadA)} h de travail par mois`),
+    tile(`${num(V.capDayH, 0)} → ${num(V.capDayA, 0)}`, "tickets par jour et par technicien", "capacité de traitement"),
+    tile(E2(V.tokMonthEur), "de tokens consommés ce mois-ci", `${num(tokMonth)} tokens · projeté ${E(V.tokensMonthProj)} / mois`)
+  ].join("");
+  const wf = [{ lab: "Coût mensuel sans IA", v: V.costWithout, total: true }, { lab: "Temps des techniciens gagné", from: V.costWithout, v: -V.timeSaved },
+    { lab: "Tokens IA", from: V.costWithout - V.timeSaved, v: V.tokensMonthProj }, { lab: "Licences et abonnements IA", from: V.costWithout - V.timeSaved + V.tokensMonthProj, v: V.fixedIA }];
+  if (V.perTicketIA) wf.push({ lab: "Coûts IA par ticket", from: V.costWithout - V.timeSaved + V.tokensMonthProj + V.fixedIA, v: V.perTicketIA });
+  wf.push({ lab: "Coût mensuel avec IA", v: V.costWith, total: true });
+  waterfall($("chWf"), wf);
+  const row = (l, h, a, lb, f) => `<tr><td>${l}</td><td>${h === null || h === undefined || (typeof h === "number" && isNaN(h)) ? "–" : f(h)}</td><td>${a === null || a === undefined || (typeof a === "number" && isNaN(a)) ? "–" : f(a)}</td><td>${diff(h, a, lb, f)}</td></tr>`;
+  $("cmp").innerHTML = `<table><thead><tr><th>Indicateur</th><th>Sans IA</th><th>Avec IA</th><th>Écart</th></tr></thead><tbody>
+    ${row("Durée moyenne de traitement", S.avgH, S.avgA, true, fmt)}${row("Coût complet par ticket", V.cH, V.cA, true, E2)}
+    ${row("Tickets par jour et par technicien", V.capDayH, V.capDayA, false, x => num(x, 1))}${row(`Résolus en moins de ${sla.resolution_min} min`, S.slaH, S.slaA, false, pct)}
+    ${row("Satisfaction client (sur 5)", S.csatH, S.csatA, false, x => num(x, 1))}${row("Résolus au premier contact", S.fcrH, S.fcrA, false, pct)}
+    ${row("Escaladés au niveau 2", S.escH, S.escA, true, pct)}${row("Tokens par ticket", 0, V.tokTicket, true, x => num(x))}</tbody></table>`;
+  const lines = P.couts.map(c => { const m = c.type === "mensuel" ? c.montant : c.type === "par_tech" ? c.montant * V.nT : c.type === "par_ticket" ? c.montant * V.V * (c.ia ? V.a : 1) : null; return { lib: c.lib, ia: c.ia, type: COST_TYPES[c.type], m, u: c.type === "unique" ? c.montant : null }; });
+  lines.push({ lib: "Tokens IA (calculé sur la consommation)", ia: true, type: "par ticket traité avec IA", m: V.tokensMonthProj, u: null });
+  lines.push({ lib: "Temps des techniciens (tickets)", ia: false, type: "coût horaire × durée", m: V.V * ((1 - V.a) * V.durH + V.a * V.durA) / 3600 * V.f * V.rate, u: null });
+  const totIA = lines.filter(x => x.ia && x.m).reduce((s, x) => s + x.m, 0), totNon = lines.filter(x => !x.ia && x.m).reduce((s, x) => s + x.m, 0);
+  $("costTbl").innerHTML = `<table><thead><tr><th>Ligne de coût</th><th style="text-align:left">Type</th><th>Lié à l'IA</th><th>Coût mensuel</th><th>Coût unique</th></tr></thead><tbody>${lines.map(x => `<tr><td>${esc(x.lib)}</td><td style="text-align:left">${esc(x.type)}</td><td>${x.ia ? "oui" : "non"}</td><td>${x.m === null ? "–" : E(x.m)}</td><td>${x.u === null ? "–" : E(x.u)}</td></tr>`).join("")}
+    <tr><td><b>Total lié à l'IA</b></td><td></td><td></td><td><b>${E(totIA)}</b></td><td><b>${E(V.invest)}</b></td></tr><tr><td><b>Total non lié à l'IA</b></td><td></td><td></td><td><b>${E(totNon)}</b></td><td></td></tr></tbody></table>`;
+  // 3. A3 (préserve la saisie en cours)
+  const act = document.activeElement, ak = act && act.dataset && act.dataset.a3;
+  if (!ak) $("a3wrap").innerHTML = a3Html(S, V, list);
+  // 4. SLA
   $("kpis").innerHTML = [
     tile(S.closed, "tickets traités", S.open ? `${S.open} encore ouvert${S.open>1?"s":""}` : ""),
     tile(pct(S.sla), `résolus en moins de ${sla.resolution_min} min`, `sans IA ${pct(S.slaH)} · avec IA ${pct(S.slaA)}`),
     tile(S.gain === null ? "–" : gainTxt(S), "de temps de traitement avec l'IA", `${fmt(S.avgH)} sans IA → ${fmt(S.avgA)} avec IA`, "hero"),
     tile(fmt(S.prise), "délai moyen de prise en charge", `${pct(S.slaPrise)} sous ${sla.prise_min} min`),
+    tile(star(S.csat), "satisfaction client", `${S.csatN} avis · sans IA ${star(S.csatH)} · avec IA ${star(S.csatA)}`),
     tile(pct(S.fcr), "résolus au premier contact", ""),
     tile(pct(S.esc), "escaladés au niveau 2", ""),
-    tile(pct(S.iaShare), "des tickets traités avec l'IA", `${S.nA} avec IA · ${S.nH} sans IA`),
-    tile(S.costPer === null ? "–" : (S.costPer * 0.92 * 100).toFixed(3).replace(".", ",") + " c€", "coût IA moyen par ticket", S.tokens ? `${S.tokens.toLocaleString("fr-FR")} tokens au total` : "")
+    tile(pct(S.iaShare), "des tickets traités avec l'IA", `${S.nA} avec IA · ${S.nH} sans IA`)
   ].join("");
-  const byTech = groupBy(list, t => t.technicien, techList()).map(g => ({ ...g, label: g.key }));
+  const byTech = groupBy(list, t => t.technicien, teamNames()).map(g => ({ ...g, label: g.key }));
   const byCat = groupBy(list, t => t.rubrique, RUB).map(g => ({ ...g, label: rubName(g.key) }));
   const toRows = gs => gs.filter(g => g.s.closed).map(g => ({ label: g.label, h: g.s.avgH, a: g.s.avgA, nH: g.s.nH, nA: g.s.nA }));
   groupedHBars($("chTech"), toRows(byTech), target, 130); $("tTech").innerHTML = dataTable(byTech, "Technicien");
@@ -279,9 +545,10 @@ function draw(){
   trend($("chTrend"), daily(list, Math.min(per, 120)), target);
   groupedHBars($("chPhase"), phaseStats(list).filter(p => p.h || p.a).map(p => ({ label: p.t, h: p.h, a: p.a })), 0, 130);
   hist($("chHist"), list);
-  $("team").innerHTML = `<table><thead><tr><th>Technicien</th><th>Tickets</th><th>Avec IA</th><th>Durée sans IA</th><th>Durée avec IA</th><th>Écart</th><th>Prise en charge</th><th>1er contact</th><th>Escalades</th><th>Dans le SLA</th><th>Statut SLA</th></tr></thead><tbody>${
-    byTech.map(g => { const s = g.s; return `<tr><td><b>${esc(g.label)}</b></td><td>${s.closed}</td><td>${pct(s.iaShare)}</td><td>${fmt(s.avgH)}</td><td>${fmt(s.avgA)}</td><td>${gainTxt(s)}</td><td>${fmt(s.prise)}</td><td>${pct(s.fcr)}</td><td>${pct(s.esc)}</td><td><span class="mini"><i style="width:${(s.sla||0)*100}%"></i></span>${pct(s.sla)}</td><td>${slaPill(s.sla)}</td></tr>`; }).join("")
-    || `<tr><td colspan="11" class="empty">Aucun ticket pour ces filtres.</td></tr>`}</tbody></table>`;
+  const rateOf = n => (P.equipe.find(e => e.nom === n) || {}).cout_h;
+  $("team").innerHTML = `<table><thead><tr><th>Technicien</th><th>Tickets</th><th>Avec IA</th><th>Durée sans IA</th><th>Durée avec IA</th><th>Écart</th><th>Prise en charge</th><th>1er contact</th><th>Escalades</th><th>Satisfaction</th><th>Coût / ticket</th><th>Dans le SLA</th><th>Statut SLA</th></tr></thead><tbody>${
+    byTech.map(g => { const s = g.s, rt = rateOf(g.label); return `<tr><td><b>${esc(g.label)}</b></td><td>${s.closed}</td><td>${pct(s.iaShare)}</td><td>${fmt(s.avgH)}</td><td>${fmt(s.avgA)}</td><td>${gainTxt(s)}</td><td>${fmt(s.prise)}</td><td>${pct(s.fcr)}</td><td>${pct(s.esc)}</td><td>${star(s.csat)}</td><td>${rt && s.avg ? E2(s.avg / 3600 * V.f * rt) : "–"}</td><td><span class="mini"><i style="width:${(s.sla||0)*100}%"></i></span>${pct(s.sla)}</td><td>${slaPill(s.sla)}</td></tr>`; }).join("")
+    || `<tr><td colspan="13" class="empty">Aucun ticket pour ces filtres.</td></tr>`}</tbody></table>`;
 }
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 150); });
 render();
