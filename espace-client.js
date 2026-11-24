@@ -165,7 +165,6 @@ function editInfos() {
 function goTicket(id) {
   closeMenu();
   if (PAGE()) { view.ticket = id; view.creating = false; view.filter = "toutes"; renderPage(); }
-  else if (new URLSearchParams(location.search).has("sim")) openSpace(id);
   else location.href = "mes-demandes.html?t=" + encodeURIComponent(id);
 }
 menu.addEventListener("click", e => {
@@ -271,7 +270,7 @@ function renderSpace(keepScroll) {
   box.innerHTML = `<div class="ec-grid"><div class="ec-list"><p style="margin:0 0 8px;font-weight:700">Mes demandes récentes</p>
       <button type="button" class="btn p" data-ec="new" style="width:100%;margin-bottom:10px">Nouvelle demande d'assistance</button>
       ${listHtml(list.slice(0, 4))}
-      <p style="margin:6px 0 0"><a class="ec-link" href="mes-demandes.html"${new URLSearchParams(location.search).has("sim") ? ' target="_blank" rel="noopener"' : ""}>Tout mon historique (${list.length}) →</a></p>
+      <p style="margin:6px 0 0"><a class="ec-link" href="mes-demandes.html">Tout mon historique (${list.length}) →</a></p>
     </div><div class="ec-chat">${cur ? chat(cur) : `<p class="ec-empty">Choisissez une demande, ou ouvrez-en une nouvelle.</p>`}</div></div>`;
   restoreState(state, keepScroll);
 }
