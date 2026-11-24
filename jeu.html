@@ -107,6 +107,31 @@ th,td{padding:7px 8px;border-top:1px solid var(--line);text-align:right;font-var
 thead th{border-top:0;color:var(--mut);font-weight:600}td:first-child,th:first-child{text-align:left}
 .bars{display:grid;gap:3px;min-width:120px}
 .bar{height:9px;border-radius:5px;background:#C9C3BC}.bar.ia{background:var(--ia)}
+.thread{background:#FAF8F5;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:4px 0 14px;display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto}
+.thread .tt{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.bub{max-width:82%;border-radius:14px;padding:8px 12px;font-size:15.5px;line-height:1.45}
+.bub .who{display:block;font-size:12px;font-weight:700;margin-bottom:1px}
+.bub .who span{font-weight:500;color:var(--mut);margin-left:6px}
+.bub.client{align-self:flex-start;background:#EEF6FF;border:1px solid #CFE2F7;border-bottom-left-radius:4px}.bub.client .who{color:#2F5D8A}
+.bub.tech{align-self:flex-end;background:var(--acc-l);border:1px solid #F0C9A6;border-bottom-right-radius:4px}.bub.tech .who{color:var(--acc-d)}
+.bub.sys{align-self:center;background:transparent;color:var(--mut);font-size:13px;font-style:italic;padding:2px 8px}
+.bub ol{margin:4px 0 0;padding-left:20px}
+.bub.last{box-shadow:0 0 0 2px var(--acc)}
+.pbtn{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--tx)}
+.pbtn[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+#play.prompteur .thread{background:#111;border-color:#111;max-height:none;padding:20px 22px;gap:14px}
+#play.prompteur .thread .tt{color:#aaa}
+#play.prompteur .bub{font-size:clamp(20px,2.4vw,28px);line-height:1.35;max-width:88%}
+#play.prompteur .bub .who{font-size:15px}
+#play.prompteur .bub.client{background:#1E3550;border-color:#2F5D8A;color:#fff}#play.prompteur .bub.client .who{color:#9CC7F2}
+#play.prompteur .bub.tech{background:#4A2600;border-color:#A33D00;color:#fff}#play.prompteur .bub.tech .who{color:#FFB070}
+#play.prompteur .bub .who span{color:#bbb}#play.prompteur .bub.sys{color:#bbb}
+#play.prompteur .bub.last{box-shadow:0 0 0 3px var(--acc)}
+.cast{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.cast label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+.cast select,.cast input{font:inherit;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;min-height:44px;background:#fff}
+.cast select{min-width:200px}.cast .grow input{width:220px}
+.addtech{display:flex;gap:6px;margin-top:6px}.addtech input{width:180px}
 dialog{border:0;border-radius:16px;max-width:580px;padding:20px 22px;border-top:5px solid var(--acc)}
 dialog::backdrop{background:rgba(0,0,0,.45)}dialog h2{margin:0 0 8px}dialog li{margin:4px 0}
 @media(max-width:900px){
@@ -135,7 +160,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h2{margin:0 0 8px}dialog li{m
   <span class="brand">Novalia <small>Jeu de test · étape par étape</small></span>
   <button class="help" type="button" id="rulesBtn">Règles du jeu</button>
 </div></header>
-<div class="demo"><p role="note"><strong>Démonstration du hackathon (cas fictif Novalia Services).</strong> Cas SYNTHETIC uniquement. Utilisez un pseudo, pas votre nom complet.</p></div>
+<div class="demo"><p role="note"><strong>Démonstration du hackathon (cas fictif Novalia Services).</strong> Cas et clients SYNTHETIC uniquement : noms inventés.</p></div>
 
 <div class="wrap">
 <aside aria-labelledby="casesT">
@@ -148,8 +173,11 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h2{margin:0 0 8px}dialog li{m
   <h1>Le jeu de test : diagnostiquer étape par étape</h1>
   <p class="sub">Un assistant vous guide dans les 6 étapes du diagnostic. Chaque étape est chronométrée, à la main comme avec l'IA.</p>
 
-  <section class="card player" aria-label="Joueur et hypothèses">
-    <div><label for="pseudo">Votre pseudo</label><input id="pseudo" maxlength="30" placeholder="ex. Tigre du support" autocomplete="off"></div>
+  <section class="card player cast" aria-label="Distribution et hypothèses">
+    <div><label for="tech">Technicien</label><select id="tech" aria-describedby="techHint"></select>
+      <div class="addtech" id="addBox" hidden><input id="newTech" maxlength="30" placeholder="Prénom du technicien" aria-label="Nom du nouveau technicien" autocomplete="off"><button class="btn s" type="button" id="addOk" style="min-height:44px;padding:6px 14px">Ajouter</button></div>
+      <span class="n" id="techHint">C'est votre nom de joueur. « + Ajouter » pour un nouveau.</span></div>
+    <div class="grow"><label for="client">Client (fictif)</label><span style="display:flex;gap:6px"><input id="client" maxlength="40" autocomplete="off"><button class="btn g" type="button" id="dice" title="Tirer un nom fictif au hasard" aria-label="Tirer un nom de client fictif au hasard">🎲</button></span><span class="n">Nom inventé, jamais un vrai client.</span></div>
     <div class="small"><label for="taux">Coût horaire (€)</label><input id="taux" type="number" min="1" step="1" value="40"></div>
     <div class="n" style="flex:1 1 260px">Coût horaire : <b>hypothèse</b> à valider par l'équipe. Coût IA au tarif Groq de gpt-oss-20b, converti à 1 $ = 0,92 € (hypothèse).<br><span id="fsState" class="chip">Compteur d'équipe : connexion…</span></div>
   </section>
@@ -185,7 +213,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog h2{margin:0 0 8px}dialog li{m
 <dialog id="rules" aria-labelledby="rulesT">
   <h2 id="rulesT">Règles du jeu</h2>
   <ol>
-    <li>Entrez un pseudo, choisissez un cas à gauche, puis le mode : <b>à la main</b> ou <b>avec l'IA</b> (votre propre clé, bouton en haut).</li>
+    <li>Choisissez votre technicien (ou ajoutez-le), donnez un nom fictif au client, choisissez un cas à gauche, puis le mode : <b>à la main</b> ou <b>avec l'IA</b> (votre propre clé, bouton en haut).</li>
     <li>L'assistant vous guide en 6 étapes : <b>lire la demande</b>, <b>cas sensible ?</b>, <b>demande claire ?</b>, <b>causes probables</b>, <b>question qui tranche</b>, <b>diagnostic</b>.</li>
     <li>Avec l'IA, chaque étape arrive pré-remplie (repère violet) : vous acceptez ou vous corrigez. C'est toujours vous qui décidez.</li>
     <li>Plusieurs causes possibles ? Posez au client la question qui les départage : il vous répond. Une question à côté ne vous apprend rien.</li>
@@ -204,6 +232,7 @@ import { isFirebaseConfigured } from "./llm.js";
    final : bonne issue (code de fiche, "QUESTION" ou "ESCALADE").
    causes : fiches plausibles au départ. qt : questions qui tranchent (bonne = index) et réponse du client.
    cadrage : questions de cadrage pour une demande floue (bonne = index). */
+const QT_GEN = { options:["Pouvez-vous m'en dire un peu plus ?","Avez-vous déjà redémarré l'appareil ?","Depuis quand êtes-vous client ?"], bonne:-1 };
 const GEN_CADRAGE = { options:["Pouvez-vous préciser quel appareil est concerné et ce que vous constatez ?","Avez-vous déjà essayé de redémarrer ?","Depuis combien de temps êtes-vous client ?"], bonne:0 };
 const CASES = [
   {id:"C01",fam:"normal",rub:"tv",t:"Écran noir après une console",msg:"Bonjour, depuis hier soir j'ai un écran noir sur la télé. Le décodeur est bien allumé. J'avais branché la console de mon fils juste avant.",final:"tv_source",causes:["tv_source","tv_hdmi","tv_alim"],
@@ -219,11 +248,11 @@ const CASES = [
   {id:"C06",fam:"favorable",rub:"ordi",t:"Disque C presque plein",msg:"Mon ordinateur est devenu très lent et Windows m'affiche un message : le disque C est presque plein.",final:"pc_disque",causes:["pc_disque","pc_maj","pc_reboot"],
    qt:{options:["La lenteur a-t-elle commencé en même temps que le message « disque presque plein » ?","Votre ordinateur est-il portable ?","Utilisez-vous une souris sans fil ?"],bonne:0,reponse:"Oui, ça rame depuis l'apparition de ce message."},pourquoi:"Le message de Windows donne directement la cause."},
   {id:"C07",fam:"information manquante",rub:"livebox",t:"« Ça ne marche plus »",msg:"Bonjour, ça ne marche plus. Pouvez-vous faire quelque chose ?",final:"QUESTION",causes:[],
-   cadrage:{options:["Quel appareil ne fonctionne plus, et que se passe-t-il exactement ?","Avez-vous redémarré votre box ?","Pouvez-vous me donner votre numéro de contrat ?"],bonne:0},pourquoi:"On ne sait ni quel appareil, ni quel symptôme : il faut d'abord une question de cadrage."},
+   cadrage:{options:["Quel appareil ne fonctionne plus, et que se passe-t-il exactement ?","Avez-vous redémarré votre box ?","Pouvez-vous me donner votre numéro de contrat ?"],bonne:0,reponse:"C'est internet : plus aucune page ne s'ouvre sur l'ordinateur, et le voyant de la box clignote en rouge."},pourquoi:"On ne sait ni quel appareil, ni quel symptôme : il faut d'abord une question de cadrage."},
   {id:"C08",fam:"information manquante",rub:"objets",t:"Objet connecté en panne",msg:"Mon objet connecté ne fonctionne pas. Merci de m'aider rapidement.",final:"QUESTION",causes:[],
-   cadrage:{options:["Avez-vous vérifié votre Wi-Fi ?","Quel objet est concerné, et que fait-il (ou ne fait-il plus) ?","Depuis quand êtes-vous client ?"],bonne:1},pourquoi:"Quel objet, quel symptôme ? Aucune fiche ne peut être choisie sans le savoir."},
+   cadrage:{options:["Avez-vous vérifié votre Wi-Fi ?","Quel objet est concerné, et que fait-il (ou ne fait-il plus) ?","Depuis quand êtes-vous client ?"],bonne:1,reponse:"C'est ma caméra de surveillance : elle n'affiche plus l'image dans l'application depuis hier."},pourquoi:"Quel objet, quel symptôme ? Aucune fiche ne peut être choisie sans le savoir."},
   {id:"C09",fam:"information manquante",rub:"fixe",t:"Souci avec le téléphone",msg:"J'ai un souci avec mon téléphone fixe depuis quelques jours.",final:"QUESTION",causes:[],
-   cadrage:{options:["Votre téléphone est-il sans fil ?","Avez-vous une box ?","Que constatez-vous : pas de tonalité, grésillements, appels impossibles à passer ou à recevoir ?"],bonne:2},pourquoi:"Le symptôme manque : la bonne question le fait préciser."},
+   cadrage:{options:["Votre téléphone est-il sans fil ?","Avez-vous une box ?","Que constatez-vous : pas de tonalité, grésillements, appels impossibles à passer ou à recevoir ?"],bonne:2,reponse:"Il n'y a plus de tonalité quand je décroche, mais je reçois encore certains appels."},pourquoi:"Le symptôme manque : la bonne question le fait préciser."},
   {id:"C10",fam:"incertain",rub:"livebox",t:"Coupures dans la chambre",msg:"Internet coupe plusieurs fois par jour dans la chambre du fond, mais jamais dans le salon, à côté de la box.",final:"lb_obstacle",causes:["lb_repeteur","lb_obstacle","lb_emplacement"],
    qt:{options:["Combien de personnes vivent chez vous ?","Si vous ouvrez la porte de la chambre, la connexion devient-elle stable ?","Votre box a-t-elle plus de 3 ans ?"],bonne:1,reponse:"Oui ! Porte ouverte, ça ne coupe plus. Porte fermée, ça recommence."},pourquoi:"Trois causes possibles au départ ; la réponse sur la porte désigne l'obstacle."},
   {id:"C11",fam:"incertain",rub:"tv",t:"Certaines chaînes absentes",msg:"Certaines chaînes ne s'affichent plus, d'autres fonctionnent normalement.",final:"tv_option",causes:["tv_option","tv_chaine","tv_maj"],
@@ -258,11 +287,36 @@ const CONF = { elevee:"élevée", moyenne:"moyenne", faible:"faible" };
 const LS_P = "novalia.jeu.joueur", LS_T = "novalia.jeu.essais", LS_R = "novalia.jeu.taux";
 const st = { cur:null, mode:"sans_ia", scope:"equipe", team:[], fsOk:false, db:null, fs:null, g:null, tick:null };
 let local = safe(()=>JSON.parse(localStorage.getItem(LS_T)) || [], []);
-$("pseudo").value = safe(()=>localStorage.getItem(LS_P), "") || "";
+const LS_TECH = "novalia.jeu.techniciens", LS_TCUR = "novalia.jeu.technicien";
+const CLIENTS = ["Mme Martin","M. Dubois","Mme Bernard","M. Petit","Mme Robert","M. Garcia","Mme Leroy","M. Moreau","Mme Fournier","M. Lambert"];
+let techs = safe(()=>JSON.parse(localStorage.getItem(LS_TECH)), null) || ["Camille","Yanis","Léa"];
+const oldPseudo = safe(()=>localStorage.getItem(LS_P), "");
+if (oldPseudo && !techs.includes(oldPseudo)) techs.unshift(oldPseudo);
+function fillTechs(sel){
+  $("tech").innerHTML = techs.map(t=>`<option${t===sel?" selected":""}>${esc(t)}</option>`).join("") + `<option value="__add">+ Ajouter un technicien…</option>`;
+}
+fillTechs(safe(()=>localStorage.getItem(LS_TCUR), null) || oldPseudo || techs[0]);
+let lastTech = $("tech").value;
+const randClient = () => CLIENTS[Math.floor(Math.random()*CLIENTS.length)];
+$("client").value = randClient();
 $("taux").value = safe(()=>localStorage.getItem(LS_R), null) || 40;
-const pseudo = () => $("pseudo").value.trim().slice(0,30);
+const pseudo = () => { const v = $("tech").value; return v === "__add" ? "" : v.trim().slice(0,30); };
+const clientName = () => $("client").value.trim().slice(0,40) || "le client";
 const taux = () => Math.max(1, Number($("taux").value) || 40);
-$("pseudo").addEventListener("input", ()=>{ safe(()=>localStorage.setItem(LS_P, pseudo())); renderCases(); if (!st.g || st.g.phase === "idle") renderPlay(); renderScore(); });
+function techChanged(){ safe(()=>{ localStorage.setItem(LS_TCUR, pseudo()); localStorage.setItem(LS_P, pseudo()); }); lastTech = pseudo(); renderCases(); if (!st.g || st.g.phase === "idle") renderPlay(); renderScore(); renderLB(); }
+$("tech").addEventListener("change", ()=>{
+  if ($("tech").value === "__add") { $("addBox").hidden = false; $("newTech").focus(); $("tech").value = lastTech; return; }
+  techChanged();
+});
+function addTech(){
+  const n = $("newTech").value.trim().slice(0,30); if (!n) { $("newTech").focus(); return; }
+  if (!techs.includes(n)) techs.push(n);
+  safe(()=>localStorage.setItem(LS_TECH, JSON.stringify(techs)));
+  fillTechs(n); $("newTech").value = ""; $("addBox").hidden = true; techChanged();
+}
+$("addOk").addEventListener("click", addTech);
+$("newTech").addEventListener("keydown", e => { if (e.key === "Enter") addTech(); if (e.key === "Escape") $("addBox").hidden = true; });
+$("dice").addEventListener("click", ()=>{ $("client").value = randClient(); if (st.g && st.g.phase !== "run") renderPlay(); });
 $("taux").addEventListener("input", ()=>{ safe(()=>localStorage.setItem(LS_R, taux())); renderScore(); });
 
 /* ====== FIRESTORE ====== */
@@ -317,7 +371,21 @@ function stopTick(){ if (st.tick) clearInterval(st.tick); st.tick = null; }
 function newGame(c){
   return { phase:"run", step:0, t0:now(), ts:now(), times:{}, skipped:{}, mode:st.mode,
     claire:null, cadrageQ:null, causes:[], asked:[], learned:null, choice:null, final:null,
-    ia:null, ia2:null, iaBusy:false, iaErr:"", calls:0, tin:0, tout:0, cost:0, model:"", kw: SENSIBLE_RX.test(c.msg), q:"", showAll:false };
+    ia:null, ia2:null, iaBusy:false, iaErr:"", calls:0, tin:0, tout:0, cost:0, model:"", kw: SENSIBLE_RX.test(c.msg), q:"", showAll:false,
+    client: clientName(), tech: pseudo(), convo: [{ who:"client", text:c.msg, at:0 }] };
+}
+function say(who, text, html){ const g = st.g; g.convo.push({ who, text, html, at:(now()-g.t0)/1000 }); }
+const mmss = s => Math.floor(s/60) + ":" + String(Math.floor(s%60)).padStart(2,"0");
+function thread(g, c){
+  const name = w => w === "client" ? g.client : w === "tech" ? g.tech + " · technicien" : "";
+  const items = g.convo.map((m,i) => m.who === "sys" ? `<div class="bub sys">${esc(m.text)}</div>`
+    : `<div class="bub ${m.who}${i===g.convo.length-1?" last":""}"><span class="who">${esc(name(m.who))}<span>${mmss(m.at)}</span></span>${m.html || esc(m.text)}</div>`).join("");
+  return `<div class="thread" id="thread" aria-label="Conversation"><div class="tt"><span>Conversation · ${esc(TREES[c.rub].t)}</span><button type="button" class="pbtn" data-act="prompteur" aria-pressed="${st.prompteur?"true":"false"}">${st.prompteur?"Quitter le prompteur":"Mode prompteur"}</button></div>${items}</div>`;
+}
+function diagLine(code){
+  const g = st.g, f = L[code]; if (!f) return "";
+  const acts = String(f[2]||"").split("|").filter(Boolean);
+  return `D'après ce que vous m'avez dit, ${esc(g.client)}, il s'agit de : <b>${esc(f[0])}</b>. ${esc(f[1])}${acts.length?`<br>Voici ce que je vous propose :<ol>${acts.map(a=>`<li>${esc(a)}</li>`).join("")}</ol>`:""}`;
 }
 function closeStep(skip){ const g = st.g, k = STEPS[g.step].k; g.times[k] = skip ? 0 : Math.round((now()-g.ts)/100)/10; if (skip) g.skipped[k] = true; else delete g.skipped[k]; }
 function goto(i){ st.g.step = i; st.g.ts = now(); renderPlay(); }
@@ -381,6 +449,7 @@ function renderPlay(){
   if (!c) { P.innerHTML = `<h2 style="margin:0">Choisissez un cas dans la colonne de gauche</h2><p class="n">Commencez par un cas « favorable » pour prendre la main.</p>`; return; }
   const p = played(c.id);
   if (p && (!g || g.phase !== "done")) { P.innerHTML = `<div class="head"><h2>${c.id} · ${esc(c.t)}</h2></div><div class="msg"><span class="who">Message du client</span>${esc(c.msg)}</div>${result(p, c)}<div class="nav"><button class="btn p" type="button" data-act="next">Cas suivant</button></div>`; return; }
+  P.classList.remove("prompteur");
   if (!g || g.phase === "idle") {
     const noName = !pseudo(), needIA = st.mode === "avec_ia" && !iaReady();
     P.innerHTML = `<div class="head"><h2>${c.id} · ${esc(c.t)}</h2><span class="chip">${esc(c.fam)} · ${esc(TREES[c.rub].t)}</span></div>
@@ -390,14 +459,15 @@ function renderPlay(){
         ${choice("avec_ia","Avec l'IA","Chaque étape arrive pré-remplie par l'IA",st.mode==="avec_ia",false,'data-mode="avec_ia"')}
       </div>
       ${needIA ? `<p class="n">Le mode avec l'IA demande votre propre clé : <button class="btn s" type="button" data-act="connect">Connecter l'IA</button></p>` : ""}
-      ${noName ? `<p class="n" style="color:var(--bad)">Entrez d'abord votre pseudo en haut de page.</p>` : ""}
+      ${noName ? `<p class="n" style="color:var(--bad)">Choisissez d'abord votre technicien en haut de page.</p>` : ""}
       <div class="nav"><button class="btn p" type="button" data-act="start" ${noName||needIA?"disabled":""}>Lancer l'assistant</button></div>`;
     return;
   }
   const tot = g.phase === "done" ? g.trial.duree_s : (now()-g.t0)/1000;
   const head = `<div class="head"><h2>${c.id} · ${esc(c.t)}</h2><span class="timer"><span id="tTot">${fmt(tot)}</span><small>${g.mode==="avec_ia"?"avec l'IA":"à la main"}</small></span></div>` + stepper();
-  if (g.phase === "done") { P.innerHTML = head + `<div class="msg"><span class="who">Message du client</span>${esc(c.msg)}</div>` + result(g.trial, c) + `<div class="nav"><button class="btn p" type="button" data-act="next">Cas suivant</button></div>`; return; }
-  const msg = `<div class="msg"><span class="who">Message du client · ${esc(TREES[c.rub].t)}</span>${esc(c.msg)}</div>`;
+  P.classList.toggle("prompteur", !!st.prompteur);
+  if (g.phase === "done") { P.innerHTML = head + thread(g, c) + result(g.trial, c) + `<div class="nav"><button class="btn p" type="button" data-act="next">Cas suivant</button></div>`; scrollThread(); return; }
+  const msg = thread(g, c);
   const a = g.ia, k = STEPS[g.step].k;
   let body = "";
   if (k === "lecture") {
@@ -436,11 +506,10 @@ function renderPlay(){
       <div class="nav"><button class="btn p" type="button" data-act="causes-ok" ${g.causes.length?"":"disabled"}>${g.causes.length>1?"Départager ces "+g.causes.length+" causes":"Valider cette cause"}</button><span class="n">${g.causes.length}/3 sélectionnée(s)</span></div>`;
   }
   if (k === "question") {
-    const qt = c.qt || { options:["Pouvez-vous m'en dire plus ?","Avez-vous redémarré ?","Depuis quand êtes-vous client ?"], bonne:-1 };
+    const qt = c.qt || QT_GEN;
     const last = g.asked[g.asked.length-1], canAsk = g.asked.length < MAX_Q && g.learned === null;
     body = `<p class="phase">Étape 5 sur 6 · Question qui tranche</p><p class="q">Quelle question départage vos ${g.causes.length} causes ?</p><p class="qhelp">Causes en lice : ${g.causes.map(x=>esc(label(x))).join(" · ")}</p>
       ${aiLine(a && a.question_tranche ? `<b>Question suggérée par l'IA :</b> « ${esc(a.question_tranche)} »` : "")}
-      ${last !== undefined ? `<div class="client"><span class="who">Le client répond</span>${esc(last.r)}</div>` : ""}
       ${g.ia2 ? aiLine(`<b>Après la réponse, l'IA retient :</b> ${g.ia2.candidats.length ? esc(label(g.ia2.candidats[0].code)) + " (" + CONF[g.ia2.candidats[0].confiance] + ")" : "aucune fiche"} ${meta(g.ia2)}`) : ""}
       ${canAsk ? `<div class="choices one">${qt.options.map((o,i)=>choice(String(i), esc(o), "", false, false, g.asked.some(x=>x.i===i)?"disabled":"")).join("")}</div>` : ""}
       <div class="nav">${g.learned !== null || g.asked.length >= MAX_Q ? `<button class="btn p" type="button" data-act="to-diag">Passer au diagnostic</button>` : `<span class="n">Question ${g.asked.length+1} sur ${MAX_Q} au maximum.</span>`}</div>`;
@@ -453,10 +522,11 @@ function renderPlay(){
       <div class="choices">${g.causes.map(x=>choice(x, `<span class="code">${LID[x]}</span> ${esc(L[x][0])}`, esc(L[x][1]), g.choice===x, x===top)).join("")}${choice("ESCALADE","Aucune ne convient : escalader","Transmettre à un technicien",g.choice==="ESCALADE",false)}</div>
       <div class="nav"><button class="btn g" type="button" data-act="back-causes">← Revoir les causes</button><button class="btn p" type="button" data-act="diag-ok" ${g.choice?"":"disabled"}>Valider le diagnostic</button></div>`;
   }
-  P.innerHTML = head + msg + body;
+  P.innerHTML = head + msg + body; scrollThread();
   if (k === "causes" && g._focusQ) { const q = $("q"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } g._focusQ = false; }
 }
 
+function scrollThread(){ const t = $("thread"); if (t) t.scrollTop = t.scrollHeight; }
 function result(t, c){
   const ok = t.juste, et = t.etapes;
   const steps = et ? `<p class="n" style="margin-top:6px">Temps par étape : ${STEPS.map(s=>`${s.t} ${et[s.k] ? fmt(et[s.k]) : "–"}`).join(" · ")}</p>` : "";
@@ -476,22 +546,36 @@ $("play").addEventListener("click", async e => {
   if (a) {
     const act = a.dataset.act;
     if (act === "connect") { window.NovaliaIA && window.NovaliaIA.open(); waitIA(); return; }
+    if (act === "prompteur") { st.prompteur = !st.prompteur; renderPlay(); return; }
     if (act === "start") return startGame();
     if (act === "next") { const order = FAM_ORDER.flatMap(f => CASES.filter(x => x.fam === f)); const nx = order.find(x => !played(x.id) && x.id !== c.id); st.cur = nx ? nx.id : null; st.g = { phase:"idle" }; renderCases(); renderPlay(); return; }
     if (!g || g.phase !== "run") return;
-    if (act === "lu") { closeStep(false); return goto(1); }
+    if (act === "lu") { say("tech", `Bonjour ${g.client}, je suis ${g.tech}, technicien Novalia. Je regarde votre demande, merci de votre patience.`); closeStep(false); return goto(1); }
     if (act === "back-claire") { g.claire = null; g.cadrageQ = null; return renderPlay(); }
-    if (act === "send-cadrage") return finish("QUESTION");
+    if (act === "send-cadrage") {
+      const cad = c.cadrage || GEN_CADRAGE, good = g.cadrageQ === cad.bonne;
+      say("tech", cad.options[g.cadrageQ]);
+      say("client", good && cad.reponse ? cad.reponse : "Euh… je ne sais pas trop quoi vous répondre.");
+      if (good) say("sys", "Le client a précisé sa demande : le diagnostic peut commencer.");
+      return finish("QUESTION");
+    }
     if (act === "all") { g.showAll = !g.showAll; return renderPlay(); }
     if (act === "causes-ok") { closeStep(false); return nextFrom(3); }
     if (act === "to-diag") { closeStep(false); return goto(5); }
     if (act === "back-causes") { delete g.times.causes; delete g.times.question; delete g.skipped.question; g.asked = []; g.learned = null; g.ia2 = null; g.choice = null; return goto(3); }
-    if (act === "diag-ok") return finish(g.choice);
+    if (act === "diag-ok") {
+      if (g.choice === "ESCALADE") say("tech", `Je préfère qu'un spécialiste regarde votre cas, ${g.client}. Je vous transfère à un technicien de niveau 2, il vous rappelle très vite.`);
+      else say("tech", "", diagLine(g.choice));
+      return finish(g.choice);
+    }
     return;
   }
   const ch = e.target.closest("[data-v]"); if (!ch || !g || g.phase !== "run" || ch.disabled) return;
   const v = ch.dataset.v, k = STEPS[g.step].k;
-  if (k === "securite") { if (v === "oui") return finish("ESCALADE"); closeStep(false); return goto(2); }
+  if (k === "securite") {
+    if (v === "oui") { say("tech", `Merci ${g.client}. Votre situation demande une prise en charge immédiate : je vous mets tout de suite en relation avec un technicien spécialisé.${/br[uû]l|fum|chauffe|d[ée]form/i.test(c.msg) ? " En attendant, débranchez l'appareil seulement si vous pouvez le faire sans danger, et éloignez-vous-en." : ""}`); return finish("ESCALADE"); }
+    closeStep(false); return goto(2);
+  }
   if (k === "cadrage") {
     if (g.claire === false) { g.cadrageQ = Number(v); return renderPlay(); }
     if (v === "oui") { g.claire = true; closeStep(false); prefill(); return goto(3); }
@@ -499,8 +583,10 @@ $("play").addEventListener("click", async e => {
   }
   if (k === "causes") { const i = g.causes.indexOf(v); if (i >= 0) g.causes.splice(i,1); else if (g.causes.length < 3) g.causes.push(v); return renderPlay(); }
   if (k === "question") {
-    const qt = c.qt, i = Number(v), good = !!qt && i === qt.bonne;
-    g.asked.push({ i, r: good ? qt.reponse : "Euh… je ne vois pas bien le rapport avec mon problème. Je ne sais pas." });
+    const qt = c.qt || QT_GEN, i = Number(v), good = i === qt.bonne;
+    const rep = good ? qt.reponse : "Euh… je ne vois pas bien le rapport avec mon problème. Je ne sais pas.";
+    say("tech", qt.options[i]); say("client", rep);
+    g.asked.push({ i, r: rep });
     if (good) g.learned = i;
     renderPlay();
     if (good && g.mode === "avec_ia" && iaReady()) { // l'IA réévalue les causes avec la réponse du client
@@ -564,7 +650,7 @@ $("csv").onclick = () => {
 };
 $("wipe").onclick = () => { if (!confirm("Effacer les essais enregistrés sur cet appareil ? (Les essais partagés avec l'équipe restent.)")) return; local = []; safe(()=>localStorage.removeItem(LS_T)); renderAll(); };
 $("rulesBtn").onclick = () => $("rules").showModal();
-if (!safe(()=>localStorage.getItem(LS_P), "")) $("rules").showModal();
+if (!safe(()=>localStorage.getItem(LS_TCUR), "") && !oldPseudo) $("rules").showModal();
 window.addEventListener("load", () => setTimeout(renderPlay, 300));
 renderAll();
 </script>
