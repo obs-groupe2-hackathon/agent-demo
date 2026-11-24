@@ -94,6 +94,11 @@ const css = `
 .ec-sugg span{font-size:.78rem;font-weight:700;color:var(--acc-d)}
 .ec-sugg button{border:1.5px dashed var(--acc);background:var(--acc-l);border-radius:999px;padding:5px 12px;font:inherit;font-size:.88rem;cursor:pointer;text-align:left}
 .ec-comp{display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.ec-rate{border-top:1px solid var(--line);padding:10px 2px 2px}.ec-rate p{margin:0 0 6px;font-weight:700}
+.ec-stars{display:flex;gap:4px}.ec-stars button{background:none;border:0;font-size:30px;line-height:1;color:#C9C3BC;cursor:pointer;padding:2px}
+.ec-stars button[aria-pressed=true]{color:#E8A400}.ec-stars button:focus-visible{outline:3px solid #1F6FEB;border-radius:6px}
+.ec-rate textarea{width:100%;min-height:44px;margin:6px 0;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit}
+.ec-rated{color:var(--mut);font-size:.92rem;padding:10px 2px;border-top:1px solid var(--line)}.ec-rated b{color:#E8A400;letter-spacing:2px}
 .ec-comp textarea{flex:1;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;min-height:48px;max-height:120px;resize:vertical}
 .ec-conf{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
 .ec-empty{color:var(--mut);padding:30px 10px;text-align:center}
@@ -209,13 +214,17 @@ document.addEventListener("click", e => {
   if (a === "fake") { const f = fakeIdent(); [["ec-nom", f.nom], ["ec-prenom", f.prenom], ["ec-client", f.client], ["ec-email", f.email]].forEach(([id, v]) => { if ($(id)) $(id).value = v; }); }
   if (a === "logout") logout();
   if (a === "new") renderNew();
-  if (a === "tk") { view.ticket = b.dataset.id; view.creating = false; render(); }
+  if (a === "tk") { view.ticket = b.dataset.id; view.creating = false; rateSel = 0; render(); }
   if (a === "send") send();
   if (a === "sugg") { const i = $("ec-in"); if (i) { i.value = b.dataset.t; i.focus(); } }
   if (a === "ok") sendText("Ça marche, le problème est résolu. Merci !");
   if (a === "ko") sendText("J'ai essayé, mais ça ne marche toujours pas.");
   if (a === "filter") { view.filter = b.dataset.f; render(); }
+  if (a === "star") { rateSel = Number(b.dataset.n); const tx = $("ec-avis") ? $("ec-avis").value : ""; render(true); if ($("ec-avis")) $("ec-avis").value = tx; }
+  if (a === "rate" && rateSel) { const tx = $("ec-avis") ? $("ec-avis").value.trim() : ""; rate(rateSel, tx); }
 });
+let rateSel = 0;
+async function rate(n, texte) { if (!view.ticket) return; await busReady; await bus.addEvent({ ticket_id: view.ticket, type: "avis", auteur: "client", valeur: String(n), texte: texte || "" }); rateSel = 0; }
 
 /* ---------- données ---------- */
 const view = { ticket: null, creating: false, filter: "toutes", q: "" };
@@ -291,7 +300,11 @@ function chat(t, page) {
   return `<div class="ec-chathd"><b>${esc(t.ticket_id)} · ${esc(rub(t.rubrique))}</b><span class="ec-st ${t.status}">${esc(state)}</span></div>
     <div class="ec-msgs" id="ec-msgs" aria-live="polite">${msgs}</div>
     ${t.status === "attente_client" ? `<div class="ec-conf"><button type="button" class="btn p" data-ec="ok">Ça marche, merci</button><button type="button" class="btn s" data-ec="ko">Ça ne marche toujours pas</button></div>` : ""}
-    ${t.closed ? `<p class="ec-empty" style="padding:10px">Demande clôturée. Vous pouvez ouvrir une nouvelle demande à tout moment.</p>` :
+    ${t.closed ? (t.csat ? `<p class="ec-rated">Merci pour votre avis : <b>${"★".repeat(t.csat)}${"☆".repeat(5 - t.csat)}</b>${t.avis ? ` · « ${esc(t.avis)} »` : ""}</p>`
+      : `<div class="ec-rate"><p>Votre demande est clôturée. Êtes-vous satisfait de l'aide reçue ?</p>
+        <div class="ec-stars" role="group" aria-label="Note de 1 à 5">${[1,2,3,4,5].map(n => `<button type="button" data-ec="star" data-n="${n}" aria-pressed="${rateSel >= n}" aria-label="${n} sur 5">★</button>`).join("")}</div>
+        <label for="ec-avis" style="font-size:.88rem;color:var(--mut);display:block;margin-top:4px">Une seule question : que pourrions-nous améliorer ? (facultatif)</label><textarea id="ec-avis" maxlength="300"></textarea>
+        <button type="button" class="btn p" data-ec="rate" ${rateSel ? "" : "disabled"}>Envoyer mon avis</button></div>`) :
       `${sg.length ? `<div class="ec-sugg ec-demo"><span>Réponses proposées (démo) :</span>${sg.map(x => `<button type="button" data-ec="sugg" data-t="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
        <div class="ec-comp"><textarea id="ec-in" maxlength="1000" placeholder="Écrivez votre message au technicien…" aria-label="Votre message"></textarea><button type="button" class="btn p" data-ec="send">Envoyer</button></div>`}${tl}`;
 }
@@ -367,5 +380,6 @@ window.SimAPI = {
     if (i) { const n = text.length, chunk = Math.max(1, Math.ceil(n / 40)), step = Math.max(8, typeMs / 40); for (let k = chunk; k <= n + chunk - 1; k += chunk) { i.value = text.slice(0, k); await new Promise(r => setTimeout(r, step)); } i.value = ""; }
     await sendText(text);
   },
+  async rate(n, texte) { await rate(n, texte); },
   reset() { closeSpace(); }
 };

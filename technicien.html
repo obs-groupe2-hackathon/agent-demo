@@ -33,14 +33,26 @@ header.top{background:var(--navy);color:#fff;border-bottom:4px solid var(--acc)}
 .btn.i{background:var(--ia);color:#fff;border-color:var(--ia)}
 .btn.g{background:transparent;border-color:transparent;color:var(--mut);font-weight:600;padding:6px 10px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.app{display:grid;grid-template-columns:270px minmax(0,1fr) 360px;gap:14px;padding:14px;align-items:start}
+.app{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;padding:0 14px 14px;align-items:start}
+.strip{margin:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.strip-hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:8px}.strip-hd h2{margin:0}
+.strip .inc{font-size:12.5px;display:flex;gap:6px;align-items:center;color:var(--mut)}
+.strip .more{text-decoration:none;min-height:36px;padding:6px 16px;font-size:14px;display:inline-flex;align-items:center}
+.sk{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr) minmax(0,2fr) minmax(0,2fr);gap:8px}
+.sg{display:flex;gap:5px;background:#FAF8F5;border-radius:12px;padding:5px}
+@media(max-width:1100px){.sk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}@media(max-width:700px){.sk{grid-template-columns:minmax(0,1fr)}.sg{flex-wrap:wrap}}
+.sg > i{font-style:normal;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;padding:0 1px}
+.st2{background:#fff;border-radius:9px;padding:5px 8px;min-width:0;flex:1 1 0}
+.st2 b{display:block;white-space:nowrap;font-size:19px;line-height:1.15;font-variant-numeric:tabular-nums}.st2 span{display:block;font-size:11.5px;color:var(--mut);line-height:1.25}
+.st2.dark{background:#111;color:#fff}.st2.dark b{color:var(--acc)}.st2.dark span{color:#bbb}
+.st2 .star{color:#B07A00}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 h2{font-size:15px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut)}
 /* file */
 .filters{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .filters button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:13px}
 .filters button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
-.q{max-height:calc(100vh - 210px);overflow:auto}
+.q{max-height:calc(100vh - 330px);min-height:240px;overflow:auto}
 .tk{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px}
 .tk:hover{border-color:var(--dk)}.tk[aria-current]{border-color:var(--acc);background:var(--acc-l)}
 .tk b{display:block;font-size:14px}.tk small{display:block;color:var(--mut);font-size:12.5px}
@@ -107,13 +119,13 @@ thead th{border-top:0;color:var(--mut);font-weight:600}
 body.reel .demo{background:#2B2B2B;color:#fff}
 .slab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
 .leg{display:flex;gap:12px;font-size:12px;color:var(--mut);margin:4px 0}.leg span::before{content:"";display:inline-block;width:10px;height:8px;border-radius:3px;margin-right:4px;background:var(--c)}
-@media(max-width:1300px){.app{grid-template-columns:250px minmax(0,1fr)}.kp-col{grid-column:1 / -1}}
+@media(max-width:1300px){.app{grid-template-columns:250px minmax(0,1fr)}}
 @media(max-width:1050px){.work{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.q{max-height:220px}.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112403"></script>
+<script src="nav.js?v=2026112501"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Back-office technicien</small></span>
   <label for="tech">Technicien</label><select id="tech"></select>
@@ -121,11 +133,18 @@ body.reel .demo{background:#2B2B2B;color:#fff}
   <span id="swHost"></span>
   <span id="busState" class="chip">Connexion…</span>
   <span style="flex:1"></span>
-  <a class="lnk" href="performance.html" id="perfLink">Performance SLA</a>
+  <a class="lnk" href="performance.html" id="perfLink">Excellence opérationnelle</a>
   <button class="help" type="button" id="helpBtn">Mode d'emploi</button>
 </div></header>
 <div class="demo"><p role="note" id="demoNote"></p></div>
 
+<section class="strip" aria-labelledby="kT">
+  <div class="strip-hd"><h2 id="kT">Tableau opérationnel</h2>
+    <label class="inc"><input type="checkbox" id="incSim" checked> Inclure les tickets du simulateur</label>
+    <span style="flex:1"></span>
+    <a class="btn p more" href="performance.html">Plus de détails sur les indicateurs →</a></div>
+  <div class="sk" id="kpis"></div>
+</section>
 <div class="app">
   <section class="panel q-col" aria-labelledby="qT">
     <h2 id="qT">File des tickets</h2>
@@ -138,23 +157,11 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 
   <section class="panel" id="ticket" aria-live="polite"></section>
 
-  <section class="panel kp-col" aria-labelledby="kT">
-    <h2 id="kT">Tableau opérationnel</h2>
-    <label style="font-size:12.5px;display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" id="incSim" checked> Inclure les tickets du simulateur</label>
-    <div class="kpis" id="kpis"></div>
-    <h2 style="margin-top:14px">Temps moyen par phase</h2>
-    <div class="leg"><span style="--c:#D9730D">Sans IA</span><span style="--c:var(--ia)">Avec IA</span></div>
-    <div class="bars" id="bars"></div>
-    <h2 style="margin-top:14px">Tickets</h2>
-    <div class="tw"><table><thead><tr><th>Ticket</th><th>Statut</th><th>IA</th><th>Prise en charge</th><th>Durée</th></tr></thead><tbody id="tkTbl"></tbody></table></div>
-    <p style="font-size:11.5px;color:var(--mut);margin:8px 0 0">Durées des tickets du simulateur ramenées à l'échelle réelle (vitesse de lecture prise en compte).</p>
-    <div class="slab"><span style="font-size:13px;color:var(--mut)">Par technicien, par catégorie, avec ou sans IA, objectifs SLA :</span><a class="btn p" href="performance.html" style="text-decoration:none;white-space:nowrap;min-height:36px;padding:6px 14px">Tableau SLA →</a></div>
-  </section>
 </div>
 
-<script src="manuels.js?v=2026112403"></script>
-<script src="scenarios.js?v=2026112403"></script>
-<script type="module" src="ia.js?v=2026112403"></script>
+<script src="manuels.js?v=2026112501"></script>
+<script src="scenarios.js?v=2026112501"></script>
+<script type="module" src="ia.js?v=2026112501"></script>
 <script type="module">
 import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js";
 import { isDemo, getSLA } from "./perf.js";
@@ -328,9 +335,10 @@ function stepper(t){
     return `<li class="${isCur?"cur":done?"done":""}"><b>${i+1}. ${s.t}</b><span class="tm">${t.phases[s.k] ? fmtS(t.phases[s.k]) : "–"}</span></li>`; }).join("")}</ol>`;
 }
 function chat(t){
-  return t.events.filter(e => ["message","statut","ia"].includes(e.type) && (e.type !== "statut" || e.texte)).map(e => {
+  return t.events.filter(e => ["message","statut","ia","avis"].includes(e.type) && (e.type !== "statut" || e.texte)).map(e => {
     const tm = fmtS((e.t_ms - t.t_ms) * (t.vitesse||1) / 1000);
     if (e.type === "statut") return `<div class="m sys">${esc(e.texte)}</div>`;
+    if (e.type === "avis") { const n = Math.max(1, Math.min(5, Number(e.valeur) || 0)); return `<div class="m sys"><b style="color:#B07A00;font-style:normal">Avis du client : ${"★".repeat(n)}${"☆".repeat(5-n)}</b>${e.texte ? ` · « ${esc(e.texte)} »` : ""}</div>`; }
     if (e.type === "ia") return `<div class="m ia"><span class="w">Assistance IA<span>${tm} · visible du technicien seulement</span></span>${esc(e.texte)} · ${e.tokens} tokens</div>`;
     const who = e.auteur === "client" ? `${t.client_prenom} ${t.client_nom}` : `${e.valeur || "Technicien"} · technicien`;
     return `<div class="m ${e.auteur}"><span class="w">${esc(who)}<span>${tm}</span></span>${esc(e.texte).replace(/\n/g,"<br>")}</div>`;
@@ -346,7 +354,7 @@ function aiBox(u, html){
 function procPanel(t){
   const u = U(t.ticket_id), a = u.ia, k = t.step;
   const lastClient = [...t.events].reverse().find(e=>e.type==="message"); const clientReplied = lastClient && lastClient.auteur === "client";
-  if (t.closed) return `<p class="phase">Ticket clôturé</p><p class="qq">${STATUS[t.status]}</p><p class="qh">Durée totale : ${fmtS(t.duree_s)} · prise en charge en ${fmtS(t.prise_en_charge_s)}${t.tokens?` · ${t.tokens} tokens IA`:""}</p>`;
+  if (t.closed) return `<p class="phase">Ticket clôturé</p><p class="qq">${STATUS[t.status]}</p><p class="qh">Durée totale : ${fmtS(t.duree_s)} · prise en charge en ${fmtS(t.prise_en_charge_s)}${t.tokens?` · ${t.tokens} tokens IA`:""}</p>` + (t.csat ? `<p class="qh" style="color:#B07A00;font-weight:700">Avis du client : ${"★".repeat(t.csat)}${"☆".repeat(5-t.csat)}${t.avis ? ` · « ${esc(t.avis)} »` : ""}</p>` : `<p class="qh">Avis du client : en attente (le client note l'aide reçue depuis son espace).</p>`);
   if (!k) return `<p class="phase">Nouveau ticket</p><p class="qq">Prendre en charge la demande</p><p class="qh">Mode : <b>${iaMode==="avec_ia"?"avec assistance IA":"sans IA"}</b> (réglable en haut). Le chronomètre des phases démarre.</p>${t.contexte?`<p class="ctx">Parcours déjà fait par le client : ${esc(t.contexte)}</p>`:""}<div class="acts"><button class="btn p" data-a="prendre">Prendre en charge</button></div>`;
   if (k === "lecture") return `<p class="phase">Étape 1 · Lire la demande</p><p class="qq">Lisez la demande et le parcours du client</p>
     ${aiBox(u, a ? `<b>Analyse IA prête</b> : ${a.sensible?"cas sensible probable":"pas de signe de danger"} · ${a.claire?"demande claire":"demande floue"} · ${a.candidats.length} cause(s) candidate(s). <span class="m2">${(a.tokensIn||0)+(a.tokensOut||0)} tokens · ${esc(a.model)}</span>` : "")}
@@ -426,16 +434,19 @@ $("ticket").addEventListener("input", e => { if (e.target.id === "fq") { U(cur).
 /* ----- tableau opérationnel ----- */
 $("incSim").onchange = () => renderKpis();
 function renderKpis(){
-  const list = all().filter(t => $("incSim").checked || t.canal !== "simulateur"), K = kpis(list);
+  const list = all().filter(t => $("incSim").checked || t.canal !== "simulateur"), K = kpis(list), sla = getSLA();
   const pct = x => x === null ? "–" : Math.round(x*100) + " %";
-  const tiles = [["Tickets ouverts", K.n], ["À traiter", K.nouveau], ["En cours", K.en_cours + K.attente], ["Résolus", K.resolu],
-    ["Escaladés", K.escalade], ["Qualifiés", K.qualifie], ["Délai de prise en charge", fmtS(K.prise_en_charge)], ["Durée moyenne de résolution", fmtS(K.resolution)],
-    ["Résolus au 1er contact", pct(K.premier_contact)], [`Résolus en moins de ${getSLA().resolution_min} min (SLA)`, (() => { const c = list.filter(t => t.closed); return c.length ? Math.round(c.filter(t => t.duree_s <= getSLA().resolution_min*60).length / c.length * 100) + " %" : "–"; })()], ["Coût IA cumulé", K.cost ? (K.cost*0.92*100).toFixed(2)+" c€" : "0 c€"]];
-  $("kpis").innerHTML = tiles.map(([l,v],i)=>`<div class="kpi${i===7?" dark":""}"><b>${v}</b><span>${l}</span></div>`).join("")
-    + (K.resH !== null && K.resA !== null ? `<div class="kpi dark" style="grid-column:1/-1"><b>${K.resA <= K.resH ? "−" : "+"}${Math.round(Math.abs(1-K.resA/K.resH)*100)} %</b><span>durée de résolution avec l'IA (${fmtS(K.resA)}) vs sans IA (${fmtS(K.resH)})</span></div>` : "");
-  const max = Math.max(1, ...K.phases.flatMap(p=>[p.h||0,p.a||0]));
-  $("bars").innerHTML = K.phases.map(p=>`<div class="bar-row"><span>${p.t}</span><span class="b"><i style="width:${(p.h||0)/max*100}%"></i><em>${fmtS(p.h)}</em><i class="a" style="width:${(p.a||0)/max*100}%"></i><em>${fmtS(p.a)}</em></span></div>`).join("");
-  $("tkTbl").innerHTML = list.map(t=>`<tr><td>${esc(t.ticket_id)}</td><td><span class="st ${t.status}">${STATUS[t.status]||t.status}</span></td><td>${t.mode==="avec_ia"?"oui":"non"}</td><td>${fmtS(t.prise_en_charge_s)}</td><td>${fmtS(t.duree_s)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">Aucun ticket.</td></tr>`;
+  const closed = list.filter(t => t.closed), inSla = closed.length ? closed.filter(t => t.duree_s <= sla.resolution_min*60).length / closed.length : null;
+  const rated = list.filter(t => t.csat), csat = rated.length ? rated.reduce((x,t)=>x+t.csat,0) / rated.length : null;
+  const gain = K.resH !== null && K.resA !== null ? (K.resA <= K.resH ? "−" : "+") + Math.round(Math.abs(1-K.resA/K.resH)*100) + " %" : "–";
+  const T = (v, l, cls="") => `<div class="st2 ${cls}"><b>${v}</b><span>${l}</span></div>`;
+  const G = (name, tiles) => `<div class="sg" role="group" aria-label="${name}"><i aria-hidden="true">${name}</i>${tiles.join("")}</div>`;
+  $("kpis").innerHTML = [
+    G("File", [T(K.n, "tickets"), T(K.nouveau, "à traiter"), T(K.en_cours + K.attente, "en cours"), T(K.resolu, "résolus"), T(K.escalade + K.qualifie, "escaladés ou transmis")]),
+    G("Délais", [T(fmtS(K.prise_en_charge), "prise en charge"), T(fmtS(K.resolution), "durée de résolution"), T(pct(inSla), `en moins de ${sla.resolution_min} min (SLA)`)]),
+    G("Qualité", [T(pct(K.premier_contact), "résolus au 1er contact"), T(csat === null ? "–" : `<span class="star">★</span> ${csat.toFixed(1).replace(".", ",")}`, `satisfaction (${rated.length} avis)`)]),
+    G("IA", [T(gain, "durée avec l'IA vs sans", "dark"), T(K.cost ? (K.cost*0.92*100).toFixed(2).replace(".", ",")+" c€" : "0 c€", "coût IA cumulé")])
+  ].join("");
 }
 function render(){ if (!bus) return; renderQueue(); renderTicket(); renderKpis(); }
 

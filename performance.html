@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta property="og:title" content="📊 Novalia : performance SLA de l'équipe support, avec ou sans IA">
+<meta property="og:title" content="📊 Novalia : pilotage de l'excellence opérationnelle, SLA, coûts et création de valeur de l'IA">
 <meta property="og:description" content="Temps de traitement par technicien et par catégorie, respect des SLA, gain de l'assistance IA.">
 <meta property="og:image" content="https://obs-groupe2-hackathon.github.io/agent-demo/media/novalia-demo-poster.jpg">
-<title>Performance SLA de l'équipe support · Novalia Assist</title>
+<title>Pilotage de l'excellence opérationnelle · Novalia Assist</title>
 <style>
 /* Tableau de performance opérationnelle (SLA) de l'équipe support : temps de traitement avec ou sans IA,
    par technicien, par catégorie de demande, par phase, dans le temps. Tickets en direct (Firebase ou local)
@@ -61,13 +61,36 @@ th:first-child,td:first-child{text-align:left}thead th{border-top:0;color:var(--
 #tip{position:fixed;pointer-events:none;background:#111;color:#fff;font-size:12.5px;line-height:1.4;border-radius:8px;padding:6px 9px;z-index:50;max-width:260px;opacity:0;transition:opacity .1s}
 #tip.on{opacity:1}#tip b{color:#fff}
 .hyp{font-size:12px;color:var(--mut);margin-top:14px}
+h2.sec{font-size:1.15rem;margin:22px 0 10px;padding-left:10px;border-left:4px solid var(--acc)}
+.params{margin-bottom:6px}.params summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.params summary::-webkit-details-marker{display:none}
+.params summary::before{content:"▸";color:var(--acc-d);font-weight:700}.params[open] summary::before{content:"▾"}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr);gap:18px;margin-top:10px}
+.pgrid h3{font-size:14px;margin:0 0 6px}
+table.ed{table-layout:fixed}table.ed th,table.ed td{padding:3px 3px;white-space:normal}table.ed input,table.ed select{width:100%;border:1.5px solid var(--line);border-radius:7px;padding:4px 6px;min-height:32px;background:#fff;font-size:13.5px}
+table.ed input[type=checkbox]{width:auto;min-height:0}table.ed td.x{width:28px}table.ed .del{border:0;background:none;color:var(--bad);font-size:18px;cursor:pointer;padding:2px 4px}
+table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
+.btn{font-weight:700;border-radius:999px;padding:7px 14px;border:2px solid var(--acc);cursor:pointer}.btn.s{background:#fff;color:var(--acc-d)}.btn.g{background:transparent;border-color:transparent;color:var(--mut)}.btn.sm{font-size:13px;margin-top:6px;min-height:34px}
+.lev{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:2px 8px;align-items:center;margin-bottom:6px;font-size:13px}
+.lev input[type=range]{grid-column:1 / -1;accent-color:var(--acc-d);width:100%}.lev output{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.row3 label{display:flex;flex-direction:column;font-size:12px;color:var(--mut)}.row3 input{border:1.5px solid var(--line);border-radius:7px;padding:4px 6px;min-height:32px}
+.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}.kpis.k3 .kpi{background:#FAF8F5;border:0}
+.src{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:0 7px;margin-left:4px;vertical-align:middle}.src.m{color:var(--ok);background:var(--ok-l)}.src.h{color:var(--warn);background:var(--warn-l)}
+.dmaic{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.dm{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;border-top:5px solid var(--c)}
+.dm h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}.dm h3 b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;font-size:15px}
+.dm .ph{font-size:12px;color:var(--mut);margin:2px 0 8px}
+.dm dl{margin:0;display:grid;gap:6px}.dm dt{font-size:11.5px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.3px}.dm dd{margin:0;font-size:13.5px}
+.dm dd b{font-variant-numeric:tabular-nums}
+.pv{display:grid;grid-template-columns:52px minmax(0,1fr) 62px;gap:4px 6px;align-items:center;font-size:12px;margin-top:2px}.pv i{display:block;height:8px;border-radius:0 4px 4px 0;background:var(--c2)}.pv span:last-child{text-align:right;font-weight:700}
+@media(max-width:1200px){.dmaic{grid-template-columns:repeat(2,minmax(0,1fr))}.pgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){.dmaic{grid-template-columns:minmax(0,1fr)}.kpis.k3{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112403"></script>
+<script src="nav.js?v=2026112501"></script>
 <header class="top"><div class="in">
-  <span class="brand">Novalia <small>Performance du support</small></span>
+  <span class="brand">Novalia <small>Pilotage de l'excellence opérationnelle</small></span>
   <span id="swHost"></span>
   <span id="busState" class="chip">Connexion…</span>
   <span style="flex:1"></span>
@@ -76,8 +99,8 @@ th:first-child,td:first-child{text-align:left}thead th{border-top:0;color:var(--
 <div class="note"><p role="note" id="noteTxt"></p></div>
 
 <main>
-  <h1>Performance SLA de l'équipe support</h1>
-  <p class="sub">Temps de traitement des tickets avec et sans assistance IA, par technicien et par catégorie de demande. Mise à jour en direct.</p>
+  <h1>Tableau du directeur de l'excellence opérationnelle</h1>
+  <p class="sub">Paramètres de coûts et leviers, création de valeur de l'assistance IA, tableau DMAIC, satisfaction client et performance SLA de l'équipe support. Mise à jour en direct.</p>
 
   <form class="filters" id="filters" onsubmit="return false">
     <label>Période<select id="fPer"><option value="7">7 derniers jours</option><option value="28" selected>28 derniers jours</option><option value="0">Tout</option></select></label>
@@ -92,6 +115,42 @@ th:first-child,td:first-child{text-align:left}thead th{border-top:0;color:var(--
     <label>Objectif résolution (min)<input type="number" id="slaR" min="1" max="240" step="1"></label>
   </form>
 
+  <details class="card params" id="params" open><summary><h2>1 · Paramètres</h2><span class="cs">Équipe, lignes de coûts, tarifs de l'IA et leviers de simulation. Hypothèses enregistrées dans ce navigateur.</span></summary>
+    <div class="pgrid">
+      <div><h3>Équipe support</h3><div class="tw"><table class="ed" id="pTech"></table></div><button type="button" class="btn s sm" id="addTech">+ Ajouter un technicien</button></div>
+      <div><h3>Lignes de coûts</h3><div class="tw"><table class="ed" id="pCost"></table></div><button type="button" class="btn s sm" id="addCost">+ Ajouter une ligne de coût</button></div>
+      <div><h3>Leviers</h3><div id="pLev"></div>
+        <h3 style="margin-top:12px">Tarif de l'IA</h3><div class="row3">
+          <label>Entrée ($ / M tokens)<input type="number" step="0.001" min="0" data-k="tarif_in"></label>
+          <label>Sortie ($ / M tokens)<input type="number" step="0.001" min="0" data-k="tarif_out"></label>
+          <label>1 $ en €<input type="number" step="0.01" min="0" data-k="usd_eur"></label></div>
+        <button type="button" class="btn g sm" id="resetDir">Revenir aux hypothèses par défaut</button></div>
+    </div>
+  </details>
+
+  <h2 class="sec">2 · Création de valeur</h2>
+  <section class="kpis" id="fin" aria-label="Indicateurs financiers"></section>
+  <div class="grid">
+    <section class="card" aria-labelledby="f1"><h2 id="f1">Coût complet d'un ticket</h2><p class="cs">Personnel (temps du technicien × coût horaire), IA (tokens, coûts fixes IA répartis), autres coûts par ticket.</p>
+      <div class="leg"><span><i style="--c:#2a78d6"></i>Personnel</span><span><i style="--c:#1baf7a"></i>IA</span><span><i style="--c:#eda100"></i>Autres</span></div>
+      <div id="chComp"></div></section>
+    <section class="card" aria-labelledby="f2"><h2 id="f2">Gain net cumulé et retour sur investissement</h2><p class="cs">Gain mensuel net × mois, moins l'investissement initial (coûts ponctuels).</p>
+      <div id="chRoi"></div></section>
+    <section class="card wide" aria-labelledby="f3"><h2 id="f3">Comparatif sans IA / avec IA</h2><p class="cs">Au volume et à l'adoption choisis dans les leviers. « Mesuré » : tickets de la période ; « hypothèse » : paramètre.</p>
+      <div class="tw" id="cmp"></div></section>
+  </div>
+
+  <h2 class="sec">3 · Tableau DMAIC dynamique</h2>
+  <section class="dmaic" id="dmaic" aria-label="Tableau DMAIC"></section>
+
+  <h2 class="sec">4 · Satisfaction client</h2>
+  <div class="grid">
+    <section class="card" aria-labelledby="s1"><h2 id="s1">Note de fin de ticket</h2><p class="cs">Le client note l'aide reçue de 1 à 5 et peut répondre à une seule question : « que pourrions-nous améliorer ? »</p><div class="kpis k3" id="csatK"></div></section>
+    <section class="card" aria-labelledby="s2"><h2 id="s2">Répartition des notes</h2><p class="cs">Part des avis de chaque mode, par note.</p>
+      <div class="leg"><span><i style="--c:var(--h)"></i>Sans IA</span><span><i style="--c:var(--a)"></i>Avec IA</span></div><div id="chCsat"></div></section>
+  </div>
+
+  <h2 class="sec">5 · Performance SLA de l'équipe support</h2>
   <section class="kpis" id="kpis" aria-label="Indicateurs clés"></section>
 
   <div class="grid">
@@ -118,14 +177,14 @@ th:first-child,td:first-child{text-align:left}thead th{border-top:0;color:var(--
     <section class="card wide" aria-labelledby="c6"><h2 id="c6">Tableau de l'équipe</h2><p class="cs">Respect du SLA de résolution : conforme dès 90 %, à surveiller dès 75 %.</p>
       <div class="tw" id="team"></div></section>
   </div>
-  <p class="hyp">Objectifs SLA, durées de l'historique fictif, adoption progressive de l'IA et écarts entre techniciens : <b>hypothèses de démonstration</b>, à remplacer par les mesures du jeu de test et des tickets réels. Coût IA : tarif Groq gpt-oss-20b (0,075 $ / 0,30 $ par million de tokens), 1 $ = 0,92 € (hypothèse).</p>
+  <p class="hyp">Coûts horaires, lignes de coûts, volume, adoption, gain prévu, objectifs SLA, durées de l'historique fictif, adoption progressive de l'IA et écarts entre techniciens : <b>hypothèses de démonstration</b>, à remplacer par les mesures du jeu de test et des tickets réels. Coût IA : tarif Groq gpt-oss-20b (0,075 $ / 0,30 $ par million de tokens), 1 $ = 0,92 € (hypothèse).</p>
 </main>
 <div id="tip" role="tooltip"></div>
 
-<script src="manuels.js?v=2026112403"></script>
+<script src="manuels.js?v=2026112501"></script>
 <script type="module">
 import { initBus, derive, STEPS } from "./tickets.js";
-import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily } from "./perf.js";
+import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily, getDir, setDir, DIR_DEFAULT, finance } from "./perf.js";
 import { mountSwitch } from "./mode-switch.js";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -248,6 +307,174 @@ function dataTable(groups, head){
   return `<table><thead><tr><th>${head}</th><th>Tickets</th><th>Sans IA</th><th>Avec IA</th><th>Écart</th></tr></thead><tbody>${groups.map(g => `<tr><td>${esc(g.label)}</td><td>${g.s.closed}</td><td>${fmt(g.s.avgH)}</td><td>${fmt(g.s.avgA)}</td><td>${gainTxt(g.s)}</td></tr>`).join("")}</tbody></table>`;
 }
 
+/* ----- 1 · paramètres (formulaire rendu une fois, puis à chaque ajout ou suppression de ligne) ----- */
+let D = getDir();
+const eur = (v, d = 0) => v === null || v === undefined || !isFinite(v) ? "–" : v.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }) + " €";
+const LEV = [
+  ["volume", "Volume de tickets par mois", 50, 5000, 50, v => v.toLocaleString("fr-FR")],
+  ["adoption", "Tickets traités avec l'IA (adoption)", 0, 100, 5, v => v + " %"],
+  ["gain_prevu", "Gain de temps prévu au départ (estimation)", 0, 80, 5, v => "−" + v + " %"],
+  ["duree_ref_min", "Durée de traitement de référence sans IA (si non mesurée)", 2, 40, 1, v => v + " min"],
+  ["csat_cible", "Satisfaction cible", 3, 5, 0.1, v => v.toFixed(1).replace(".", ",") + " / 5"],
+  ["horizon", "Horizon du retour sur investissement", 3, 36, 1, v => v + " mois"]
+];
+function renderParams(){
+  $("pTech").innerHTML = `<thead><tr><th>Technicien</th><th>h / jour</th><th>jours / sem.</th><th>Coût horaire chargé (€)</th><th></th></tr></thead><tbody>${D.techs.map((t, i) => `<tr>
+    <td><input data-t="${i}" data-f="nom" value="${esc(t.nom)}" aria-label="Nom du technicien"></td><td><input type="number" min="0" max="12" step="0.5" data-t="${i}" data-f="h_jour" value="${t.h_jour}" aria-label="Heures par jour"></td>
+    <td><input type="number" min="0" max="7" step="0.5" data-t="${i}" data-f="j_sem" value="${t.j_sem}" aria-label="Jours par semaine"></td><td><input type="number" min="0" step="1" data-t="${i}" data-f="cout_h" value="${t.cout_h}" aria-label="Coût horaire"></td>
+    <td class="x"><button type="button" class="del" data-del-t="${i}" aria-label="Retirer ${esc(t.nom)}">×</button></td></tr>`).join("")}</tbody>`;
+  $("pCost").innerHTML = `<colgroup><col style="width:46%"><col style="width:22%"><col style="width:18%"><col style="width:9%"><col></colgroup><thead><tr><th>Ligne de coût</th><th title="Ponctuel = investissement de départ">Nature</th><th>Montant (€)</th><th>Liée à l'IA</th><th></th></tr></thead><tbody>${D.couts.map((c, i) => `<tr>
+    <td><input data-c="${i}" data-f="lib" value="${esc(c.lib)}" aria-label="Libellé"></td>
+    <td><select data-c="${i}" data-f="nature" aria-label="Nature">${[["mensuel","Mensuel"],["ticket","Par ticket"],["ponctuel","Ponctuel"]].map(([k,l]) => `<option value="${k}"${c.nature===k?" selected":""}>${l}</option>`).join("")}</select></td>
+    <td><input type="number" min="0" step="0.01" data-c="${i}" data-f="montant" value="${c.montant}" aria-label="Montant"></td>
+    <td style="text-align:center"><input type="checkbox" data-c="${i}" data-f="ia"${c.ia?" checked":""} aria-label="Liée à l'IA"></td>
+    <td class="x"><button type="button" class="del" data-del-c="${i}" aria-label="Retirer la ligne">×</button></td></tr>`).join("")}
+    <tr class="auto"><td>Tokens IA (calculé par l'outil)</td><td>Selon consommation</td><td id="tokAuto">–</td><td style="text-align:center">✓</td><td></td></tr></tbody>`;
+  $("pLev").innerHTML = LEV.map(([k, l, mi, ma, st, f]) => `<div class="lev"><label for="lv-${k}">${l}</label><output id="lo-${k}">${f(Number(D[k]))}</output><input type="range" id="lv-${k}" data-k="${k}" min="${mi}" max="${ma}" step="${st}" value="${D[k]}"></div>`).join("");
+  document.querySelectorAll("#params .row3 [data-k]").forEach(i => i.value = D[i.dataset.k]);
+}
+$("params").addEventListener("input", e => {
+  const el = e.target, ds = el.dataset;
+  if (ds.t !== undefined) D.techs[ds.t][ds.f] = ds.f === "nom" ? el.value : Number(el.value);
+  else if (ds.c !== undefined) D.couts[ds.c][ds.f] = ds.f === "ia" ? el.checked : ds.f === "montant" ? Number(el.value) : el.value;
+  else if (ds.k) { D[ds.k] = Number(el.value); const L = LEV.find(x => x[0] === ds.k); if (L) $("lo-" + ds.k).textContent = L[5](Number(el.value)); }
+  else return;
+  setDir(D); render();
+});
+$("params").addEventListener("change", e => { if (e.target.type === "checkbox" && e.target.dataset.c !== undefined) { D.couts[e.target.dataset.c].ia = e.target.checked; setDir(D); render(); } });
+$("params").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "addTech") D.techs.push({ nom: "Technicien " + (D.techs.length + 1), h_jour: 7, j_sem: 5, cout_h: 38 });
+  else if (b.id === "addCost") D.couts.push({ lib: "Nouvelle ligne de coût", nature: "mensuel", montant: 0, ia: false });
+  else if (b.dataset.delT !== undefined) D.techs.splice(Number(b.dataset.delT), 1);
+  else if (b.dataset.delC !== undefined) D.couts.splice(Number(b.dataset.delC), 1);
+  else if (b.id === "resetDir") D = DIR_DEFAULT();
+  else return;
+  setDir(D); renderParams(); render();
+});
+renderParams();
+
+/* ----- 2 · création de valeur ----- */
+function stackBars(el, rows){
+  const W = Math.max(280, el.clientWidth), lw = 70, right = 70, bh = 26, gapR = 22, top = 6, axis = 22, H = top + rows.length * (bh + gapR) + axis;
+  const max = niceMax(Math.max(...rows.map(r => r.parts.reduce((x, p) => x + p.v, 0))) * 1.05), pw = W - lw - right, x = v => v / max * pw;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Coût complet d'un ticket, sans et avec IA">`;
+  [0, max/2, max].forEach(v => { s += `<line x1="${lw + x(v)}" x2="${lw + x(v)}" y1="${top}" y2="${H-axis}" stroke="${COL.grid}"/><text x="${lw + x(v)}" y="${H-6}" font-size="11.5" fill="${COL.mut}" text-anchor="middle">${v.toFixed(2).replace(".", ",")} €</text>`; });
+  rows.forEach((r, i) => { const y = top + i * (bh + gapR) + 6; let cx = lw, tot = r.parts.reduce((a, p) => a + p.v, 0);
+    s += `<text x="${lw - 8}" y="${y + bh/2 + 4}" font-size="13" fill="${COL.txt}" text-anchor="end">${r.label}</text>`;
+    const vis = r.parts.filter(p => p.v > 0);
+    vis.forEach((p, j) => { const w = Math.max(0, x(p.v) - (j < vis.length - 1 ? 2 : 0)), last = j === vis.length - 1;
+      s += `<g data-tip="${esc(`<b>${r.label}</b><br>${p.n} : ${eur(p.v, 2)} par ticket`)}" tabindex="0">` + (last ? `<path d="${hbarPath(cx, y, w, bh)}" fill="${p.c}"/>` : `<rect x="${cx}" y="${y}" width="${w}" height="${bh}" fill="${p.c}"/>`)
+        + (w > 46 ? `<text x="${cx + w/2}" y="${y + bh/2 + 4}" font-size="11.5" fill="#fff" font-weight="700" text-anchor="middle">${p.v.toFixed(2).replace(".", ",")}</text>` : "") + `</g>`;
+      cx += x(p.v); });
+    s += `<text x="${cx + 6}" y="${y + bh/2 + 4}" font-size="13" font-weight="700" fill="${COL.txt}">${eur(tot, 2)}</text>`; });
+  el.innerHTML = s + `<line x1="${lw}" x2="${lw}" y1="${top}" y2="${H-axis}" stroke="${COL.base}"/></svg>`;
+}
+function roiChart(el, F){
+  const W = Math.max(280, el.clientWidth), H = 230, l = 64, r = 14, t = 14, b = 28, pw = W - l - r, ph = H - t - b, pts = F.cumul;
+  const lo = Math.min(0, ...pts), hi = Math.max(0, ...pts), span = niceMax((hi - lo) || 1), yMin = lo < 0 ? -niceMax(-lo) : 0, yMax = Math.max(hi > 0 ? niceMax(hi) : 0, yMin + span * 0.2);
+  const x = m => l + m / (pts.length - 1) * pw, y = v => t + ph - (v - yMin) / (yMax - yMin) * ph;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gain net cumulé par mois">`;
+  [yMin, (yMin + yMax) / 2, yMax, 0].forEach(v => { s += `<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? COL.base : COL.grid}"/><text x="${l-6}" y="${y(v)+4}" font-size="11.5" fill="${COL.mut}" text-anchor="end">${Math.round(v).toLocaleString("fr-FR")} €</text>`; });
+  pts.forEach((v, m) => { if (m % Math.ceil(pts.length / 7) === 0 || m === pts.length - 1) s += `<text x="${x(m)}" y="${H-8}" font-size="11.5" fill="${COL.mut}" text-anchor="middle">M${m}</text>`; });
+  s += `<path d="${pts.map((v, m) => (m ? "L" : "M") + x(m).toFixed(1) + "," + y(v).toFixed(1)).join("")}" fill="none" stroke="${COL.a}" stroke-width="2" stroke-linejoin="round"/>`;
+  pts.forEach((v, m) => { s += `<g data-tip="${esc(`<b>Mois ${m}</b><br>Gain net cumulé : ${eur(v)}`)}"><rect x="${x(m) - pw/(pts.length-1)/2}" y="${t}" width="${pw/(pts.length-1)}" height="${ph}" fill="transparent"/>${m === pts.length - 1 ? `<circle cx="${x(m)}" cy="${y(v)}" r="4" fill="${COL.a}" stroke="#fff" stroke-width="2"/>` : ""}</g>`; });
+  if (F.payback !== null && F.payback <= pts.length - 1) { const px = x(F.payback); s += `<line x1="${px}" x2="${px}" y1="${t}" y2="${t+ph}" stroke="${COL.mut}" stroke-dasharray="4 4"/><text x="${px + 5}" y="${t + 12}" font-size="12" fill="${COL.txt}" font-weight="600">Retour sur investissement : ${F.payback.toFixed(1).replace(".", ",")} mois</text>`; }
+  el.innerHTML = s + `</svg>`;
+}
+const srcTag = x => x.startsWith("mesur") ? `<span class="src m">mesuré</span>` : `<span class="src h">hypothèse</span>`;
+function renderFinance(S, F){
+  const tile = (v, l, em, cls="") => `<div class="kpi ${cls}"><b>${v}</b><span>${l}</span>${em ? `<em>${em}</em>` : ""}</div>`;
+  $("fin").innerHTML = [
+    tile(eur(F.gain), "gain net par mois", `${eur(F.gain * 12)} par an · prévu au départ : ${eur(F.gainPrev)} / mois`, "hero"),
+    tile(F.roi === null ? "–" : Math.round(F.roi * 100) + " %", `retour sur investissement à ${F.H} mois`, `investissement : ${eur(F.INV)}`),
+    tile(F.payback === null ? "–" : F.payback.toFixed(1).replace(".", ",") + " mois", "délai de retour sur investissement", ""),
+    tile(Math.round(F.hLib).toLocaleString("fr-FR") + " h", "heures de technicien libérées par mois", `soit ${F.etp.toFixed(1).replace(".", ",")} équivalent temps plein`),
+    tile(eur(F.parTicketH, 2) + " → " + eur(F.parTicketA, 2), "coût complet d'un ticket, sans → avec IA", ""),
+    tile(Math.round(F.capH).toLocaleString("fr-FR") + " → " + Math.round(F.capA).toLocaleString("fr-FR"), "tickets traitables par mois par l'équipe", `${Math.round(F.teamH)} h de travail par mois`),
+    tile(eur(F.tok * F.V * F.a, 2), "coût des tokens IA par mois (au volume)", `ce mois-ci, mesuré : ${eur(F.tokEurMonth, 2)}`),
+    tile(eur(F.rate, 2), "coût horaire moyen de l'équipe", `${D.techs.length} technicien${D.techs.length>1?"s":""}`)
+  ].join("");
+  stackBars($("chComp"), [["Sans IA", F.comp.sans], ["Avec IA", F.comp.avec]].map(([label, c]) => ({ label, parts: [{ n: "Personnel", v: c.pers, c: "#2a78d6" }, { n: "IA", v: c.ia, c: "#1baf7a" }, { n: "Autres", v: c.autres, c: "#eda100" }] })));
+  roiChart($("chRoi"), F);
+  const dl = (a, b, low = true) => a === null || b === null || a === undefined || b === undefined || !a ? "–" : (() => { const g = (b - a) / a; return `${g <= 0 ? "−" : "+"}${Math.abs(Math.round(g * 100))} %`; })();
+  const pp = (a, b) => a === null || b === null ? "–" : `${b >= a ? "+" : "−"}${Math.abs(Math.round((b - a) * 100))} pts`;
+  const rows = [
+    ["Temps de traitement du technicien", fmt(F.dH) + srcTag(F.srcH), fmt(F.dA) + srcTag(F.srcA), dl(F.dH, F.dA)],
+    ["Durée totale moyenne (avec l'attente)", fmt(S.avgH), fmt(S.avgA), dl(S.avgH, S.avgA)],
+    [`Respect du SLA (< ${getSLA().resolution_min} min)`, pct(S.slaH), pct(S.slaA), pp(S.slaH, S.slaA)],
+    ["Résolus au premier contact", pct(S.fcrH), pct(S.fcrA), pp(S.fcrH, S.fcrA)],
+    ["Escaladés au niveau 2", pct(S.escH), pct(S.escA), pp(S.escH, S.escA)],
+    ["Satisfaction client", S.csatH ? S.csatH.toFixed(2).replace(".", ",") + " / 5" : "–", S.csatA ? S.csatA.toFixed(2).replace(".", ",") + " / 5" : "–", S.csatH && S.csatA ? (S.csatA >= S.csatH ? "+" : "−") + Math.abs(S.csatA - S.csatH).toFixed(2).replace(".", ",") : "–"],
+    ["Coût complet par ticket", eur(F.parTicketH, 2), eur(F.parTicketA, 2), dl(F.parTicketH, F.parTicketA)],
+    [`Coût mensuel du support (${F.V.toLocaleString("fr-FR")} tickets, adoption ${Math.round(F.a*100)} %)`, eur(F.sans), eur(F.avec), dl(F.sans, F.avec)],
+    ["Capacité de l'équipe (tickets / mois)", Math.round(F.capH).toLocaleString("fr-FR"), Math.round(F.capA).toLocaleString("fr-FR"), dl(F.capH, F.capA)]
+  ];
+  $("cmp").innerHTML = `<table><thead><tr><th>Indicateur</th><th>Sans IA</th><th>Avec IA</th><th>Écart</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><b>${r[3]}</b></td></tr>`).join("")}</tbody></table>`;
+}
+
+/* ----- 3 · DMAIC ----- */
+const pill = (ok, txtOk, txtKo, warn) => ok === null ? `<span class="pill na">à mesurer</span>` : ok ? `<span class="pill ok">✓ ${txtOk}</span>` : warn ? `<span class="pill warn">⚠ ${txtKo}</span>` : `<span class="pill bad">✕ ${txtKo}</span>`;
+function renderDmaic(list, S, F, byTech, byCat){
+  const sla = getSLA(), R = sla.resolution_min * 60, ph = phaseStats(list), totH = ph.reduce((x, p) => x + (p.h || 0), 0);
+  const topPh = ph.filter(p => p.h).sort((a, b) => b.h - a.h).slice(0, 2);
+  const tH = byTech.filter(g => g.s.avgH).sort((a, b) => a.s.avgH - b.s.avgH), fast = tH[0], slow = tH[tH.length - 1];
+  const catOut = byCat.filter(g => g.s.avgH && g.s.avgH > R).map(g => g.label);
+  const realGain = S.avgH && S.avgA ? 1 - S.avgA / S.avgH : null, adopt = S.iaShare;
+  const bar = (lab, v, max, c, txt) => `<div class="pv" style="--c2:${c}"><span>${lab}</span><i style="width:${Math.max(2, (v || 0) / (max || 1) * 100)}%"></i><span>${txt}</span></div>`;
+  const card = (L, name, phase, color, body) => `<article class="dm" style="--c:${color}"><h3><b>${L}</b>${name}</h3><p class="ph">${phase}</p><dl>${body}</dl></article>`;
+  const it = (dt, dd) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`;
+  const gmax = Math.max(F.g0, realGain || 0, 0.01);
+  $("dmaic").innerHTML = [
+    card("D", "Définir", "Problème, objectif SMART, périmètre", "#A33D00",
+      it("Problème", `Traitement d'un ticket sans IA : <b>${fmt(F.dH)}</b> ${srcTag(F.srcH)} ; <b>${pct(S.slaH === null ? null : 1 - S.slaH)}</b> des tickets dépassent le SLA de ${sla.resolution_min} min.`)
+      + it("Objectif SMART", `Réduire de <b>${Math.round(F.g0*100)} %</b> le temps de traitement (cible ${fmt(F.dAprev)}), au moins <b>90 %</b> des tickets dans le SLA et une satisfaction d'au moins <b>${String(D.csat_cible).replace(".", ",")} / 5</b>, en ${F.H} mois.`)
+      + it("Périmètre", `${F.V.toLocaleString("fr-FR")} tickets par mois · ${D.techs.length} techniciens · ${RUB.length} catégories de demande.`)
+      + it("Enjeu", `Gain net prévu : <b>${eur(F.gainPrev)}</b> par mois.`)),
+    card("M", "Mesurer", "Situation de référence, sans IA", "#2a78d6",
+      it("Durée moyenne", `<b>${fmt(S.avgH)}</b> de bout en bout · prise en charge ${fmt(S.prise)}`)
+      + it("Qualité", `SLA <b>${pct(S.slaH)}</b> · 1er contact ${pct(S.fcrH)} · escalade ${pct(S.escH)}`)
+      + it("Satisfaction", S.csatH ? `<b>${S.csatH.toFixed(2).replace(".", ",")} / 5</b>` : "à mesurer")
+      + it("Coût par ticket", `<b>${eur(F.parTicketH, 2)}</b>`)
+      + it("Données", `${S.nH} tickets sans IA clôturés · ${$("fPer").selectedOptions[0].text.toLowerCase()} · ${isDemo() && $("fDemo").checked ? "historique fictif inclus" : "tickets enregistrés"}`)),
+    card("A", "Analyser", "Où se perd le temps ?", "#8A5A00",
+      it("Phases les plus longues", topPh.length ? topPh.map(p => `<b>${p.t}</b> : ${fmt(p.h)} (${Math.round(p.h / totH * 100)} %)`).join("<br>") : "à mesurer")
+      + it("Écart entre techniciens", fast && slow && fast !== slow ? `${esc(slow.label)} <b>${fmt(slow.s.avgH)}</b> contre ${esc(fast.label)} ${fmt(fast.s.avgH)} (+${Math.round((slow.s.avgH / fast.s.avgH - 1) * 100)} %)` : "à mesurer")
+      + it("Catégories hors SLA sans IA", catOut.length ? esc(catOut.join(", ")) : "aucune")
+      + it("Cause racine probable", topPh[0] && ["causes", "question", "diagnostic"].includes(topPh[0].k) ? "Recherche manuelle des causes dans les manuels et choix de la question qui tranche." : "À confirmer avec l'équipe (5 pourquoi).")),
+    card("I", "Améliorer", "Solution : assistance IA", "#5B3FB0",
+      it("Contre-mesure", "Agent IA : détection des cas sensibles, causes probables, question qui tranche, fiche de solution.")
+      + it("Durée avec IA", `<b>${fmt(S.avgA)}</b> de bout en bout · traitement ${fmt(F.dA)} ${srcTag(F.srcA)}`)
+      + it("Gain de temps : prévu / réalisé", bar("Prévu", F.g0, gmax, "#B5AEA6", "−" + Math.round(F.g0*100) + " %") + bar("Réalisé", realGain, gmax, "#5B3FB0", realGain === null ? "–" : (realGain >= 0 ? "−" : "+") + Math.abs(Math.round(realGain*100)) + " %"))
+      + it("Coût par ticket avec IA", `<b>${eur(F.parTicketA, 2)}</b> · gain net ${eur(F.gain)} / mois`)),
+    card("C", "Maîtriser", "Suivi des indicateurs et pérennisation", "#1B7F4B",
+      it(`SLA avec IA ≥ 90 %`, `${pct(S.slaA)} ${pill(S.slaA === null ? null : S.slaA >= .9, "atteint", "à corriger", S.slaA >= .75)}`)
+      + it(`Satisfaction ≥ ${String(D.csat_cible).replace(".", ",")}`, `${S.csat ? S.csat.toFixed(2).replace(".", ",") : "–"} ${pill(S.csat ? S.csat >= D.csat_cible : null, "atteint", "à corriger", S.csat >= D.csat_cible - 0.3)}`)
+      + it(`Adoption ≥ ${D.adoption} %`, `${pct(adopt)} ${pill(adopt === null ? null : adopt * 100 >= D.adoption, "atteint", "à accompagner", adopt * 100 >= D.adoption - 15)}`)
+      + it("Gain réalisé ≥ prévu", `${realGain === null ? "–" : Math.round(realGain*100) + " %"} ${pill(realGain === null ? null : realGain >= F.g0, "atteint", "en dessous", realGain >= F.g0 - 0.1)}`)
+      + it("Plan de contrôle", "Revue hebdomadaire de ce tableau ; revue mensuelle des leviers et des coûts ; fiches du manuel mises à jour après chaque escalade."))
+  ].join("");
+}
+
+/* ----- 4 · satisfaction ----- */
+function renderCsat(list, S){
+  const rated = list.filter(t => t.csat), H0 = rated.filter(t => t.mode !== "avec_ia"), A0 = rated.filter(t => t.mode === "avec_ia");
+  const tile = (v, l, em) => `<div class="kpi"><b>${v}</b><span>${l}</span>${em ? `<em>${em}</em>` : ""}</div>`;
+  const f2 = v => v ? v.toFixed(2).replace(".", ",") + " / 5" : "–";
+  $("csatK").innerHTML = tile(f2(S.csat), "note moyenne", `${S.nAvis} avis · cible ${String(D.csat_cible).replace(".", ",")}`) + tile(f2(S.csatH), "sans IA", `${H0.length} avis`) + tile(f2(S.csatA), "avec IA", `${A0.length} avis`);
+  const el = $("chCsat");
+  if (!rated.length) { el.innerHTML = `<p class="empty">Aucun avis pour l'instant. Le client note l'aide reçue quand sa demande est clôturée.</p>`; return; }
+  const W = Math.max(280, el.clientWidth), Hh = 200, l = 40, r = 8, t = 10, bt = 30, pw = W - l - r, ph = Hh - t - bt;
+  const share = (a, n) => a.length ? a.filter(x => x.csat === n).length / a.length : 0;
+  const bins = [1,2,3,4,5].map(n => ({ n, h: share(H0, n), a: share(A0, n) }));
+  const yMax = niceMax(Math.max(...bins.flatMap(b => [b.h, b.a])) * 1.05), y = v => t + ph - v / yMax * ph, slot = pw / 5, bw = Math.min(22, (slot - 12) / 2);
+  let s = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Répartition des notes de satisfaction">`;
+  [0, yMax/2, yMax].forEach(v => { s += `<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="${COL.grid}"/><text x="${l-6}" y="${y(v)+4}" font-size="11.5" fill="${COL.mut}" text-anchor="end">${Math.round(v*100)} %</text>`; });
+  bins.forEach((b, i) => { const cx = l + slot * i + slot / 2;
+    s += `<g data-tip="${esc(`<b>${b.n} ★</b><br>Sans IA : ${pct(b.h)}<br>Avec IA : ${pct(b.a)}`)}" tabindex="0"><rect x="${cx - slot/2}" y="${t}" width="${slot}" height="${ph}" fill="transparent"/><path d="${vbarPath(cx - bw - 1, y(b.h), bw, t + ph - y(b.h))}" fill="${COL.h}"/><path d="${vbarPath(cx + 1, y(b.a), bw, t + ph - y(b.a))}" fill="${COL.a}"/></g><text x="${cx}" y="${t + ph + 18}" font-size="12.5" fill="${COL.txt}" text-anchor="middle">${b.n} ★</text>`; });
+  el.innerHTML = s + `<line x1="${l}" x2="${W-r}" y1="${t+ph}" y2="${t+ph}" stroke="${COL.base}"/></svg>`;
+}
+
 /* ----- rendu ----- */
 
 function render(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }
@@ -282,6 +509,10 @@ function draw(){
   $("team").innerHTML = `<table><thead><tr><th>Technicien</th><th>Tickets</th><th>Avec IA</th><th>Durée sans IA</th><th>Durée avec IA</th><th>Écart</th><th>Prise en charge</th><th>1er contact</th><th>Escalades</th><th>Dans le SLA</th><th>Statut SLA</th></tr></thead><tbody>${
     byTech.map(g => { const s = g.s; return `<tr><td><b>${esc(g.label)}</b></td><td>${s.closed}</td><td>${pct(s.iaShare)}</td><td>${fmt(s.avgH)}</td><td>${fmt(s.avgA)}</td><td>${gainTxt(s)}</td><td>${fmt(s.prise)}</td><td>${pct(s.fcr)}</td><td>${pct(s.esc)}</td><td><span class="mini"><i style="width:${(s.sla||0)*100}%"></i></span>${pct(s.sla)}</td><td>${slaPill(s.sla)}</td></tr>`; }).join("")
     || `<tr><td colspan="11" class="empty">Aucun ticket pour ces filtres.</td></tr>`}</tbody></table>`;
+  const now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const tokMonth = all.filter(t => t.t_ms >= m0).reduce((x, t) => x + (t.cost || 0), 0) * D.usd_eur;
+  const F = finance(S, D, tokMonth); if ($("tokAuto")) $("tokAuto").textContent = `${eur(tokMonth, 2)} ce mois-ci`;
+  renderFinance(S, F); renderDmaic(list, S, F, byTech, byCat); renderCsat(list, S);
 }
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 150); });
 render();

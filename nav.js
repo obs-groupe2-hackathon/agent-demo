@@ -5,7 +5,7 @@
     ["index.html", "Portail client"],
     ["mes-demandes.html", "Mes demandes"],
     ["technicien.html", "Back-office technicien"],
-    ["performance.html", "Performance SLA"],
+    ["performance.html", "Excellence opérationnelle"],
     ["simulateur.html", "Simulateur"],
     ["projet.html", "Espace projet"],
     ["pilotage.html", "Tableau de bord"],
