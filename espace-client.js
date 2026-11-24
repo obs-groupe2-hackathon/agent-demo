@@ -38,6 +38,26 @@ const css = `
 .ec-sw input:checked + .tr{background:var(--acc)}.ec-sw input:checked + .tr::after{transform:translateX(20px)}
 .ec-sw input:focus-visible + .tr{outline:3px solid #1F6FEB;outline-offset:2px}
 .ec-reel .ec-d,.ec-reel .ec-demo{display:none!important}
+.ec-pw{position:relative;display:inline-flex;margin-left:10px}
+.ec-me.prof{display:inline-flex;align-items:center;gap:8px;background:transparent;color:#fff;border:0;padding:4px 10px 4px 4px;margin-left:0}
+.ec-me.prof:hover,.ec-me.prof[aria-expanded=true]{background:rgba(255,255,255,.12)}
+.ec-av{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--acc);color:#111;font-weight:800;font-size:.9rem;flex:none;position:relative}
+.ec-av.lg{width:46px;height:46px;font-size:1.05rem}
+.ec-bdg{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#E4002B;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 4px;border:2px solid #111}
+.ec-menu{position:absolute;right:0;top:calc(100% + 10px);width:330px;background:#fff;color:var(--tx);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.28);padding:16px;z-index:70;text-align:left}
+.ec-menu[hidden]{display:none}
+.ec-menu::before{content:"";position:absolute;top:-7px;right:26px;width:14px;height:14px;background:#fff;transform:rotate(45deg)}
+.ec-mh{display:flex;gap:12px;align-items:center;margin-bottom:12px}.ec-mh b{display:block;font-size:1rem}.ec-mh small{display:block;color:var(--mut);font-size:.8rem}
+.ec-mh .on{display:inline-flex;align-items:center;gap:5px;color:var(--ok);font-weight:700;font-size:.78rem}.ec-mh .on::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.ec-mbtn{display:block;text-align:center;text-decoration:none;margin-bottom:8px}
+.ec-mi{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:transparent;border:0;border-top:1px solid var(--line);padding:12px 4px;font:inherit;font-weight:700;color:var(--tx);cursor:pointer;text-align:left}
+.ec-mi:hover{color:var(--acc-d)}.ec-mi .chev{color:var(--acc-d);font-size:1.2rem;transition:transform .2s}.ec-mi[aria-expanded=true] .chev{transform:rotate(90deg)}
+.ec-cnt{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--acc-l);color:var(--acc-d);font-size:.8rem;margin-left:6px;padding:0 6px}
+.ec-sub{list-style:none;margin:0 0 6px;padding:0}.ec-sub li{margin:0 0 6px}
+.ec-sub a,.ec-sub button{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:#FAF8F5;font:inherit;font-size:.86rem;color:var(--tx);text-decoration:none;cursor:pointer}
+.ec-sub a:hover,.ec-sub button:hover{border-color:var(--acc)}.ec-sub small{display:block;color:var(--mut);font-size:.78rem}
+.ec-out{justify-content:center;gap:8px;font-weight:600}
+.ec-dl{margin:0}.ec-dl div{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.ec-dl dt{color:var(--mut)}.ec-dl dd{margin:0;font-weight:600}
 .ec-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:60;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
 .ec-ov.open{display:flex}
 .ec-box{background:#fff;border-radius:18px;width:min(980px,100%);border-top:6px solid var(--acc);box-shadow:0 20px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;max-height:92vh}
@@ -95,11 +115,67 @@ const st = document.createElement("style"); st.textContent = css; document.head.
 const help = document.querySelector("header.top .help");
 const sw = document.createElement("label"); sw.className = "ec-sw"; sw.title = "Mode démo : identités fictives, scénarios et réponses du client proposées. Cas réel : aucune aide.";
 sw.innerHTML = `<input type="checkbox" role="switch" aria-label="Mode démo"><span class="tr" aria-hidden="true"></span><span class="ec-swl">Mode démo</span>`;
+const pw = document.createElement("span"); pw.className = "ec-pw";
 const me = document.createElement("button"); me.type = "button"; me.className = "ec-me";
-if (help) { help.parentNode.insertBefore(me, help.nextSibling); help.parentNode.insertBefore(sw, me); }
+const menu = document.createElement("div"); menu.className = "ec-menu"; menu.id = "ec-menu"; menu.hidden = true;
+pw.appendChild(me); pw.appendChild(menu);
+if (help) { help.parentNode.insertBefore(pw, help.nextSibling); help.parentNode.insertBefore(sw, pw); }
 sw.querySelector("input").addEventListener("change", e => setDemo(e.target.checked));
-function renderMe() { const v = ident(); me.className = "ec-me" + (v ? "" : " out"); me.textContent = v ? `${v.prenom} ${v.nom} · Mes demandes` : "Se connecter"; }
-me.onclick = () => ident() ? (PAGE() ? renderPage() : location.href = "mes-demandes.html") : openLogin();
+const initials = v => ((v.prenom || "")[0] || "") + ((v.nom || "")[0] || "");
+const openTickets = () => myTickets().filter(t => !t.closed);
+const toRead = () => openTickets().filter(t => { const m = [...t.events].reverse().find(e => e.type === "message"); return m && m.auteur === "technicien"; }).length;
+function renderMe() {
+  const v = ident();
+  if (!v) { me.className = "ec-me out"; me.removeAttribute("aria-haspopup"); me.removeAttribute("aria-expanded"); me.textContent = "Se connecter"; closeMenu(); return; }
+  const n = safe(() => toRead(), 0);
+  me.className = "ec-me prof"; me.setAttribute("aria-haspopup", "menu"); me.setAttribute("aria-expanded", String(!menu.hidden)); me.setAttribute("aria-controls", "ec-menu");
+  me.setAttribute("aria-label", `Mon compte : ${v.prenom} ${v.nom}${n ? `, ${n} réponse(s) du technicien` : ""}`);
+  me.innerHTML = `<span class="ec-av">${esc(initials(v).toUpperCase())}${n ? `<span class="ec-bdg">${n}</span>` : ""}</span><span>${esc(v.prenom)}</span>`;
+  if (!menu.hidden) renderMenu();
+}
+let menuTk = true;
+function renderMenu() {
+  const v = ident(); if (!v) return;
+  const open = openTickets();
+  menu.innerHTML = `<div class="ec-mh"><span class="ec-av lg">${esc(initials(v).toUpperCase())}</span><div><b>${esc(v.prenom)} ${esc(v.nom)}</b><small>client n° ${esc(v.client)}</small><span class="on">Connecté</span></div></div>
+    <a class="btn p ec-mbtn" href="mes-demandes.html" role="menuitem">Votre espace client</a>
+    <button type="button" class="ec-mi" role="menuitem" data-ec="infos">Infos personnelles <span class="chev" aria-hidden="true">›</span></button>
+    <button type="button" class="ec-mi" role="menuitem" data-ec="mtk" aria-expanded="${menuTk}">Tickets en cours<span style="margin-right:auto"><span class="ec-cnt">${open.length}</span></span><span class="chev" aria-hidden="true">›</span></button>
+    ${menuTk ? `<ul class="ec-sub">${open.slice(0, 4).map(t => `<li><button type="button" data-ec="gotk" data-id="${esc(t.ticket_id)}"><b>${esc(t.ticket_id)} · ${esc(rub(t.rubrique))}</b><small>${STATUS[t.status] || t.status} · ${esc(t.sujet.slice(0, 48))}</small></button></li>`).join("") || `<li class="ec-empty" style="padding:6px">Aucun ticket en cours.</li>`}</ul>` : ""}
+    <button type="button" class="ec-mi ec-out" role="menuitem" data-ec="logout"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>Se déconnecter</button>`;
+}
+function openMenu() { menu.hidden = false; renderMenu(); me.setAttribute("aria-expanded", "true"); const f = menu.querySelector("a,button"); f && f.focus(); }
+function closeMenu() { if (menu.hidden) return; menu.hidden = true; me.setAttribute("aria-expanded", "false"); }
+me.onclick = () => ident() ? (menu.hidden ? openMenu() : closeMenu()) : openLogin();
+document.addEventListener("mousedown", e => { if (!pw.contains(e.target)) closeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { closeMenu(); me.focus(); } });
+function openInfos() {
+  const v = ident(); if (!v) return;
+  openOv(head("Mon compte", "Infos personnelles") + `<div class="ec-bd"><dl class="ec-dl" id="ec-dl">
+      <div><dt>Nom</dt><dd>${esc(v.nom)}</dd></div><div><dt>Prénom</dt><dd>${esc(v.prenom)}</dd></div>
+      <div><dt>Numéro de client</dt><dd>${esc(v.client)}</dd></div><div><dt>Adresse email</dt><dd>${esc(v.email)}</dd></div></dl>
+      <p class="ec-note ec-demo" style="margin-top:12px">Démonstration : informations fictives, conservées dans ce navigateur uniquement.</p>
+      <div class="ec-acts"><button type="button" class="btn g" data-ec="close">Fermer</button><button type="button" class="btn s" data-ec="editinfos">Modifier</button></div></div>`, true);
+}
+function editInfos() {
+  const v = ident(); openLogin(() => { openInfos(); });
+  [["ec-nom", v.nom], ["ec-prenom", v.prenom], ["ec-client", v.client], ["ec-email", v.email]].forEach(([id, x]) => { if ($(id)) $(id).value = x; });
+  const t = $("ec-t"); if (t) t.textContent = "Modifier mes infos"; const sb = document.querySelector("#ec-login button[type=submit]"); if (sb) sb.textContent = "Enregistrer";
+}
+function goTicket(id) {
+  closeMenu();
+  if (PAGE()) { view.ticket = id; view.creating = false; view.filter = "toutes"; renderPage(); }
+  else if (new URLSearchParams(location.search).has("sim")) openSpace(id);
+  else location.href = "mes-demandes.html?t=" + encodeURIComponent(id);
+}
+menu.addEventListener("click", e => {
+  const b = e.target.closest("[data-ec]"); if (!b) return;
+  const a = b.dataset.ec;
+  if (a === "infos") { closeMenu(); openInfos(); }
+  if (a === "mtk") { menuTk = !menuTk; renderMenu(); }
+  if (a === "gotk") goTicket(b.dataset.id);
+  if (a === "logout") { closeMenu(); logout(); }
+});
 renderMe();
 
 /* ---------- fenêtre ---------- */
@@ -130,6 +206,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-ec]"); if (!b || !(ov.contains(b) || (PAGE() && PAGE().contains(b)))) return;
   const a = b.dataset.ec;
   if (a === "close") closeSpace();
+  if (a === "editinfos") editInfos();
   if (a === "fake") { const f = fakeIdent(); [["ec-nom", f.nom], ["ec-prenom", f.prenom], ["ec-client", f.client], ["ec-email", f.email]].forEach(([id, v]) => { if ($(id)) $(id).value = v; }); }
   if (a === "logout") logout();
   if (a === "new") renderNew();
@@ -146,7 +223,7 @@ const view = { ticket: null, creating: false, filter: "toutes", q: "" };
 let bus = null;
 const host = () => PAGE() || (ov.classList.contains("open") ? $("ec-space") : null);
 const render = keep => PAGE() ? renderPage(keep) : renderSpace(keep);
-const busReady = initBus().then(b => { bus = b; b.onChange(() => { if (host() && !view.creating) render(true); }); if (PAGE()) renderPage(); return b; });
+const busReady = initBus().then(b => { bus = b; b.onChange(() => { renderMe(); if (host() && !view.creating) render(true); }); renderMe(); if (PAGE()) renderPage(); return b; });
 applyMode();
 function myTickets() {
   const v = ident(); if (!bus || !v) return [];
