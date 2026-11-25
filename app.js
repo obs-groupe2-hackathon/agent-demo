@@ -1,6 +1,6 @@
 // app.js — Agent de diagnostic Novalia (cas pédagogique fictif, données SYNTHETIC)
 // Chaque utilisateur apporte son fournisseur et sa clé : aucune clé n'est écrite dans ce fichier.
-import { firebaseConfig } from "./firebase-config.js?v=2026112502";
+import { firebaseConfig } from "./firebase-config.js?v=2026112503";
 
 export const FIREBASE_VERSION = "12.0.0";
 const STORE_KEY = "novalia.agent.connexion";
@@ -48,7 +48,7 @@ export const EXAMPLES = [
 ];
 
 // ---------- Logique propre au labo ----------
-import { PROVIDERS, trimHistory, supportsReasoningLow, buildRequest, parseResponse, listModels, ApiError, errorMessage, callModel, isFirebaseConfigured, estimateCost } from "./llm.js?v=2026112502";
+import { PROVIDERS, trimHistory, supportsReasoningLow, buildRequest, parseResponse, listModels, ApiError, errorMessage, callModel, isFirebaseConfigured, estimateCost } from "./llm.js?v=2026112503";
 export { PROVIDERS, trimHistory, supportsReasoningLow, buildRequest, parseResponse, listModels, ApiError, errorMessage, callModel, isFirebaseConfigured, estimateCost };
 
 // Une réponse est un diagnostic si elle contient la ligne « Diagnostic : » ; sinon c'est une question de relance.
