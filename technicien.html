@@ -58,6 +58,7 @@ h2{font-size:15px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.4px;co
 .tk b{display:block;font-size:14px}.tk small{display:block;color:var(--mut);font-size:12.5px}
 .tk .row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:3px}
 .st{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;border:1px solid currentColor}
+.nbdg{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:#E4002B;color:#fff;font-size:12px;font-weight:800;padding:0 6px;margin-left:6px;vertical-align:middle}
 .st.nouveau{color:#B42318;background:#FDECEA}.st.en_cours{color:#2F5D8A}.st.attente_client{color:#8A4B00}.st.resolu,.st.qualifie{color:var(--ok)}.st.escalade{color:var(--ia)}
 .age{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 .empty{color:var(--mut);text-align:center;padding:24px 8px}
@@ -125,7 +126,7 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112502"></script>
+<script src="nav.js?v=2026112503"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Back-office technicien</small></span>
   <label for="tech">Technicien</label><select id="tech"></select>
@@ -161,13 +162,13 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 
 </div>
 
-<script src="manuels.js?v=2026112502"></script>
-<script src="scenarios.js?v=2026112502"></script>
-<script type="module" src="ia.js?v=2026112502"></script>
+<script src="manuels.js?v=2026112503"></script>
+<script src="scenarios.js?v=2026112503"></script>
+<script type="module" src="ia.js?v=2026112503"></script>
 <script type="module">
-import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112502";
-import { isDemo, getSLA } from "./perf.js?v=2026112502";
-import { mountSwitch } from "./mode-switch.js?v=2026112502";
+import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock, unreadCount, markSeen } from "./tickets.js?v=2026112503";
+import { isDemo, getSLA } from "./perf.js?v=2026112503";
+import { mountSwitch } from "./mode-switch.js?v=2026112503";
 const L = window.L, TREES = window.TREES, SCN = window.SCN;
 const LID = {}; Object.keys(L).forEach((k,i)=>{ LID[k] = "PT-" + String(i+1).padStart(3,"0"); });
 const leaf = {}; Object.keys(TREES).forEach(t=>Object.values(TREES[t].n).forEach(n=>n.o.forEach(o=>{ if (L[o[1]]) leaf[o[1]] = t; })));
@@ -211,10 +212,20 @@ const current = () => all().find(t => t.ticket_id === cur);
 
 /* ----- file ----- */
 document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed", x===b)); renderQueue(); });
+/* Pastille rouge : messages du client pas encore lus par le technicien. */
+const unread = t => unreadCount("tech", t);
+function badges(list){
+  const n = list.reduce((s, t) => s + unread(t), 0);
+  const h = $("qT"); if (h) h.innerHTML = `File des tickets${n ? ` <span class="nbdg" role="status" aria-label="${n} nouveau(x) message(s) du client">${n}</span>` : ""}`;
+  document.title = document.title.replace(/^\(\d+\) /, "") ; if (n) document.title = `(${n}) ` + document.title;
+}
+addEventListener("novalia-seen", () => { if (bus) renderQueue(); });
+addEventListener("storage", e => { if (bus && e.key === "novalia.seen.tech") renderQueue(); });
 function renderQueue(){
+  badges(all());
   const L2 = all().filter(t => filter === "all" ? true : filter === "todo" ? t.status === "nouveau" : filter === "active" ? !t.closed : t.closed);
   $("queue").innerHTML = L2.map(t => `<button type="button" class="tk" data-id="${esc(t.ticket_id)}"${t.ticket_id===cur?' aria-current="true"':""}>
-    <b>${esc(t.ticket_id)} · ${esc(t.client_prenom)} ${esc(t.client_nom)}</b><small>${esc((TREES[t.rubrique]||{}).t || t.rubrique)} · ${esc(t.sujet.slice(0,60))}</small>
+    <b>${esc(t.ticket_id)} · ${esc(t.client_prenom)} ${esc(t.client_nom)}${unread(t) ? ` <span class="nbdg" role="status" aria-label="${unread(t)} nouveau(x) message(s)">${unread(t)}</span>` : ""}</b><small>${esc((TREES[t.rubrique]||{}).t || t.rubrique)} · ${esc(t.sujet.slice(0,60))}</small>
     <span class="row"><span class="st ${t.status}">${STATUS[t.status]||t.status}</span><span class="age" data-age="${t.t_ms}" data-v="${t.vitesse||1}" data-end="${t.closed?1:0}">${fmtS(t.duree_s)}</span></span></button>`).join("") || `<p class="empty">Aucun ticket dans cette vue.<br>Ouvrez une demande depuis le portail.</p>`;
   $("queue").querySelectorAll(".tk").forEach(b => b.onclick = () => { cur = b.dataset.id; render(); });
 }
@@ -394,6 +405,7 @@ function procPanel(t){
 function renderTicket(){
   const P = $("ticket"), t = current();
   if (!t) { P.innerHTML = `<p class="empty">Choisissez un ticket dans la file.<br>Aucun ticket ? Ouvrez le <a href="index.html" target="_blank">portail</a>, connectez-vous (bouton D) et ouvrez une demande.</p>`; return; }
+  if (!document.hidden) markSeen("tech", t);
   const msgs = $("msgs"), atBottom = !msgs || msgs.scrollTop + msgs.clientHeight >= msgs.scrollHeight - 30;
   const draft = $("draft") ? $("draft").value : U(t.ticket_id).draft;
   if ($("cdraft")) U(t.ticket_id).cdraft = $("cdraft").value; if ($("qdraft")) U(t.ticket_id).qdraft = $("qdraft").value;

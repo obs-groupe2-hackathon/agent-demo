@@ -55,6 +55,28 @@ details.fq p{margin:8px 0 2px;color:var(--mut)}
 .faqmore{margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--mut)}
 #chatb{position:fixed;right:20px;bottom:20px;z-index:40;display:flex;align-items:center;gap:8px;background:var(--acc);color:#111;border:0;border-radius:999px;padding:0 20px 0 14px;min-height:56px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 #chatb:hover{background:#FF9533}
+#chatb .nb{position:absolute;top:-7px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:#E4002B;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 6px;border:2px solid #fff}
+#chatb .nb[hidden]{display:none}
+.ch-tabs{display:none;gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid var(--line)}
+.ch-tabs.on{display:flex}
+.ch-tabs button{flex:1;position:relative;font:inherit;font-size:.82rem;font-weight:700;border:1.5px solid var(--acc);background:#fff;color:var(--acc-d);border-radius:999px;padding:6px 10px;cursor:pointer;min-height:36px}
+.ch-tabs button[aria-pressed="true"]{background:var(--acc);color:#111}
+.ch-tabs .nb2{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#E4002B;color:#fff;font-size:11px;font-weight:800;padding:0 5px;margin-left:6px}
+.ch-tabs .nb2[hidden]{display:none}
+#cht,#chtf{display:none}
+#cht{flex:1;overflow:auto;padding:14px;background:var(--bg);flex-direction:column;gap:10px}
+#chatp.tech #chm,#chatp.tech #chf{display:none}
+#chatp.tech #cht{display:flex}
+#chatp.tech #chtf{display:flex}
+.m.t{align-self:flex-start;background:#EAF2FB;border:1px solid #BFD3EA;border-bottom-left-radius:4px}
+.m .w{display:block;font-size:.74rem;font-weight:700;opacity:.75;margin-bottom:2px}
+.m.s{align-self:center;font-size:.8rem;font-style:italic;color:var(--mut);background:transparent;border:0}
+.tkc{display:block;width:100%;text-align:left;font:inherit;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.tkc:hover{border-color:var(--acc)}
+.tkc small{display:block;color:var(--mut);margin-top:2px}
+.tkc .nb2{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#E4002B;color:#fff;font-size:11px;font-weight:800;padding:0 5px;margin-left:6px}
+.tkb{align-self:flex-start;font:inherit;font-size:.85rem;font-weight:600;background:transparent;border:0;color:var(--acc-d);cursor:pointer;padding:0;text-decoration:underline}
+#chtf input:disabled{background:#eee}
 #chatp{position:fixed;right:20px;bottom:20px;z-index:41;width:min(370px,calc(100vw - 24px));height:min(540px,calc(100vh - 40px));background:#fff;border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.35);display:none;flex-direction:column;overflow:hidden}
 #chatp.open{display:flex}
 .ch-h{background:var(--navy);color:#fff;padding:12px 14px;border-bottom:4px solid var(--acc);display:flex;align-items:center;gap:10px}
@@ -142,7 +164,7 @@ details.rc ul{margin:6px 0 0;padding-left:20px}
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
-<script src="nav.js?v=2026112502"></script>
+<script src="nav.js?v=2026112503"></script>
 <header class="top"><div class="in">
  <a class="brand" href="#" aria-label="Novalia Services – assistance, accueil">
   <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#FF7900"/><path d="M10 24V10l14 14V10" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -846,7 +868,10 @@ btn.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" str
 var pan = document.createElement("div");
 pan.id = "chatp"; pan.setAttribute("role", "dialog"); pan.setAttribute("aria-label", "Assistant Novalia");
 pan.innerHTML = '<div class="ch-h"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#FF7900"/><path d="M10 24V10l14 14V10" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Assistant Novalia</b><span>Assistant IA · démonstration</span></div><button type="button" id="chx" aria-label="Fermer le chat">&times;</button></div>' +
+ '<div class="ch-tabs" id="chtabs"><button type="button" id="tabb" aria-pressed="true">Assistant</button><button type="button" id="tabt" aria-pressed="false">Mon technicien<span class="nb2" id="nb2" hidden></span></button></div>' +
  '<div id="chm" role="log" aria-live="polite" aria-label="Conversation"></div>' +
+ '<div id="cht" role="log" aria-live="polite" aria-label="Échanges avec un technicien"></div>' +
+ '<form class="ch-f" id="chtf"><input id="chti" type="text" maxlength="1000" placeholder="Répondre au technicien…" aria-label="Votre réponse au technicien" autocomplete="off"><button type="submit">Envoyer</button></form>' +
  '<form class="ch-f" id="chf"><input id="chi" type="text" maxlength="200" placeholder="Décrivez votre souci en une phrase" aria-label="Votre message" autocomplete="off"><button type="submit">Envoyer</button></form>' +
  '<div class="ch-n">Pour les cas simples. Ne saisissez pas d\'informations personnelles (cas fictif).</div>';
 document.body.appendChild(btn); document.body.appendChild(pan);
@@ -923,9 +948,73 @@ function send(txt){
   setTimeout(function(){ reply(answer(txt), txt); }, 250);
 }
 $("chf").onsubmit = function(e){ e.preventDefault(); send($("chi").value); };
+/* ----- réponses du technicien dans le chat (passerelle window.__ec, voir espace-client.js) ----- */
+btn.insertAdjacentHTML("beforeend", '<span class="nb" hidden></span>');
+var EC = function(){ return window.__ec && window.__ec.connected() ? window.__ec : null; };
+var inTech = false, tview = null, drawing = false;
+function wh(ms){ return new Date(ms).toLocaleString("fr-FR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}); }
+function showTab(tech){
+  inTech = tech; pan.classList.toggle("tech", tech);
+  $("tabb").setAttribute("aria-pressed", String(!tech)); $("tabt").setAttribute("aria-pressed", String(tech));
+  if (tech) drawTech(); else $("chi").focus();
+}
+function drawTech(){
+  if (drawing) return; drawing = true;
+  try {
+    var box = $("cht"), e = EC(), keep = box.scrollTop + box.clientHeight >= box.scrollHeight - 30, ti = $("chti");
+    if (!e) { box.innerHTML = '<div class="m b"><p>Connectez-vous (bouton « Se connecter » en haut de la page) pour retrouver vos échanges avec un technicien.</p></div>'; ti.disabled = true; return; }
+    var th = e.threads(), cur = th.filter(function(x){ return x.id === tview; })[0];
+    if (!cur) tview = null;
+    if (!cur) {
+      ti.disabled = true; ti.placeholder = "Choisissez d'abord une demande";
+      box.innerHTML = th.length ? '<div class="m b"><p>Vos demandes auprès d\'un technicien. Les réponses apparaissent ici.</p></div>' + th.map(function(x){
+        var last = x.messages.filter(function(m){ return m.type === "message"; }).pop();
+        return '<button type="button" class="tkc" data-id="' + esc(x.id) + '"><b>' + esc(x.id) + ' · ' + esc(x.rubrique) + (x.unread ? '<span class="nb2" role="status" aria-label="' + x.unread + ' nouveau(x) message(s)">' + x.unread + '</span>' : '') + '</b><small>' + esc(x.label) + (last ? ' · ' + esc(last.texte.slice(0, 50)) : '') + '</small></button>';
+      }).join("") : '<div class="m b"><p>Vous n\'avez pas encore de demande auprès d\'un technicien. Ouvrez une rubrique de l\'assistance technique pour en créer une.</p></div>';
+      Array.prototype.forEach.call(box.querySelectorAll(".tkc"), function(b){ b.onclick = function(){ tview = b.getAttribute("data-id"); drawTech(); }; });
+      return;
+    }
+    ti.disabled = cur.closed; ti.placeholder = cur.closed ? "Demande clôturée" : "Répondre au technicien…";
+    box.innerHTML = '<button type="button" class="tkb" id="tkback">← Mes demandes</button><div class="m s">' + esc(cur.id) + ' · ' + esc(cur.rubrique) + ' · ' + esc(cur.label) + '</div>' +
+      cur.messages.map(function(m){
+        if (m.type === "statut") return '<div class="m s">' + esc(m.texte) + '</div>';
+        if (m.auteur === "client") return '<div class="m u"><span class="w">Vous · ' + esc(wh(m.t)) + '</span>' + esc(m.texte).replace(/\n/g, "<br>") + '</div>';
+        return '<div class="m t"><span class="w">' + esc(m.nom || "Technicien") + ' · technicien Novalia · ' + esc(wh(m.t)) + '</span>' + esc(m.texte).replace(/\n/g, "<br>") + '</div>';
+      }).join("") + (cur.status === "attente_client" ? '<div class="qr" id="tkq"></div>' : "");
+    $("tkback").onclick = function(){ tview = null; drawTech(); };
+    if (cur.status === "attente_client") {
+      [["Ça marche, merci", function(){ e.confirm(cur.id); }, 1], ["Ça ne marche toujours pas", function(){ e.send(cur.id, "J'ai essayé, mais ça ne marche toujours pas."); }]].forEach(function(it){
+        var b = document.createElement("button"); b.type = "button"; b.textContent = it[0]; if (it[2]) b.className = "pri"; b.onclick = it[1]; $("tkq").appendChild(b); });
+    }
+    if (keep) box.scrollTop = box.scrollHeight;
+  } finally { drawing = false; }
+  var e2 = EC(); if (e2 && tview && pan.classList.contains("open") && !document.hidden) e2.read(tview);
+}
+function refreshBadge(){
+  var e = EC(), n = e ? e.unread() : 0, nb = btn.querySelector(".nb");
+  nb.hidden = !n; nb.textContent = n;
+  btn.setAttribute("aria-label", "Une question ?" + (n ? ", " + n + " nouvelle(s) réponse(s) du technicien" : ""));
+  $("chtabs").classList.toggle("on", !!e && e.threads().length > 0);
+  var nb2 = $("nb2"); nb2.hidden = !n; nb2.textContent = n;
+  if (inTech) drawTech();
+}
+$("tabb").onclick = function(){ showTab(false); }; $("tabt").onclick = function(){ showTab(true); };
+$("chtf").onsubmit = function(ev){ ev.preventDefault(); var v = $("chti").value.trim(), e = EC(); if (!v || !tview || !e) return; $("chti").value = ""; e.send(tview, v); };
+["novalia-ec", "novalia-seen"].forEach(function(n){ addEventListener(n, refreshBadge); });
+addEventListener("storage", function(ev){ if (/^novalia\./.test(ev.key || "")) refreshBadge(); });
+var openChat0 = openChat;
+openChat = function(){
+  openChat0(); refreshBadge();
+  var e = EC(); if (!e) return;
+  var un = e.threads().filter(function(x){ return x.unread > 0; });
+  if (un.length) { tview = un.length === 1 ? un[0].id : null; showTab(true); }
+};
+btn.onclick = openChat;
+setTimeout(refreshBadge, 0);
+
 })();
 </script>
-<script src="scenarios.js?v=2026112502"></script>
-<script type="module" src="ia.js?v=2026112502"></script>
-<script type="module" src="espace-client.js?v=2026112502"></script>
+<script src="scenarios.js?v=2026112503"></script>
+<script type="module" src="ia.js?v=2026112503"></script>
+<script type="module" src="espace-client.js?v=2026112503"></script>
 </body></html>

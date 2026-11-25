@@ -2,8 +2,8 @@
    Firebase Firestore en temps réel (collections « tickets » et « ticket_events », création seule, rien d'effaçable).
    Repli automatique en local (même navigateur : localStorage + BroadcastChannel) si Firestore est indisponible.
    L'état d'un ticket se déduit de ses événements : messages, étapes du processus, statuts, appels IA. */
-import { firebaseConfig } from "./firebase-config.js?v=2026112502";
-import { isFirebaseConfigured } from "./llm.js?v=2026112502";
+import { firebaseConfig } from "./firebase-config.js?v=2026112503";
+import { isFirebaseConfigured } from "./llm.js?v=2026112503";
 
 export const STEPS = [
   { k: "lecture", t: "Lire la demande" }, { k: "securite", t: "Cas sensible ?" }, { k: "cadrage", t: "Demande claire ?" },
@@ -114,6 +114,23 @@ export function initBus() {
   return BUS;
 }
 
+/* ----- Lu / non lu, par rôle (« client » ou « tech »), mémorisé dans ce navigateur -----
+   Non lu = messages de l'autre partie plus récents que la dernière consultation du ticket. */
+const LS_SEEN = r => "novalia.seen." + r;
+export function seenMap(role) { return safe(() => JSON.parse(localStorage.getItem(LS_SEEN(role))), null) || {}; }
+export function unreadCount(role, t) {
+  const from = role === "client" ? "technicien" : "client", seen = seenMap(role)[t.ticket_id] || 0;
+  return t.events.filter(e => e.type === "message" && e.auteur === from && e.t_ms > seen).length;
+}
+/* Marque le ticket comme lu ; renvoie true si quelque chose a changé. */
+export function markSeen(role, t) {
+  const last = t.events.reduce((m, e) => Math.max(m, e.t_ms), 0), s = seenMap(role);
+  if ((s[t.ticket_id] || 0) >= last) return false;
+  s[t.ticket_id] = last; safe(() => localStorage.setItem(LS_SEEN(role), JSON.stringify(s)));
+  safe(() => window.dispatchEvent(new Event("novalia-seen")));
+  return true;
+}
+
 /* ----- État d'un ticket déduit de ses événements ----- */
 export function derive(ticket, allEvents) {
   const ev = allEvents.filter(e => e.ticket_id === ticket.ticket_id).sort((a, b) => a.t_ms - b.t_ms);
@@ -126,7 +143,9 @@ export function derive(ticket, allEvents) {
     if (e.type === "statut") { status = e.valeur; if (["resolu", "escalade", "qualifie"].includes(e.valeur)) end = e.t_ms; }
     if (e.type === "mode") mode = e.valeur === "avec_ia" ? "avec_ia" : "sans_ia";
     if (e.type === "ia") { tokens += e.tokens; cost += e.cout_usd; iaCalls++; }
-    if (e.type === "avis") { const n = Number(e.valeur); if (n >= 1 && n <= 5) { csat = n; avis = e.texte; } }
+    if (e.type === "avis") { const n = Number(e.valeur); if (n >= 1 && n <= 5) { csat = n; avis = e.texte; }
+      // Clôture automatique : un avis client sur une solution en attente de confirmation vaut confirmation.
+      if (status === "attente_client") { status = "resolu"; end = e.t_ms; } }
     if (e.type === "etape") { stepsSeen.push({ k: e.valeur, t: e.t_ms }); step = e.valeur; if (status === "nouveau") status = "en_cours"; }
   });
   stepsSeen.forEach((s, i) => { const nx = stepsSeen[i + 1] ? stepsSeen[i + 1].t : (end || (s.k === "cloture" ? s.t : clock())); phases[s.k] = (phases[s.k] || 0) + sim(nx - s.t); });

@@ -1,7 +1,7 @@
 /* Espace client du portail : connexion, interrupteur « Mode démo / Cas réel », demandes et chat en direct avec le technicien.
    Mode démo : bouton D (identité fictive), scénarios de démo et réponses du client proposées. Cas réel : rien de tout cela.
    S'affiche en fenêtre sur le portail, ou en page complète sur mes-demandes.html (élément #ec-page). */
-import { initBus, derive, STATUS, fmtS } from "./tickets.js?v=2026112502";
+import { initBus, derive, STATUS, fmtS, unreadCount, markSeen } from "./tickets.js?v=2026112503";
 
 const LS_ID = "novalia.client", LS_MODE = "novalia.mode";
 const $ = id => document.getElementById(id);
@@ -128,8 +128,9 @@ if (help) { help.parentNode.insertBefore(pw, help.nextSibling); help.parentNode.
 sw.querySelector("input").addEventListener("change", e => setDemo(e.target.checked));
 const initials = v => ((v.prenom || "")[0] || "") + ((v.nom || "")[0] || "");
 const openTickets = () => myTickets().filter(t => !t.closed);
-const toRead = () => openTickets().filter(t => { const m = [...t.events].reverse().find(e => e.type === "message"); return m && m.auteur === "technicien"; }).length;
-function renderMe() {
+const toRead = () => myTickets().reduce((n, t) => n + unreadCount("client", t), 0);
+function renderMe() { renderMe0(); safe(() => window.dispatchEvent(new Event("novalia-ec"))); }
+function renderMe0() {
   const v = ident();
   if (!v) { me.className = "ec-me out"; me.removeAttribute("aria-haspopup"); me.removeAttribute("aria-expanded"); me.textContent = "Se connecter"; closeMenu(); return; }
   const n = safe(() => toRead(), 0);
@@ -217,20 +218,25 @@ document.addEventListener("click", e => {
   if (a === "tk") { view.ticket = b.dataset.id; view.creating = false; rateSel = 0; render(); }
   if (a === "send") send();
   if (a === "sugg") { const i = $("ec-in"); if (i) { i.value = b.dataset.t; i.focus(); } }
-  if (a === "ok") sendText("Ça marche, le problème est résolu. Merci !");
+  if (a === "ok") confirmResolved(view.ticket);
   if (a === "ko") sendText("J'ai essayé, mais ça ne marche toujours pas.");
   if (a === "filter") { view.filter = b.dataset.f; render(); }
   if (a === "star") { rateSel = Number(b.dataset.n); const tx = $("ec-avis") ? $("ec-avis").value : ""; render(true); if ($("ec-avis")) $("ec-avis").value = tx; }
   if (a === "rate" && rateSel) { const tx = $("ec-avis") ? $("ec-avis").value.trim() : ""; rate(rateSel, tx); }
 });
 let rateSel = 0;
+/* Rafraîchit la pastille du profil quand un ticket est lu (autre onglet, chat « Une question ? »). */
+addEventListener("novalia-seen", () => safe(() => renderMe0(), 0));
+addEventListener("storage", e => { if (e.key === "novalia.seen.client") safe(() => renderMe(), 0); });
 async function rate(n, texte) { if (!view.ticket) return; await busReady; await bus.addEvent({ ticket_id: view.ticket, type: "avis", auteur: "client", valeur: String(n), texte: texte || "" }); rateSel = 0; }
 
 /* ---------- données ---------- */
 const view = { ticket: null, creating: false, filter: "toutes", q: "" };
 let bus = null;
 const host = () => PAGE() || (ov.classList.contains("open") ? $("ec-space") : null);
-const render = keep => PAGE() ? renderPage(keep) : renderSpace(keep);
+const render = keep => { PAGE() ? renderPage(keep) : renderSpace(keep); viewed(); };
+/* Le ticket affiché est lu : la pastille de notification disparaît. */
+function viewed() { if (!view.ticket || !host() || document.hidden) return; const t = myTickets().find(x => x.ticket_id === view.ticket); if (t) markSeen("client", t); }
 const busReady = initBus().then(b => { bus = b; b.onChange(() => { renderMe(); if (host() && !view.creating) render(true); }); renderMe(); if (PAGE()) renderPage(); return b; });
 applyMode();
 function myTickets() {
@@ -336,6 +342,26 @@ async function createTicket({ rubrique, sujet, contexte, cas_id, vitesse, canal 
   return t;
 }
 async function sendText(text) { if (!view.ticket || !text) return; await busReady; await bus.addEvent({ ticket_id: view.ticket, type: "message", auteur: "client", texte: text }); }
+/* Le client confirme que ça marche : la demande est clôturée sans attendre le technicien. */
+async function confirmResolved(id) {
+  if (!id) return; await busReady;
+  await bus.addEvent({ ticket_id: id, type: "message", auteur: "client", texte: "Ça marche, le problème est résolu. Merci !" });
+  await bus.addEvent({ ticket_id: id, type: "statut", auteur: "systeme", valeur: "resolu", texte: "Demande résolue et clôturée (confirmée par le client)." });
+}
+/* Passerelle vers le chat « Une question ? » du portail (index.html). */
+const lastTech = t => [...t.events].reverse().find(e => e.type === "message" && e.auteur === "technicien");
+window.__ec = {
+  connected: () => !!ident() && !!bus,
+  unread: () => safe(() => toRead(), 0),
+  threads: () => myTickets().map(t => ({
+    id: t.ticket_id, rubrique: rub(t.rubrique), status: t.status, label: STATUS[t.status] || t.status, closed: t.closed,
+    unread: unreadCount("client", t), tech: (lastTech(t) || {}).valeur || "",
+    messages: t.messages.map(e => ({ type: e.type, auteur: e.auteur, texte: e.texte, nom: e.valeur || "", t: e.t_ms }))
+  })),
+  read: id => { const t = myTickets().find(x => x.ticket_id === id); return t ? markSeen("client", t) : false; },
+  send: async (id, text) => { text = String(text || "").trim().slice(0, 1000); if (!id || !text) return; await busReady; await bus.addEvent({ ticket_id: id, type: "message", auteur: "client", texte: text }); },
+  confirm: id => confirmResolved(id)
+};
 function send() { const i = $("ec-in"); if (!i) return; const v = i.value.trim(); if (!v) return; i.value = ""; sendText(v); }
 
 /* ---------- page complète : historique des demandes ---------- */
