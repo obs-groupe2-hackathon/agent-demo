@@ -2,9 +2,9 @@
 // Principe : les règles du portail répondent d'abord (0 token). L'IA n'intervient que si elles
 // ne trouvent rien, et elle choisit une fiche des manuels Novalia au lieu d'inventer une procédure.
 // La clé est saisie par l'utilisateur et reste dans son navigateur : aucune clé dans ce fichier.
-import { PROVIDERS, callModel, isFirebaseConfigured } from "./llm.js?v=2026112503";
-import { RELAY_URL } from "./relay-config.js?v=2026112503";
-import { firebaseConfig } from "./firebase-config.js?v=2026112503";
+import { PROVIDERS, callModel, isFirebaseConfigured } from "./llm.js?v=2026112504";
+import { RELAY_URL } from "./relay-config.js?v=2026112504";
+import { firebaseConfig } from "./firebase-config.js?v=2026112504";
 
 const FIREBASE_VERSION = "12.0.0";
 const STORE_KEY = "novalia.agent.connexion"; // partagé avec le labo : une seule connexion
@@ -135,6 +135,9 @@ if (typeof document !== "undefined") {
   const OFF_KEY = "novalia.ia.equipe.off";
   if (!state.cfg && RELAY_URL && !safe(() => localStorage.getItem(OFF_KEY), null)) state.cfg = { provider: "equipe", model: "", key: "" };
   if (state.cfg && state.cfg.provider === "equipe" && !RELAY_URL) state.cfg = null;
+  // Le relais doit répondre et avoir sa clé : sinon on revient à « Connecter l'IA » (règles seules ou clé personnelle).
+  if (state.cfg && state.cfg.provider === "equipe") fetch(RELAY_URL.replace(/\/+$/, "") + "/v1/sante").then(r => r.json()).then(j => { if (!j.cle_configuree) throw 0; })
+    .catch(() => { if (state.cfg && state.cfg.provider === "equipe") { state.cfg = null; render(); console.warn("Relais IA de l'équipe indisponible ou sans clé : IA non connectée."); } });
 
   const css = document.createElement("style");
   css.textContent = `

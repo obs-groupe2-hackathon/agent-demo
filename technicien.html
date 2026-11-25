@@ -125,7 +125,7 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112503"></script>
+<script src="nav.js?v=2026112504"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Back-office technicien</small></span>
   <label for="tech">Technicien</label><select id="tech"></select>
@@ -161,13 +161,13 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 
 </div>
 
-<script src="manuels.js?v=2026112503"></script>
-<script src="scenarios.js?v=2026112503"></script>
-<script type="module" src="ia.js?v=2026112503"></script>
+<script src="manuels.js?v=2026112504"></script>
+<script src="scenarios.js?v=2026112504"></script>
+<script type="module" src="ia.js?v=2026112504"></script>
 <script type="module">
-import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112503";
-import { isDemo, getSLA } from "./perf.js?v=2026112503";
-import { mountSwitch } from "./mode-switch.js?v=2026112503";
+import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112504";
+import { isDemo, getSLA } from "./perf.js?v=2026112504";
+import { mountSwitch } from "./mode-switch.js?v=2026112504";
 const L = window.L, TREES = window.TREES, SCN = window.SCN;
 const LID = {}; Object.keys(L).forEach((k,i)=>{ LID[k] = "PT-" + String(i+1).padStart(3,"0"); });
 const leaf = {}; Object.keys(TREES).forEach(t=>Object.values(TREES[t].n).forEach(n=>n.o.forEach(o=>{ if (L[o[1]]) leaf[o[1]] = t; })));
