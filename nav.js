@@ -8,9 +8,7 @@
     ["performance.html", "Excellence opérationnelle"],
     ["simulateur.html", "Simulateur"],
     ["projet.html", "Espace projet"],
-    ["pilotage.html", "Tableau de bord"],
-    ["jeu.html", "Jeu de test"],
-    ["labo.html", "Labo de mesure"]
+    ["pilotage.html", "Tableau de bord"]
   ];
   var here = location.pathname.split("/").pop() || "index.html";
   var css = "#teambar{background:#000;color:#bbb;font:13px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}" +

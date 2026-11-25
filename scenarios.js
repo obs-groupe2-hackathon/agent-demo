@@ -1,5 +1,5 @@
 /* Scénarios partagés (jeu de test, back-office, simulateur) : 15 cas SYNTHETIC et leurs personas.
-   Copie des données de jeu.html : à garder alignée si un cas change. */
+   Source unique des 15 scénarios (personas, dialogues, réponses attendues), utilisée par le simulateur et le back-office. */
 (function(){
 const QT_GEN = { options:["Pouvez-vous m'en dire un peu plus ?","Avez-vous déjà redémarré l'appareil ?","Depuis quand êtes-vous client ?"], bonne:-1 };
 const GEN_CADRAGE = { options:["Pouvez-vous préciser quel appareil est concerné et ce que vous constatez ?","Avez-vous déjà essayé de redémarrer ?","Depuis combien de temps êtes-vous client ?"], bonne:0 };

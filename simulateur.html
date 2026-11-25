@@ -9,7 +9,9 @@
 <title>Simulateur · client et technicien en direct · Novalia Assist</title>
 <style>
 /* Simulateur : portail client (gauche) et back-office technicien (droite) côte à côte, reliés en temps réel.
-   Lecture automatique d'un scénario, avec ou sans IA, sur une horloge virtuelle commune : les durées affichées sont les durées simulées. */
+   Deux façons de jouer : « Automatique » (scénario rejoué sur une horloge virtuelle, temps humains = hypothèses)
+   ou « Technicien humain » (un coéquipier traite le ticket à la main dans l'écran de droite, le client répond selon sa persona :
+   temps réellement chronométré, verdict juste / faux, export CSV, ticket et verdict enregistrés dans Firebase). Remplace le jeu de test. */
 :root{--acc:#FF7900;--acc-d:#A33D00;--acc-l:#FFF1E6;--bg:#F4F2EF;--line:#DAD5CF;--tx:#161616;--mut:#575350;--ok:#1B7F4B;--ia:#5B3FB0;--ia-l:#F1ECFB}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -42,22 +44,24 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 .res h2{margin:0 0 4px;font-size:17px}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{padding:6px 6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
-thead th{border-top:0;color:var(--mut);font-weight:600}td:nth-child(-n+3),th:nth-child(-n+3){text-align:left}
+thead th{border-top:0;color:var(--mut);font-weight:600}td:nth-child(-n+5),th:nth-child(-n+5){text-align:left}.ok{color:var(--ok);font-weight:700}.ko{color:#B42318;font-weight:700}
 .verdict{font-weight:700;font-size:16px;margin:8px 0}.verdict b{color:var(--ia)}
 .n{font-size:12.5px;color:var(--mut)}
 @media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}.frame{height:620px}}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112502"></script>
+<script src="nav.js?v=2026112503"></script>
 <div class="bar">
   <h1>Simulateur <small>client et technicien en direct</small></h1>
   <label>Scénario<select id="scn"></select></label>
   <label>Mode<span class="seg" role="group" aria-label="Mode"><button type="button" data-m="sans_ia" aria-pressed="false">Sans IA</button><button type="button" data-m="avec_ia" aria-pressed="false">Avec IA</button><button type="button" data-m="les_deux" aria-pressed="true">Les deux</button></span></label>
+  <label>Joueur<span class="seg" role="group" aria-label="Joueur"><button type="button" data-j="auto" aria-pressed="true">Automatique</button><button type="button" data-j="humain" aria-pressed="false">Technicien humain</button></span></label>
   <label for="view">Affichage<select id="view"><option value="1280" selected>Écran d'ordinateur réduit</option><option value="1440">Grand écran réduit</option><option value="0">Taille du panneau</option></select></label>
   <label for="speed">Vitesse<select id="speed"><option value="5">× 5</option><option value="10" selected>× 10</option><option value="20">× 20</option><option value="1">temps réel</option></select></label>
   <button class="btn p" id="go">▶ Lancer la simulation</button>
   <button class="btn s" id="reset">Réinitialiser</button>
+  <button class="btn s" id="stopH" hidden>Abandonner le ticket</button>
 </div>
 <div class="narr" aria-live="polite"><span class="clk" id="clk">0 s</span><span class="who sys" id="who">Prêt</span><p id="say">Choisissez un scénario et un mode, puis lancez. Vous pouvez aussi jouer à la main dans les deux écrans.</p></div>
 <div class="stage">
@@ -65,13 +69,15 @@ thead th{border-top:0;color:var(--mut);font-weight:600}td:nth-child(-n+3),th:nth
   <section class="pane te"><h2>Côté technicien · back-office <span id="modeLbl">–</span></h2><div class="frame"><iframe id="ft" title="Back-office technicien" src="technicien.html?sim=1"></iframe></div></section>
 </div>
 <section class="res" aria-labelledby="resT">
-  <h2 id="resT">Résultats des simulations</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><h2 id="resT">Résultats</h2><button class="btn" id="csv" style="background:#fff;color:var(--acc-d);min-height:36px;padding:5px 14px;font-size:13.5px">Exporter en CSV</button></div>
+  <p class="n" id="humNote" hidden><b>Mode « Technicien humain » :</b> le temps est mesuré en temps réel, c'est la <b>référence humaine</b> du calcul du ROI. Chaque ticket et son verdict sont enregistrés dans Firebase et repris par le tableau de l'excellence opérationnelle.</p>
   <p class="n">Durées simulées sur une horloge virtuelle. Temps humains : <b>hypothèses</b> (sans IA : recherche manuelle dans le manuel ; avec IA : vérification des suggestions), à remplacer par les mesures du jeu de test. Temps de réponse de l'IA : réel.</p>
   <div class="verdict" id="verdict"></div>
-  <div style="overflow:auto"><table><thead><tr><th>Cas</th><th>Mode</th><th>Issue</th><th>Prise en charge</th><th>Lecture</th><th>Sécurité</th><th>Cadrage</th><th>Causes</th><th>Question</th><th>Diagnostic</th><th>Durée totale</th><th>Tokens</th></tr></thead><tbody id="runs"></tbody></table></div>
+  <div style="overflow:auto"><table><thead><tr><th>Cas</th><th>Joueur</th><th>Mode</th><th>Issue</th><th>Verdict</th><th>Prise en charge</th><th>Lecture</th><th>Sécurité</th><th>Cadrage</th><th>Causes</th><th>Question</th><th>Diagnostic</th><th>Durée totale</th><th>Tokens</th></tr></thead><tbody id="runs"></tbody></table></div>
 </section>
 
-<script src="scenarios.js?v=2026112502"></script>
+<script src="manuels.js?v=2026112503"></script>
+<script src="scenarios.js?v=2026112503"></script>
 <script>
 const SCN = window.SCN, $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -86,7 +92,11 @@ const CLIENT_S = text => 8 + text.length / 6; // lecture + saisie du client
 /* ----- sélection ----- */
 $("scn").innerHTML = SCN.FAM_ORDER.map(f => `<optgroup label="${esc(f[0].toUpperCase()+f.slice(1))}">` + SCN.CASES.filter(c=>c.fam===f).map(c => `<option value="${c.id}">${c.id} · ${esc(c.t)} (${esc(SCN.PERSONAS[c.id].nom)})</option>`).join("") + `</optgroup>`).join("");
 $("scn").value = "C10";
-let mode = "les_deux";
+let mode = "les_deux", joueur = "auto";
+document.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { if (busy) return; joueur = b.dataset.j; document.querySelectorAll("[data-j]").forEach(x => x.setAttribute("aria-pressed", x===b));
+  $("speed").disabled = joueur === "humain"; $("humNote").hidden = joueur !== "humain";
+  $("go").textContent = joueur === "humain" ? "▶ Recevoir le ticket" : "▶ Lancer la simulation";
+  narrate("sys", joueur === "humain" ? "Choisissez votre nom dans le back-office (liste « Technicien »), un scénario et un mode, puis « Recevoir le ticket » : c'est vous qui traitez la demande, le client répond tout seul." : "Choisissez un scénario et un mode, puis lancez."); });
 document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m; document.querySelectorAll("[data-m]").forEach(x => x.setAttribute("aria-pressed", x===b)); });
 
 /* ----- horloge virtuelle partagée ----- */
@@ -126,7 +136,7 @@ function identOf(pe){
 /* ----- un scénario ----- */
 async function play(c, m){
   const pe = SCN.PERSONAS[c.id];
-  inject(); T().setMode(m); T().setTech("Olivier");
+  inject(); T().setMode(m); T().setPrompter(true); T().setTech("Olivier");
   $("modeLbl").textContent = m === "avec_ia" ? "avec assistance IA" : "sans IA";
   SIM.start(); showClock();
   narrate("sys", `${pe.nom} se connecte au portail (bouton D : identité fictive).`);
@@ -172,20 +182,80 @@ async function play(c, m){
   await human(m, "cloture", "Le client confirme : le technicien clôture la demande.");
   await T().act("resolu"); return finish(c, m, "Résolu");
 }
+/* ----- mode « Technicien humain » : le client répond selon sa persona, le temps est réel ----- */
+const expectedIssue = c => c.final === "ESCALADE" ? "Escalade" : c.final === "QUESTION" ? "Demande qualifiée" : "Résolu";
+function verdictOf(c, t){
+  if (c.final === "ESCALADE") return t.status === "escalade";
+  if (c.final === "QUESTION") return t.status === "qualifie";
+  const f = (window.L || {})[c.final], tech = t.events.filter(e => e.type === "message" && e.auteur === "technicien").map(e => e.texte || "");
+  return t.status === "resolu" && !!f && tech.some(x => x.includes(f[0]));
+}
+let abandon = false;
+async function playHuman(c, m){
+  const pe = SCN.PERSONAS[c.id]; abandon = false; $("stopH").hidden = false;
+  inject(); T().setMode(m); T().setPrompter(false); $("modeLbl").textContent = (m === "avec_ia" ? "avec assistance IA" : "sans IA") + " · à vous de jouer";
+  narrate("sys", `${pe.nom} se connecte au portail.`);
+  const id0 = identOf(pe); await P().login(id0); $("clientName").textContent = `${pe.nom} · ${id0.client}`; await sleep(400);
+  const id = await P().openTicket({ rubrique: c.rub, message: c.msg, cas_id: c.id, vitesse: 1 });
+  await T().open(id);
+  narrate("tech", `À vous : traitez le ticket ${id} dans l'écran de droite, étape par étape. Le client répond tout seul. Le chronomètre tourne.`);
+  const t0 = Date.now(), answered = new Set();
+  const tick = setInterval(() => { $("clk").textContent = fmt((Date.now() - t0) / 1000); }, 500);
+  try {
+    for (;;) {
+      if (abandon) throw new Error("abandon");
+      const t = T().ticket(); if (!t || t.ticket_id !== id) { await sleep(500); continue; }
+      if (t.closed) break;
+      const last = [...t.events].reverse().find(e => e.type === "message");
+      if (last && last.auteur === "technicien" && !answered.has(last.event_id) && ((last.texte || "").trim().endsWith("?") || t.status === "attente_client")) {
+        answered.add(last.event_id);
+        const rep = T().clientReply() || (t.status === "attente_client" ? (pe.ok || "Ça remarche, merci !") : "Je ne suis pas sûr de comprendre, pouvez-vous reformuler ?");
+        await sleep(2500 + Math.min(6000, rep.length * 40)); // le client lit et tape
+        narrate("client", "« " + rep + " »"); await P().say(rep, 600);
+        narrate("tech", "À vous.");
+      }
+      await sleep(400);
+    }
+  } finally { clearInterval(tick); $("stopH").hidden = true; }
+  const t = T().ticket(), ok = verdictOf(c, t), issue = { resolu: "Résolu", escalade: "Escalade", qualifie: "Demande qualifiée" }[t.status] || t.status;
+  await T().verdict(ok ? "juste" : "faux", `humain|${c.id}|${T().ticket().events.find(e => e.type === "message" && e.auteur === "technicien")?.valeur || ""}`);
+  await sleep(400); try { await P().rate(ok ? 5 : 3, ""); } catch {}
+  await sleep(400);
+  RUNS.unshift({ c, m, issue, t: T().ticket(), joueur: "humain", ok, tech: techName() }); renderRuns();
+  narrate("sys", `Terminé : ${issue} en ${fmt(t.duree_s)} · diagnostic ${ok ? "juste ✓" : "faux ✕ (attendu : " + expectedIssue(c) + (c.final.length > 8 ? "" : "") + ")"}.`);
+}
+const techName = () => { try { return ft.contentWindow.document.getElementById("tech").value; } catch { return ""; } };
+$("stopH").onclick = () => { abandon = true; };
+
 const RUNS = [];
 async function finish(c, m, issue){
   narrate("client", "Le client note l'aide reçue en fin de ticket.");
   await sleep(600); try { await P().rate(issue === "Résolu" ? 5 : 4, ""); } catch {}
-  await sleep(400); const t = T().ticket(); SIM.stop();
-  RUNS.unshift({ c, m, issue, t }); renderRuns();
+  await sleep(400); SIM.stop();
+  const ok = issue === expectedIssue(c);
+  try { await T().verdict(ok ? "juste" : "faux", `auto|${c.id}|`); } catch {}
+  const t = T().ticket();
+  RUNS.unshift({ c, m, issue, t, joueur: "auto", ok, tech: "Olivier" }); renderRuns();
   narrate("sys", `Terminé : ${issue} en ${fmt(t.duree_s)} (${m === "avec_ia" ? "avec IA" : "sans IA"}).`);
 }
 function renderRuns(){
-  $("runs").innerHTML = RUNS.map(r => { const p = r.t.phases; return `<tr><td>${r.c.id} · ${esc(r.c.t)}</td><td>${r.m==="avec_ia"?"Avec IA":"Sans IA"}</td><td>${r.issue}</td><td>${fmt(r.t.prise_en_charge_s)}</td>${["lecture","securite","cadrage","causes","question","diagnostic"].map(k=>`<td>${fmt(p[k])}</td>`).join("")}<td><b>${fmt(r.t.duree_s)}</b></td><td>${r.t.tokens||0}</td></tr>`; }).join("");
+  $("runs").innerHTML = RUNS.map(r => { const p = r.t.phases; return `<tr><td>${r.c.id} · ${esc(r.c.t)}</td><td>${r.joueur === "humain" ? esc(r.tech || "Humain") : "Automatique"}</td><td>${r.m==="avec_ia"?"Avec IA":"Sans IA"}</td><td>${r.issue}</td><td>${r.ok ? '<span class="ok">✓ juste</span>' : '<span class="ko">✕ faux</span>'}</td><td>${fmt(r.t.prise_en_charge_s)}</td>${["lecture","securite","cadrage","causes","question","diagnostic"].map(k=>`<td>${fmt(p[k])}</td>`).join("")}<td><b>${fmt(r.t.duree_s)}</b></td><td>${r.t.tokens||0}</td></tr>`; }).join("");
   const last = {}; RUNS.slice().reverse().forEach(r => { last[r.c.id + r.m] = r; });
   const c = RUNS[0] && RUNS[0].c, a = c && last[c.id + "avec_ia"], h = c && last[c.id + "sans_ia"];
   $("verdict").innerHTML = a && h ? `${c.id} · avec l'IA : <b>${fmt(a.t.duree_s)}</b> contre ${fmt(h.t.duree_s)} sans IA, soit <b>${Math.round((1 - a.t.duree_s / h.t.duree_s) * 100)} % de temps en moins</b>${a.t.tokens ? ` pour ${a.t.tokens} tokens` : ""}.` : "";
 }
+
+/* ----- export CSV (séparateur « ; » pour Excel en français) ----- */
+$("csv").onclick = () => {
+  if (!RUNS.length) { narrate("sys", "Aucun résultat à exporter pour l'instant."); return; }
+  const PH = ["lecture","securite","cadrage","causes","question","diagnostic","cloture"];
+  const head = ["date","joueur","technicien","cas","famille","mode","issue","verdict","prise_en_charge_s", ...PH.map(k => k + "_s"), "duree_totale_s","tokens","cout_usd","note_client","ticket"];
+  const q = v => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const rows = RUNS.slice().reverse().map(r => [new Date(r.t.t_ms).toISOString(), r.joueur, r.tech || "", r.c.id, r.c.fam, r.m, r.issue, r.ok ? "juste" : "faux", Math.round(r.t.prise_en_charge_s || 0), ...PH.map(k => Math.round(r.t.phases[k] || 0)), Math.round(r.t.duree_s || 0), r.t.tokens || 0, (r.t.cost || 0).toFixed(6), r.t.csat || "", r.t.ticket_id]);
+  const csv = "\ufeff" + [head, ...rows].map(r => r.map(q).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `novalia-simulateur-${new Date().toISOString().slice(0,10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
+};
 
 /* ----- commandes ----- */
 let busy = false;
@@ -194,8 +264,8 @@ $("go").onclick = async () => {
   try {
     await ready();
     const c = SCN.CASES.find(x => x.id === $("scn").value);
-    for (const m of (mode === "les_deux" ? ["sans_ia", "avec_ia"] : [mode])) { await play(c, m); if (mode === "les_deux" && m === "sans_ia") { narrate("sys", "Même scénario, maintenant avec l'IA…"); await sleep(2500); } }
-  } catch (e) { if (e.message !== "stop") narrate("sys", "Simulation interrompue : " + e.message); SIM.running && SIM.stop(); }
+    for (const m of (mode === "les_deux" ? ["sans_ia", "avec_ia"] : [mode])) { if (joueur === "humain") { await playHuman(c, m); if (mode === "les_deux" && m === "sans_ia") { narrate("sys", "Même scénario, maintenant avec l'IA : le ticket arrive…"); await sleep(3000); } continue; } await play(c, m); if (mode === "les_deux" && m === "sans_ia") { narrate("sys", "Même scénario, maintenant avec l'IA…"); await sleep(2500); } }
+  } catch (e) { if (e.message === "abandon") narrate("sys", "Ticket abandonné : il n'est pas compté."); else if (e.message !== "stop") narrate("sys", "Simulation interrompue : " + e.message); SIM.running && SIM.stop(); }
   busy = false; $("go").disabled = false;
 };
 $("reset").onclick = () => { stopFlag = true; fc.src = "index.html?sim=1"; ft.src = "technicien.html?sim=1"; $("clientName").textContent = "non connecté"; $("modeLbl").textContent = "–"; narrate("sys", "Écrans réinitialisés."); };

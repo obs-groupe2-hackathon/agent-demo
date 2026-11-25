@@ -2,8 +2,9 @@
 // Principe : les règles du portail répondent d'abord (0 token). L'IA n'intervient que si elles
 // ne trouvent rien, et elle choisit une fiche des manuels Novalia au lieu d'inventer une procédure.
 // La clé est saisie par l'utilisateur et reste dans son navigateur : aucune clé dans ce fichier.
-import { PROVIDERS, callModel, isFirebaseConfigured } from "./llm.js?v=2026112502";
-import { firebaseConfig } from "./firebase-config.js?v=2026112502";
+import { PROVIDERS, callModel, isFirebaseConfigured } from "./llm.js?v=2026112503";
+import { RELAY_URL } from "./relay-config.js?v=2026112503";
+import { firebaseConfig } from "./firebase-config.js?v=2026112503";
 
 const FIREBASE_VERSION = "12.0.0";
 const STORE_KEY = "novalia.agent.connexion"; // partagé avec le labo : une seule connexion
@@ -130,6 +131,10 @@ if (typeof document !== "undefined") {
   const state = { cfg: null, db: null, fs: null };
   const saved = safe(() => localStorage.getItem(STORE_KEY), null) || safe(() => sessionStorage.getItem(STORE_KEY), null);
   if (saved) state.cfg = safe(() => JSON.parse(saved), null);
+  // Relais de l'équipe configuré : tout le monde est connecté à l'IA sans clé, sauf choix contraire enregistré.
+  const OFF_KEY = "novalia.ia.equipe.off";
+  if (!state.cfg && RELAY_URL && !safe(() => localStorage.getItem(OFF_KEY), null)) state.cfg = { provider: "equipe", model: "", key: "" };
+  if (state.cfg && state.cfg.provider === "equipe" && !RELAY_URL) state.cfg = null;
 
   const css = document.createElement("style");
   css.textContent = `
@@ -158,18 +163,19 @@ if (typeof document !== "undefined") {
       <label for="iap">Fournisseur</label><select id="iap"></select>
       <div id="iabr" hidden><label for="iabase">Adresse du service (compatible OpenAI)</label><input id="iabase" placeholder="https://…/v1" autocomplete="off"></div>
       <label for="iam">Modèle (facultatif)</label><input id="iam" autocomplete="off">
-      <label for="iak">Clé API</label><input id="iak" type="password" autocomplete="off" spellcheck="false">
-      <p class="hint"><a id="iakl" target="_blank" rel="noopener">Où trouver ma clé ?</a> La clé reste dans votre navigateur et n'est envoyée qu'au fournisseur choisi. Clé personnelle uniquement, à révoquer après la démo.</p>
+      <div id="iakw"><label for="iak">Clé API</label><input id="iak" type="password" autocomplete="off" spellcheck="false">
+      <p class="hint"><a id="iakl" target="_blank" rel="noopener">Où trouver ma clé ?</a> La clé reste dans votre navigateur et n'est envoyée qu'au fournisseur choisi. Clé personnelle uniquement, à révoquer après la démo.</p></div>
+      <p class="hint" id="iaeq" hidden>Aucune clé à saisir : l'IA passe par le relais de l'équipe, qui garde la clé à l'abri.</p>
       <label class="chk"><input type="checkbox" id="iar" checked> Mémoriser sur cet appareil</label>
       <p class="err" id="iae" role="alert"></p>
-      <div class="row"><button class="btn p" type="submit">Se connecter</button><button class="btn g" type="button" id="iaforget">Oublier ma clé</button><button class="btn g" type="button" id="iax">Fermer</button></div>
+      <div class="row"><button class="btn p" type="submit">Se connecter</button><button class="btn g" type="button" id="iaforget">Déconnecter l’IA</button><button class="btn g" type="button" id="iax">Fermer</button></div>
     </form>
-    <p class="hint" style="margin-top:14px">Équipe : comparer l'agent initial et l'agent optimisé dans le <a href="labo.html">labo de mesure</a>.</p>
   </div>`;
   document.body.appendChild(ov);
-  $("iap").innerHTML = Object.entries(PROVIDERS).map(([k, p]) => `<option value="${k}">${p.label}</option>`).join("");
+  $("iap").innerHTML = Object.entries(PROVIDERS).filter(([k]) => k !== "equipe" || RELAY_URL).map(([k, p]) => `<option value="${k}">${p.label}</option>`).join("");
   const syncP = () => { const p = PROVIDERS[$("iap").value]; $("iabr").hidden = $("iap").value !== "other";
-    $("iam").placeholder = p.model ? `Vide = automatique (${p.model})` : "Nom du modèle"; $("iakl").hidden = !p.keyUrl; $("iakl").href = p.keyUrl || "#"; };
+    $("iam").placeholder = p.model ? `Vide = automatique (${p.model})` : "Nom du modèle"; $("iakl").hidden = !p.keyUrl; $("iakl").href = p.keyUrl || "#";
+    $("iakw").hidden = !!p.relay; $("iaeq").hidden = !p.relay; };
   $("iap").addEventListener("change", syncP); syncP();
 
   const banner = document.querySelector(".demo p");
@@ -190,13 +196,14 @@ if (typeof document !== "undefined") {
   $("iaf").addEventListener("submit", e => {
     e.preventDefault();
     const cfg = { provider: $("iap").value, base: $("iabase").value.trim(), model: $("iam").value.trim(), key: $("iak").value.trim() };
-    if (!cfg.key) { $("iae").textContent = "Collez votre clé API."; return; }
+    if (!cfg.key && !PROVIDERS[cfg.provider].relay) { $("iae").textContent = "Collez votre clé API."; return; }
+    safe(() => localStorage.removeItem(OFF_KEY));
     if (cfg.provider === "other" && !/^https:\/\//.test(cfg.base) && !/^http:\/\/(localhost|127\.0\.0\.1)/.test(cfg.base)) { $("iae").textContent = "Adresse : https obligatoire (sauf localhost)."; return; }
     safe(() => localStorage.removeItem(STORE_KEY)); safe(() => sessionStorage.removeItem(STORE_KEY));
     safe(() => ($("iar").checked ? localStorage : sessionStorage).setItem(STORE_KEY, JSON.stringify(cfg)));
     state.cfg = cfg; $("iak").value = ""; $("iae").textContent = ""; render(); close();
   });
-  $("iaforget").onclick = () => { safe(() => localStorage.removeItem(STORE_KEY)); safe(() => sessionStorage.removeItem(STORE_KEY)); state.cfg = null; render(); $("iae").textContent = "Clé oubliée sur cet appareil."; };
+  $("iaforget").onclick = () => { safe(() => localStorage.removeItem(STORE_KEY)); safe(() => sessionStorage.removeItem(STORE_KEY)); if (RELAY_URL) safe(() => localStorage.setItem(OFF_KEY, "1")); state.cfg = null; render(); $("iae").textContent = RELAY_URL ? "IA déconnectée sur cet appareil." : "Clé oubliée sur cet appareil."; };
 
   const btnIA = document.createElement("button");
   btnIA.className = "help"; btnIA.type = "button"; btnIA.id = "iab"; btnIA.style.marginLeft = "auto"; btnIA.onclick = open;

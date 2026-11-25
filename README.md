@@ -1,91 +1,46 @@
-# Portail d'assistance Novalia + agent IA (hackathon IAE × Orange Business)
+# Novalia Assist · portail d'assistance, back-office technicien et agent IA (hackathon IAE × Orange Business)
 
-Prototype pédagogique, non officiel. Données **SYNTHETIC** uniquement.
+Prototype pédagogique, non officiel. Données **SYNTHETIC** uniquement. Site : https://obs-groupe2-hackathon.github.io/agent-demo/
 
-**Page d'accueil (`index.html`)** : le portail d'assistance Novalia conçu par l'équipe (rubriques, questions guidées, FAQ commerciale, chat), avec les 7 manuels de dépannage (86 fiches) de `orange-mvp/data/synthetic/base-connaissances`.
-- **Les règles d'abord (0 token)** : les questions guidées et le chat répondent seuls quand une fiche correspond.
-- **L'IA ensuite, seulement si les règles ne concluent pas** (« Autre problème » dans le formulaire, question hors règles dans le chat). Elle reçoit les fiches du manuel et doit en choisir une, ou répondre « aucune » : une fiche inventée est refusée. Le diagnostic affiché est le texte du manuel, avec la mention « choisie par l'IA, à valider ».
-- **Bouton « Connecter l'IA »** dans l'en-tête : chacun saisit son fournisseur et sa clé (Groq par défaut). Sans clé, le portail fonctionne avec ses seules règles.
-- **Mesures** : chaque parcours crée une `demande` et un `diagnostic_produit` dans Firestore (source règle / IA / aucun, tokens, coût, durée, résolu ou non), base du coût par diagnostic validé. Aucun nom ni e-mail n'y est enregistré.
+## Les pages
 
-**Tableau de bord (`pilotage.html`)** : indicateurs calculés en direct depuis Firestore (coût LLM par diagnostic validé, tokens, délai, part des parcours sans IA), sensibilité du ROI et limites. Hors connexion, il affiche la mesure figée du 23/11/2026.
-
-**Labo de mesure (`labo.html`)** : comparaison agent initial / agent optimisé (jeu de test, Valider / Rejeter, coût par diagnostic validé). La connexion à l'IA est partagée avec le portail.
-
-> Le webhook Make du portail d'origine est retiré de ce dépôt public (`HOOK` vide) : n'importe qui pourrait sinon l'appeler. Le remettre seulement dans une copie privée.
-
-| Fichier | Rôle | Où |
+| Page | Fichiers | Rôle |
 |---|---|---|
-| `index.html` | Portail Novalia (interface de l'équipe, manuels intégrés) | GitHub |
-| `ia.js` | Couche IA du portail : connexion, choix de fiche par l'IA, enregistrement Firestore | GitHub |
-| `llm.js` | Appel aux fournisseurs d'IA (partagé portail / labo) | GitHub |
-| `labo.html` | Labo de mesure agent initial / optimisé | GitHub |
-| `app.js` | Logique du labo | GitHub |
-| `firebase-config.js` | Configuration Firebase (publique), à remplir | GitHub |
-| `firestore.rules` | Règles de sécurité de la base | Collé dans la console Firebase |
-| `README.md` | Ce fichier | GitHub |
+| Portail client | `index.html`, `espace-client.js`, `manuels.js` | Rubriques, questions guidées, chat, 7 manuels (86 fiches). Les règles d'abord (0 token), l'IA seulement quand elles ne concluent pas. Connexion fictive (bouton D), espace client, tickets, chat, note de satisfaction de 1 à 5 en fin de ticket (une seule question). Interrupteur **Mode démo / Cas réel**. |
+| Mes demandes | `mes-demandes.html` | Historique complet des demandes du client : filtres, recherche, chat, chronologie. |
+| Back-office technicien | `technicien.html` | File des tickets, chat en direct, processus en 7 étapes, assistance IA activable, tableau opérationnel en bandeau. Mode démo : prompteur, réponses du client simulées, tickets de démo. Cas réel : aucune aide. |
+| Excellence opérationnelle | `performance.html`, `perf.js`, `mode-switch.js` | Tableau du directeur : paramètres (équipe, coûts, tarifs IA, leviers ; enregistrés dans Firebase), création de valeur et ROI, comparatif sans / avec IA, DMAIC dynamique, satisfaction, optimisation de l'agent (mesures figées du labo), performance SLA. |
+| Simulateur | `simulateur.html`, `scenarios.js` | Les vraies pages côte à côte (portail à gauche, back-office à droite). **Automatique** : les 15 scénarios rejoués sur une horloge virtuelle (temps humains = hypothèses). **Technicien humain** : un coéquipier traite le ticket à la main, le client répond selon sa persona ; temps réel, verdict juste / faux, export CSV, ticket et verdict enregistrés dans Firebase. Remplace l'ancien jeu de test et le labo de mesure. |
+| Espace projet | `projet.html` | Livrables (Drive), tâches et relais jusqu'au 28/11, échéances, vidéo de démonstration. |
+| Tableau de bord | `pilotage.html` | KPI du portail et de l'agent depuis Firestore (coût par diagnostic validé, tokens, délai), mesure figée hors connexion. |
 
-**Aucune clé de modèle n'est dans ces fichiers.** Ne jamais en ajouter une.
+`jeu.html` et `labo.html` redirigent vers le simulateur (anciens liens partagés).
 
-## Partie A · GitHub Pages
-1. Dans le dépôt, déposer `index.html`, `app.js`, `firebase-config.js`, `README.md` (et `firestore.rules`) à la racine. Vérifier qu'aucun nom n'a de « (1) ».
-2. **Settings → Pages → Deploy from a branch**, branche `main`, dossier `/ (root)`, **Save**.
-3. Attendre 1 à 2 minutes, ouvrir l'adresse affichée (`https://<compte>.github.io/<dépôt>/`).
-4. Cliquer **Connecter l'IA**, laisser Groq et Modèle vide, coller la clé, **Se connecter**. Ouvrir une rubrique, répondre **Autre problème**, puis **Analyser avec l'IA**.
+## L'IA : relais de l'équipe ou clé personnelle
 
-> Dans notre workflow, `main` est la version DEMO. Pendant le BUILD, publier Pages depuis `develop` ou tester en local (`python -m http.server` dans le dossier, puis http://localhost:8000).
+- **Relais de l'équipe (recommandé)** : `worker/novalia-ia.js` est un Cloudflare Worker qui garde la clé Groq de l'équipe dans un **secret Cloudflare** (`GROQ_API_KEY`) et transmet les appels du site. Personne n'a besoin de saisir de clé. Protections : origine autorisée (le site GitHub Pages), un seul modèle (`openai/gpt-oss-20b`), messages et réponses plafonnés, 20 appels par minute et 400 par jour et par adresse IP.
+  1. Cloudflare → Workers & Pages → Create → Worker « novalia-ia » → coller `worker/novalia-ia.js` → Deploy (ou `npx wrangler deploy` dans `worker/`).
+  2. Worker → Settings → Variables and Secrets → **Add → Secret** `GROQ_API_KEY` = la clé Groq de l'équipe. La clé ne va jamais dans le code, GitHub ou Teams.
+  3. Coller l'adresse du Worker (`https://novalia-ia.<compte>.workers.dev`) dans `relay-config.js` (`RELAY_URL`) : ce n'est pas un secret.
+  4. Vérifier : `https://novalia-ia.<compte>.workers.dev/v1/sante` doit répondre `"cle_configuree": true`.
+- **Clé personnelle** : sans relais (`RELAY_URL` vide), ou en choisissant un autre fournisseur, chacun colle sa clé dans « Connecter l'IA » ; elle reste dans son navigateur.
+- **Sans IA** : le mode démo simule l'IA à partir des scénarios ; le portail fonctionne avec ses seules règles.
 
-## Partie B · Firestore (facultatif)
-1. console.firebase.google.com → créer un projet → **Add app** → **Web (</>)**, sans Firebase Hosting → copier l'objet `firebaseConfig` et noter la version du SDK.
-2. **Databases and storage → Firestore → Create database**, édition Standard, région Europe, **mode production**.
-3. Onglet **Rules** : coller `firestore.rules`, **Publish**.
-4. Dans `firebase-config.js`, remplacer les valeurs d'exemple. Si le SDK n'est pas en `12.0.0`, modifier `FIREBASE_VERSION` dans `app.js`.
-5. Recharger avec Ctrl+F5 : la case « Enregistrer mes échanges dans Firestore » apparaît. Chaque échange crée un document dans `conversations` (question, réponse, date, fournisseur, modèle, mode, diagnostic ou relance, tokens, délai, `source: "SYNTHETIC"`), et chaque validation un document dans `validations`.
+## Données : une seule base Firebase pour toute l'équipe
 
-## Mesurer la valeur : agent initial vs agent optimisé
-- **Deux versions de l'agent**, même modèle et mêmes cas :
-  - *Agent initial* : prompt de base, mémoire de 20 messages.
-  - *Agent optimisé* : prompt strict (aucune invention, 20 mots par ligne), mémoire de 6 messages, effort de raisonnement « low » pour les modèles gpt-oss sur Groq.
-- **Jeu de test** : le bouton « Lancer le jeu de test (3 cas) » joue chaque cas dans une conversation neuve. Lancez-le dans un mode, puis dans l'autre.
-- **Validation par l'expert** : sous chaque diagnostic, « Valider » ou « Rejeter ». Une réponse sans ligne « Diagnostic : » est comptée comme question de relance, pas comme diagnostic.
-- **Comparatif** (panneau de droite) : réponses, diagnostics, validés, taux de validation, tokens moyens, délai, coût LLM et **coût LLM par diagnostic validé**. « Copier les mesures (CSV) » colle les données dans Excel.
-- Le coût affiché est la part LLM seulement. Le coût complet par diagnostic validé ajoute le socle et le temps de contrôle humain (hypothèses à documenter).
-- **Firestore** : chaque échange porte `mode` et `isDiagnostic` ; chaque décision de l'expert crée un document dans `validations`. **Republiez `firestore.rules`** après chaque nouvelle version (collections `demandes` et `diagnostics_produits` ajoutées pour le portail), sinon les enregistrements sont refusés.
+`firebase-config.js` (public) pointe vers le projet `agent-demo-iae`. Collections en création seule (`firestore.rules`) : `tickets`, `ticket_events` (messages, étapes, statuts, appels IA, avis, verdicts), `parametres_direction` (paramètres du tableau de l'excellence opérationnelle, la version la plus récente fait foi), `demandes`, `diagnostics_produits`, `conversations`, `validations`, `essais`. **Republier `firestore.rules` dans la console Firebase après chaque version qui le modifie**, sinon les enregistrements sont refusés. Sans Firestore, repli automatique en local (même navigateur).
 
-## Dépannage
-| Symptôme | Que faire |
-|---|---|
-| Page blanche ou 404 | Attendre 2 min ; le fichier doit s'appeler exactement `index.html` |
-| « Clé refusée (401) » | Recoller la clé entière ; vérifier le fournisseur |
-| « Adresse ou modèle introuvable (404) » | Vider le champ Modèle |
-| « Trop de requêtes (429) » | Attendre une minute ; changer de modèle |
-| « Impossible de joindre le fournisseur » | Autre réseau ; essayer Groq ; console F12 (CORS) |
-| Case Firestore absente | `firebase-config.js` encore avec les valeurs d'exemple |
-| « Firestore n'a pas enregistré » | Republier les règles ; aligner `FIREBASE_VERSION` |
+## Vidéo
+
+`projet.html` lit `media/novalia-demo-v2.mp4` (1 min 44, sous-titrée, filmée sur l'application le 25/11). Pour la lire depuis le Drive, renseigner `videoDrive` dans le tableau `DATA`.
+
+## Mise à jour et cache
+
+Les scripts et modules portent un numéro de version (`?v=AAAAMMJJNN`) : l'augmenter à chaque publication pour que les navigateurs rechargent tout. Si une page ne se charge pas complètement, elle affiche un message proposant Ctrl+F5.
 
 ## Sécurité
-- La clé reste dans le navigateur (`localStorage`, ou `sessionStorage` si « Mémoriser » est décoché). Clé personnelle et gratuite uniquement, révoquée après la démo. Une clé d'organisation exige un relais serveur.
-- Historique Firestore lisible par tous, sans authentification : aucune donnée personnelle ou confidentielle.
-- Tarifs saisis dans la page : à vérifier sur le site du fournisseur et à dater (HYPOTHÈSE).
 
-Testé avec des réponses simulées (Groq, Claude, Gemini, OpenAI, repli de modèle, erreurs 401/404/429/réseau, oubli de la clé). **Non testé** : appels réels aux fournisseurs, SDK Firebase réel, règles dans la console. À rejouer en entier avant la démo.
-
-## Jeu de test (`jeu.html`)
-
-Assistant étape par étape qui suit le processus de diagnostic : lire la demande, cas sensible ?, demande claire ?, causes probables, question qui tranche, diagnostic. Chaque étape est chronométrée, à la main ou avec l'IA (l'IA pré-remplit chaque étape, l'humain décide).
-15 cas SYNTHETIC dans le tableau `CASES` de `jeu.html` (causes plausibles, questions qui tranchent, réponses du client). Les fiches viennent de `manuels.js`.
-Côté IA : `assistTree` dans `ia.js` (consigne `SYSTEM_ASSIST`) renvoie cas sensible, demande claire, 1 à 3 causes candidates et la question qui tranche ; un 2e appel réévalue après la réponse du client. Un filtre de mots-clés détecte les cas sensibles sans IA (0 token).
-Mesures enregistrées par essai : temps par étape, nombre de questions, appels IA, tokens d'entrée et de sortie, coût. Compteur d'équipe partagé via la collection Firestore `essais` (`firestore.rules`, à republier dans la console Firebase). Export CSV pour la référence humaine.
-
-## Vidéo de l'espace projet
-
-`projet.html` lit `media/novalia-demo-sous-titree.mp4`. Pour lire la vidéo depuis le Drive, renseigner `videoDrive` (identifiant du fichier) dans le tableau `DATA`.
-
-## Parcours client, back-office technicien et simulateur
-
-- **Portail client** (`index.html` + `espace-client.js`) : interrupteur **Mode démo / Cas réel** à côté du profil (démo : bouton D, scénarios de démo, réponses du client proposées ; cas réel : aucune aide). Client connecté : plus de fenêtre d'identification. Page **Mes demandes** (`mes-demandes.html`) : historique complet, filtres, recherche, chronologie.
-  Connexion : bouton « Se connecter » ou étape « Vos informations », avec le bouton **D** qui remplit une identité fictive. L'espace client liste les demandes et ouvre le chat du ticket. Un parcours guidé non résolu ouvre automatiquement un ticket.
-- **Back-office technicien** (`technicien.html`) : file des tickets, chat en direct, processus en 7 étapes (lecture, sécurité, cadrage, causes, question qui tranche, diagnostic, clôture), assistance IA activable (`assistTree`), interrupteur « Mode démo / Cas réel » (mode démo : prompteur des répliques, réponses du client simulées, tickets de démo ; cas réel : aucune aide), tableau opérationnel (tickets par statut, délai de prise en charge, durée de résolution, résolution au 1er contact, temps moyen par phase avec et sans IA).
-- **Excellence opérationnelle** (`performance.html`, `perf.js`) : tableau du directeur de l'excellence opérationnelle. 1) Paramètres : équipe (horaires, coût horaire chargé), lignes de coûts (mensuel, par ticket, ponctuel ; liées ou non à l'IA), coût des tokens calculé sur la consommation du mois, tarifs de l'IA, leviers (volume, adoption, gain prévu, satisfaction cible, horizon). 2) Création de valeur : gain net mensuel, retour sur investissement, heures libérées, coût complet d'un ticket, capacité de l'équipe, comparatif sans IA / avec IA. 3) Tableau DMAIC dynamique (prévu / réalisé). 4) Satisfaction client (note de 1 à 5 en fin de ticket + une question). 5) Performance SLA : temps de traitement avec et sans IA par technicien, par catégorie, par phase et dans le temps, répartition des durées, respect des objectifs SLA (modifiables), tableau de l'équipe. En mode démo, historique fictif de 4 semaines généré dans le navigateur (jamais enregistré).
-- **Simulateur** (`simulateur.html`) : les vraies pages (même version qu'en usage réel), affichées à une largeur d'ordinateur puis réduites ; portail à gauche, back-office à droite ; lecture automatique des 15 scénarios (`scenarios.js`), sans IA, avec IA ou les deux, sur une horloge virtuelle commune. Temps humains = hypothèses affichées ; sans clé, une « IA simulée » tirée du scénario remplace l'IA réelle.
-- **Temps réel** (`tickets.js`) : collections Firestore `tickets` et `ticket_events` (création seule ; règles dans `firestore.rules`, à republier). Sans Firestore, repli automatique en local (même navigateur).
+- Aucune clé de modèle dans le dépôt. Ne jamais en ajouter une.
+- Base Firestore lisible par tous, sans authentification : identités et tickets fictifs uniquement, aucune donnée personnelle ou confidentielle.
+- Tarifs, coûts horaires et durées de référence : hypothèses à valider par l'équipe.
+- Le webhook Make du portail d'origine est retiré de ce dépôt public.
