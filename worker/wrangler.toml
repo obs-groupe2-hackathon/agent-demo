@@ -1,0 +1,4 @@
+# Déploiement en ligne de commande (facultatif) : npx wrangler deploy, puis npx wrangler secret put GROQ_API_KEY
+name = "novalia-ia"
+main = "novalia-ia.js"
+compatibility_date = "2026-11-01"

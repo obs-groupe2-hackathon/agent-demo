@@ -1,6 +1,8 @@
 // llm.js — appel aux LLM (clé fournie par l'utilisateur), partagé par le portail et le labo.
-// Aucune clé n'est écrite dans ce fichier.
+// Aucune clé n'est écrite dans ce fichier. « equipe » passe par le relais Cloudflare de l'équipe (worker/), sans clé côté navigateur.
+import { RELAY_URL } from "./relay-config.js?v=2026112503";
 export const PROVIDERS = {
+  equipe:    { label: "IA de l'équipe (sans clé)", kind: "openai", base: (RELAY_URL || "").replace(/\/+$/, "") + "/v1", model: "openai/gpt-oss-20b", keyUrl: "", relay: true },
   groq:      { label: "Groq", kind: "openai", base: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-20b", keyUrl: "https://console.groq.com/keys" },
   openai:    { label: "ChatGPT (OpenAI)", kind: "openai", base: "https://api.openai.com/v1", model: "gpt-4o-mini", keyUrl: "https://platform.openai.com/api-keys" },
   anthropic: { label: "Claude (Anthropic)", kind: "anthropic", base: "https://api.anthropic.com/v1", model: "claude-haiku-5-5", keyUrl: "https://console.anthropic.com/settings/keys" },
@@ -18,7 +20,7 @@ export function trimHistory(history, max = 20) {
 
 // Paramètre d'effort de raisonnement : seulement pour les modèles gpt-oss sur Groq.
 export function supportsReasoningLow(cfg, model) {
-  return cfg.provider === "groq" && /gpt-oss/i.test(model || "");
+  return (cfg.provider === "groq" || cfg.provider === "equipe") && /gpt-oss/i.test(model || "");
 }
 
 export function buildRequest(cfg, model, system, history, opts = {}) {
@@ -39,7 +41,7 @@ export function buildRequest(cfg, model, system, history, opts = {}) {
   const body = { model, temperature: 0.2, messages: [{ role: "system", content: system }, ...history] };
   if (opts.reasoningLow && supportsReasoningLow(cfg, model)) body.reasoning_effort = "low";
   return { url: `${base}/chat/completions`, init: { method: "POST",
-    headers: { "content-type": "application/json", "authorization": `Bearer ${cfg.key}` },
+    headers: p.relay ? { "content-type": "application/json" } : { "content-type": "application/json", "authorization": `Bearer ${cfg.key}` },
     body: JSON.stringify(body) } };
 }
 

@@ -125,7 +125,7 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112502"></script>
+<script src="nav.js?v=2026112503"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Back-office technicien</small></span>
   <label for="tech">Technicien</label><select id="tech"></select>
@@ -161,13 +161,13 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 
 </div>
 
-<script src="manuels.js?v=2026112502"></script>
-<script src="scenarios.js?v=2026112502"></script>
-<script type="module" src="ia.js?v=2026112502"></script>
+<script src="manuels.js?v=2026112503"></script>
+<script src="scenarios.js?v=2026112503"></script>
+<script type="module" src="ia.js?v=2026112503"></script>
 <script type="module">
-import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112502";
-import { isDemo, getSLA } from "./perf.js?v=2026112502";
-import { mountSwitch } from "./mode-switch.js?v=2026112502";
+import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112503";
+import { isDemo, getSLA } from "./perf.js?v=2026112503";
+import { mountSwitch } from "./mode-switch.js?v=2026112503";
 const L = window.L, TREES = window.TREES, SCN = window.SCN;
 const LID = {}; Object.keys(L).forEach((k,i)=>{ LID[k] = "PT-" + String(i+1).padStart(3,"0"); });
 const leaf = {}; Object.keys(TREES).forEach(t=>Object.values(TREES[t].n).forEach(n=>n.o.forEach(o=>{ if (L[o[1]]) leaf[o[1]] = t; })));
@@ -296,7 +296,7 @@ function clientReply(t){
   return "";
 }
 function prompter(t){
-  if (!isDemo() || t.closed) return "";
+  if (!isDemo() || t.closed || window.__noPrompt) return "";
   const x = expected(t), k = t.step;
   const box = (line, acts, note) => `<div class="prompt demo-only"><span class="pt">Prompteur démo${x ? " · " + esc(x.c.id) : ""}</span>${line ? `<q>${esc(line)}</q>` : ""}${note ? `<div style="margin:3px 0 4px">${note}</div>` : ""}${acts ? `<div class="acts">${acts}</div>` : ""}</div>`;
   const b = (a, txt, cls = "s") => `<button class="btn ${cls}" data-a="${a}">${txt}</button>`;
@@ -317,7 +317,7 @@ function prompter(t){
   if (k === "cloture") return rep ? box("", "", simBtn) : "";
   return "";
 }
-const expTag = (t, code) => { const x = isDemo() && expected(t); return x && (t.step === "diagnostic" ? x.c.final === code : x.causes.includes(code)) ? '<span class="exp demo-only">attendu</span>' : ""; };
+const expTag = (t, code) => { const x = isDemo() && !window.__noPrompt && expected(t); return x && (t.step === "diagnostic" ? x.c.final === code : x.causes.includes(code)) ? '<span class="exp demo-only">attendu</span>' : ""; };
 let demoIdx = Math.floor(Math.random() * 15);
 async function newDemoTicket(){
   if (!bus) return; const list = SCN.CASES, c = list[demoIdx++ % list.length], pe = SCN.PERSONAS[c.id] || { nom: "Client démo" };
@@ -455,7 +455,7 @@ function render(){ if (!bus) return; renderQueue(); renderTicket(); renderKpis()
 /* ----- pilotage par le simulateur ----- */
 window.SimAPI = {
   async open(id){ for (let i=0;i<50 && !all().find(t=>t.ticket_id===id);i++) await new Promise(r=>setTimeout(r,100)); cur = id; render(); },
-  setMode(m){ setIA(m); }, setTech(n){ if (![...techSel.options].some(o=>o.value===n)) techSel.add(new Option(n)); techSel.value = n; },
+  setMode(m){ setIA(m); }, setPrompter(on){ window.__noPrompt = !on; render(); }, setTech(n){ if (![...techSel.options].some(o=>o.value===n)) techSel.add(new Option(n)); techSel.value = n; },
   async act(name, arg){
     const u = U(cur);
     if (name === "cadrage" || name === "question") { if (name === "question") u.qdraft = arg; else u.cdraft = arg; renderTicket(); await new Promise(r=>setTimeout(r,500)); u.qdraft = ""; u.cdraft = ""; return A[name](arg); }
@@ -465,7 +465,9 @@ window.SimAPI = {
   },
   async analyse(second){ return analyse(!!second); },
   iaResult(){ return U(cur).ia; }, iaResult2(){ return U(cur).ia2; },
-  ticket(){ return current(); }
+  ticket(){ return current(); },
+  clientReply(){ const t = current(); return t ? clientReply(t) : ""; },
+  async verdict(valeur, texte){ const t = current(); if (t) await bus.addEvent({ ticket_id: t.ticket_id, type: "verdict", auteur: "systeme", valeur, texte }); }
 };
 </script>
 </body>

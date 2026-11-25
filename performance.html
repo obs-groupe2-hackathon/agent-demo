@@ -90,7 +90,7 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112502"></script>
+<script src="nav.js?v=2026112503"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Pilotage de l'excellence opérationnelle</small></span>
   <span id="swHost"></span>
@@ -154,7 +154,14 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
       <div class="leg"><span><i style="--c:var(--h)"></i>Sans IA</span><span><i style="--c:var(--a)"></i>Avec IA</span></div><div id="chCsat"></div></section>
   </div>
 
-  <h2 class="sec">5 · Performance SLA de l'équipe support</h2>
+  <h2 class="sec">5 · Optimisation de l'agent IA</h2>
+  <section class="card" aria-labelledby="o1"><h2 id="o1">Agent initial contre agent optimisé</h2>
+    <p class="cs">Mesures figées du labo de mesure, retiré du site depuis que le simulateur le remplace. Petit échantillon (5 cas) : à refaire sur les 15 scénarios.</p>
+    <div class="kpis" style="margin:8px 0 10px"><div class="kpi hero"><b>−35 %</b><span>de tokens par réponse</span></div><div class="kpi"><b>−45 %</b><span>de délai de réponse</span></div><div class="kpi"><b>÷ 4,5</b><span>coût par diagnostic validé</span></div><div class="kpi"><b>0 token</b><span>quand une règle du manuel suffit</span></div></div>
+    <p class="cs" style="margin:0"><b>Leviers appliqués :</b> historique limité aux 6 derniers messages (au lieu de 20), effort de raisonnement « faible », consigne stricte au format JSON, température 0,2, nouvel essai sans raisonnement si la réponse est vide, IA appelée seulement quand les règles ne suffisent pas.</p>
+  </section>
+
+  <h2 class="sec">6 · Performance SLA de l'équipe support</h2>
   <section class="kpis" id="kpis" aria-label="Indicateurs clés"></section>
 
   <div class="grid">
@@ -185,11 +192,11 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
 </main>
 <div id="tip" role="tooltip"></div>
 
-<script src="manuels.js?v=2026112502"></script>
+<script src="manuels.js?v=2026112503"></script>
 <script type="module">
-import { initBus, derive, STEPS } from "./tickets.js?v=2026112502";
-import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily, getDir, setDir, DIR_DEFAULT, finance } from "./perf.js?v=2026112502";
-import { mountSwitch } from "./mode-switch.js?v=2026112502";
+import { initBus, derive, STEPS } from "./tickets.js?v=2026112503";
+import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily, getDir, setDir, DIR_DEFAULT, finance } from "./perf.js?v=2026112503";
+import { mountSwitch } from "./mode-switch.js?v=2026112503";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TREES = window.TREES || {}, RUB = Object.keys(TREES), rubName = k => (TREES[k] || {}).t || k;
@@ -456,6 +463,8 @@ function renderDmaic(list, S, F, byTech, byCat){
       + it("Qualité", `SLA <b>${pct(S.slaH)}</b> · 1er contact ${pct(S.fcrH)} · escalade ${pct(S.escH)}`)
       + it("Satisfaction", S.csatH ? `<b>${S.csatH.toFixed(2).replace(".", ",")} / 5</b>` : "à mesurer")
       + it("Coût par ticket", `<b>${eur(F.parTicketH, 2)}</b>`)
+      + it("Référence humaine", (() => { const hm = list.filter(t => (t.joueur || "").startsWith("humain") && t.closed), hh = hm.filter(t => t.mode !== "avec_ia"), ok = hm.filter(t => t.verdict === "juste").length;
+          return hm.length ? `<b>${hm.length}</b> ticket${hm.length>1?"s":""} traité${hm.length>1?"s":""} par un humain dans le simulateur · sans IA ${fmt(hh.length ? hh.reduce((x,t)=>x+t.duree_s,0)/hh.length : null)} · ${Math.round(ok/hm.length*100)} % de diagnostics justes` : `à mesurer : simulateur, mode « Technicien humain »`; })())
       + it("Données", `${S.nH} tickets sans IA clôturés · ${$("fPer").selectedOptions[0].text.toLowerCase()} · ${isDemo() && $("fDemo").checked ? "historique fictif inclus" : "tickets enregistrés"}`)),
     card("A", "Analyser", "Où se perd le temps ?", "#8A5A00",
       it("Phases les plus longues", topPh.length ? topPh.map(p => `<b>${p.t}</b> : ${fmt(p.h)} (${Math.round(p.h / totH * 100)} %)`).join("<br>") : "à mesurer")

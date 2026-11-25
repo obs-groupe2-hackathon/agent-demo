@@ -176,7 +176,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['event_id', 'ticket_id', 'type', 'auteur', 'texte', 'valeur', 'tokens', 'cout_usd', 't_ms', 'cree_le', 'donnee_fictive'])
         && request.resource.data.event_id is string && request.resource.data.event_id.size() <= 40
         && request.resource.data.ticket_id is string && request.resource.data.ticket_id.size() <= 40
-        && request.resource.data.type in ['message', 'etape', 'statut', 'ia', 'mode', 'avis']
+        && request.resource.data.type in ['message', 'etape', 'statut', 'ia', 'mode', 'avis', 'verdict']
         && request.resource.data.auteur in ['client', 'technicien', 'ia', 'systeme']
         && request.resource.data.texte is string && request.resource.data.texte.size() <= 2000
         && request.resource.data.valeur is string && request.resource.data.valeur.size() <= 200
