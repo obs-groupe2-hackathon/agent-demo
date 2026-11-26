@@ -1,7 +1,7 @@
 /* Espace client du portail : connexion, interrupteur « Mode démo / Cas réel », demandes et chat en direct avec le technicien.
    Mode démo : bouton D (identité fictive), scénarios de démo et réponses du client proposées. Cas réel : rien de tout cela.
    S'affiche en fenêtre sur le portail, ou en page complète sur mes-demandes.html (élément #ec-page). */
-import { initBus, derive, STATUS, fmtS } from "./tickets.js?v=2026112504";
+import { initBus, derive, STATUS, fmtS } from "./tickets.js?v=2026112601";
 
 const LS_ID = "novalia.client", LS_MODE = "novalia.mode";
 const $ = id => document.getElementById(id);
@@ -291,7 +291,7 @@ function restoreState(s, keepScroll) {
 }
 function chat(t, page) {
   const techName = (t.events.slice().reverse().find(e => e.type === "message" && e.auteur === "technicien") || {}).valeur;
-  const state = t.status === "nouveau" ? "En attente d'un technicien…" : t.closed ? STATUS[t.status] : `${techName || "Un technicien"} suit votre demande`;
+  const state = t.status === "nouveau" ? "En attente d'un technicien…" : t.status === "escalade" ? "Transmise à un technicien de niveau 2" : t.closed ? STATUS[t.status] : `${techName || "Un technicien"} suit votre demande`;
   const msgs = t.messages.map(e => e.type === "statut" ? `<div class="ec-m sys">${esc(e.texte)}</div>`
     : e.auteur === "client" ? `<div class="ec-m me"><span class="w">Vous<span>${esc(when(e.t_ms))}</span></span>${esc(e.texte)}</div>`
     : `<div class="ec-m tech"><span class="w">${esc(e.valeur || "Technicien")} · technicien Novalia<span>${esc(when(e.t_ms))}</span></span>${esc(e.texte).replace(/\n/g, "<br>")}</div>`).join("");

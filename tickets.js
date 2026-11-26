@@ -2,8 +2,8 @@
    Firebase Firestore en temps réel (collections « tickets » et « ticket_events », création seule, rien d'effaçable).
    Repli automatique en local (même navigateur : localStorage + BroadcastChannel) si Firestore est indisponible.
    L'état d'un ticket se déduit de ses événements : messages, étapes du processus, statuts, appels IA. */
-import { firebaseConfig } from "./firebase-config.js?v=2026112504";
-import { isFirebaseConfigured } from "./llm.js?v=2026112504";
+import { firebaseConfig } from "./firebase-config.js?v=2026112601";
+import { isFirebaseConfigured } from "./llm.js?v=2026112601";
 
 export const STEPS = [
   { k: "lecture", t: "Lire la demande" }, { k: "securite", t: "Cas sensible ?" }, { k: "cadrage", t: "Demande claire ?" },
@@ -11,7 +11,7 @@ export const STEPS = [
   { k: "cloture", t: "Clôture" }
 ];
 export const STATUS = {
-  nouveau: "Nouveau", en_cours: "En cours", attente_client: "Attente client", resolu: "Résolu", escalade: "Escaladé", qualifie: "Demande qualifiée"
+  nouveau: "Nouveau", en_cours: "En cours", attente_client: "Attente client", resolu: "Résolu", escalade: "Escaladé · attente N2", qualifie: "Demande qualifiée"
 };
 // Horloge : le simulateur injecte window.__simClock (horloge virtuelle) pour des durées justes en lecture accélérée.
 export const clock = () => (typeof window !== "undefined" && typeof window.__simClock === "function") ? window.__simClock() : Date.now();
@@ -118,33 +118,50 @@ export function initBus() {
 export function derive(ticket, allEvents) {
   const ev = allEvents.filter(e => e.ticket_id === ticket.ticket_id).sort((a, b) => a.t_ms - b.t_ms);
   const v = ticket.vitesse || 1, sim = ms => ms * v / 1000;
-  let status = "nouveau", step = null, mode = "sans_ia", firstTech = null, end = null;
+  // Niveaux : un ticket escaladé passe au niveau 2 (file N2). Le cycle du niveau 1 s'arrête à l'escalade (durée N1) ;
+  // le ticket reste ouvert jusqu'à ce qu'un technicien N2 le résolve, le qualifie ou le transmette.
+  let status = "nouveau", step = null, mode = "sans_ia", firstTech = null, end = null, escT = null, n2Start = null, techN1 = null, techN2 = null;
   const phases = {}, stepsSeen = [];
   let tokens = 0, cost = 0, iaCalls = 0, csat = null, avis = "", verdict = null, joueur = null;
   ev.forEach(e => {
-    if (e.type === "message" && e.auteur === "technicien" && firstTech === null) { firstTech = e.t_ms; if (status === "nouveau") status = "en_cours"; }
-    if (e.type === "statut") { status = e.valeur; if (["resolu", "escalade", "qualifie"].includes(e.valeur)) end = e.t_ms; }
+    if (e.type === "message" && e.auteur === "technicien") {
+      if (firstTech === null) { firstTech = e.t_ms; if (status === "nouveau") status = "en_cours"; }
+      if (escT === null) techN1 = techN1 || e.valeur || null; else if (!techN2) techN2 = e.valeur || null;
+    }
+    if (e.type === "statut") {
+      status = e.valeur;
+      if (e.valeur === "escalade" && escT === null) escT = e.t_ms;
+      if (e.valeur === "en_cours" && escT !== null && n2Start === null) n2Start = e.t_ms;
+      if (["resolu", "qualifie"].includes(e.valeur)) end = e.t_ms;
+      if (e.valeur === "escalade" && end !== null) end = null;
+    }
     if (e.type === "mode") mode = e.valeur === "avec_ia" ? "avec_ia" : "sans_ia";
     if (e.type === "ia") { tokens += e.tokens; cost += e.cout_usd; iaCalls++; }
     if (e.type === "verdict") { verdict = e.valeur; joueur = e.texte; }
     if (e.type === "avis") { const n = Number(e.valeur); if (n >= 1 && n <= 5) { csat = n; avis = e.texte; } }
     if (e.type === "etape") { stepsSeen.push({ k: e.valeur, t: e.t_ms }); step = e.valeur; if (status === "nouveau") status = "en_cours"; }
   });
-  stepsSeen.forEach((s, i) => { const nx = stepsSeen[i + 1] ? stepsSeen[i + 1].t : (end || (s.k === "cloture" ? s.t : clock())); phases[s.k] = (phases[s.k] || 0) + sim(nx - s.t); });
-  const closed = end !== null;
+  // phases du niveau 1 uniquement (jusqu'à l'escalade) : comparables d'un ticket à l'autre
+  const endN1 = escT || end;
+  const n1Steps = stepsSeen.filter(s => escT === null || s.t < escT);
+  n1Steps.forEach((s, i) => { const nx = n1Steps[i + 1] ? n1Steps[i + 1].t : (endN1 || (s.k === "cloture" ? s.t : clock())); phases[s.k] = (phases[s.k] || 0) + sim(nx - s.t); });
+  if (escT !== null && n2Start === null && status === "escalade") step = null;
+  const closed = end !== null, escalade = escT !== null;
   return {
     ...ticket, events: ev, status, step, mode, phases, tokens, cost, iaCalls, closed, csat, avis, verdict, joueur,
+    escalade, niveau: escalade ? 2 : 1, n2_pris: n2Start !== null, cycle_n1_clos: escalade || closed, technicien_n1: techN1, technicien_n2: techN2,
+    attente_n2_s: escalade ? sim((n2Start || end || clock()) - escT) : null, duree_totale_s: sim((end || clock()) - ticket.t_ms),
     messages: ev.filter(e => e.type === "message" || (e.type === "statut" && e.texte)),
     prise_en_charge_s: firstTech ? sim(firstTech - ticket.t_ms) : null,
-    duree_s: sim((end || clock()) - ticket.t_ms),
-    premier_contact: closed && status === "resolu" && !ev.some(e => e.type === "statut" && e.valeur === "escalade")
+    duree_s: sim((endN1 || clock()) - ticket.t_ms),
+    premier_contact: closed && status === "resolu" && !escalade
   };
 }
 
 /* ----- Indicateurs opérationnels ----- */
 export function kpis(list) {
   const n = list.length, by = s => list.filter(t => t.status === s).length;
-  const closed = list.filter(t => t.closed), avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const closed = list.filter(t => t.cycle_n1_clos), avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   const phaseAvg = (sub, k) => avg(sub.filter(t => t.phases[k] > 0).map(t => t.phases[k]));
   const H = list.filter(t => t.mode === "sans_ia"), A = list.filter(t => t.mode === "avec_ia");
   return {
@@ -153,7 +170,8 @@ export function kpis(list) {
     resolution: avg(closed.map(t => t.duree_s)),
     premier_contact: closed.length ? closed.filter(t => t.premier_contact).length / closed.length : null,
     phases: STEPS.map(s => ({ ...s, h: phaseAvg(H, s.k), a: phaseAvg(A, s.k) })),
-    resH: avg(H.filter(t => t.closed).map(t => t.duree_s)), resA: avg(A.filter(t => t.closed).map(t => t.duree_s)),
+    resH: avg(H.filter(t => t.cycle_n1_clos).map(t => t.duree_s)), resA: avg(A.filter(t => t.cycle_n1_clos).map(t => t.duree_s)),
+    attenteN2: list.filter(t => t.status === "escalade").length, n2EnCours: list.filter(t => t.niveau === 2 && t.n2_pris && !t.closed).length,
     tokens: list.reduce((x, t) => x + t.tokens, 0), cost: list.reduce((x, t) => x + t.cost, 0)
   };
 }

@@ -50,6 +50,12 @@ header.top{background:var(--navy);color:#fff;border-bottom:4px solid var(--acc)}
 h2{font-size:15px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut)}
 /* file */
 .filters{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.qtools{display:grid;gap:6px;margin-bottom:8px}.qtools input,.qtools select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;min-height:38px;font:inherit;font-size:14px;background:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.qcount{font-size:12px;color:var(--mut);margin:-2px 0 6px}
+.lv{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:middle;background:#EEF2FF;color:#3B3B98}.lv.n2{background:#F1ECFF;color:var(--ia)}
+.lvhd{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:#333;color:#fff}.lvhd.n2{background:#5B3FB0}
+mark{background:#FFE7A3;color:inherit;border-radius:3px;padding:0 1px}
 .filters button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:13px}
 .filters button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
 .q{max-height:calc(100vh - 330px);min-height:240px;overflow:auto}
@@ -125,10 +131,10 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112504"></script>
+<script src="nav.js?v=2026112601"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Back-office technicien</small></span>
-  <label for="tech">Technicien</label><select id="tech"></select>
+  <label for="tech">Technicien</label><select id="tech"></select><span class="lvhd" id="techLv" aria-live="polite"></span>
   <span class="iasw" role="group" aria-label="Assistance IA"><span style="font-size:13px;color:#ccc">Assistance IA</span><button type="button" data-ia="sans_ia" aria-pressed="true">Non</button><button type="button" data-ia="avec_ia" aria-pressed="false">Oui</button></span>
   <span id="swHost"></span>
   <span id="busState" class="chip">Connexion…</span>
@@ -151,8 +157,13 @@ body.reel .demo{background:#2B2B2B;color:#fff}
   <section class="panel q-col" aria-labelledby="qT">
     <h2 id="qT">File des tickets</h2>
     <div class="filters" role="group" aria-label="Filtrer les tickets">
-      <button type="button" data-f="active" aria-pressed="true">Actifs</button><button type="button" data-f="todo" aria-pressed="false">À traiter</button><button type="button" data-f="closed" aria-pressed="false">Clôturés</button><button type="button" data-f="all" aria-pressed="false">Tous</button>
+      <button type="button" data-f="active" aria-pressed="true">Actifs</button><button type="button" data-f="todo" aria-pressed="false">À traiter</button><button type="button" data-f="n2" aria-pressed="false">Niveau 2</button><button type="button" data-f="closed" aria-pressed="false">Clôturés</button><button type="button" data-f="all" aria-pressed="false">Tous</button>
     </div>
+    <div class="qtools">
+      <label class="sr" for="qSearch">Rechercher dans les tickets</label><input type="search" id="qSearch" placeholder="Rechercher : client, n° de ticket, mot du chat…" autocomplete="off">
+      <label class="sr" for="qTech">Filtrer par technicien</label><select id="qTech"></select>
+    </div>
+    <p class="qcount" id="qCount" aria-live="polite"></p>
     <button type="button" class="btn s demo-only" id="newDemo" style="width:100%;margin-bottom:8px;min-height:36px;padding:5px 12px;font-size:13.5px">+ Ticket de démo (client fictif)</button>
     <div class="q" id="queue"></div>
   </section>
@@ -161,13 +172,13 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 
 </div>
 
-<script src="manuels.js?v=2026112504"></script>
-<script src="scenarios.js?v=2026112504"></script>
-<script type="module" src="ia.js?v=2026112504"></script>
+<script src="manuels.js?v=2026112601"></script>
+<script src="scenarios.js?v=2026112601"></script>
+<script type="module" src="ia.js?v=2026112601"></script>
 <script type="module">
-import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112504";
-import { isDemo, getSLA } from "./perf.js?v=2026112504";
-import { mountSwitch } from "./mode-switch.js?v=2026112504";
+import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112601";
+import { isDemo, getSLA, techLevels, normDir, setDir } from "./perf.js?v=2026112601";
+import { mountSwitch } from "./mode-switch.js?v=2026112601";
 const L = window.L, TREES = window.TREES, SCN = window.SCN;
 const LID = {}; Object.keys(L).forEach((k,i)=>{ LID[k] = "PT-" + String(i+1).padStart(3,"0"); });
 const leaf = {}; Object.keys(TREES).forEach(t=>Object.values(TREES[t].n).forEach(n=>n.o.forEach(o=>{ if (L[o[1]]) leaf[o[1]] = t; })));
@@ -186,10 +197,29 @@ mountSwitch($("swHost"), d => {
 
 let bus = null, cur = params.get("ticket") || null, filter = "active";
 /* ----- technicien et mode IA ----- */
+/* Techniciens et niveaux : définis dans les paramètres du tableau de l'excellence opérationnelle (Firebase), copie locale en secours.
+   N1 : premier niveau (nouveaux tickets). N2 : experts qui reprennent les tickets escaladés. */
 let techs = safe(()=>JSON.parse(localStorage.getItem("novalia.jeu.techniciens")), null) || ["Camille","Yanis","Léa"];
-const techSel = $("tech"); techSel.innerHTML = techs.map(t=>`<option>${esc(t)}</option>`).join("");
-techSel.value = safe(()=>localStorage.getItem("novalia.jeu.technicien"), null) || techs[0];
+let levels = techLevels();
+if (!techs.some(n => levels[n])) levels = Object.fromEntries(techs.map((n, i) => [n, i === techs.length - 1 && techs.length > 1 ? 2 : 1])); // même règle par défaut que les paramètres
+const techSel = $("tech");
+const lvOf = n => levels[n] === 2 ? 2 : 1;
+const n2Names = () => techs.filter(n => lvOf(n) === 2);
+function fillTechs(){
+  const keep = techSel.value || safe(()=>localStorage.getItem("novalia.jeu.technicien"), null);
+  const grp = lv => techs.filter(n => lvOf(n) === lv).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  techSel.innerHTML = `<optgroup label="Niveau 1">${grp(1)}</optgroup>` + (n2Names().length ? `<optgroup label="Niveau 2">${grp(2)}</optgroup>` : "");
+  techSel.value = techs.includes(keep) ? keep : techs[0];
+  const q = $("qTech"), qv = q.value;
+  q.innerHTML = `<option value="">Tous les techniciens</option><option value="__moi">Mes tickets</option><option value="__aucun">Non attribués</option>` + techs.map(n => `<option value="${esc(n)}">${esc(n)} (N${lvOf(n)})</option>`).join("");
+  q.value = [...q.options].some(o => o.value === qv) ? qv : "";
+  showLv();
+}
+function showLv(){ const lv = lvOf(techSel.value), el = $("techLv"); el.textContent = "Niveau " + lv; el.className = "lvhd" + (lv === 2 ? " n2" : ""); }
+techSel.addEventListener("change", () => { safe(() => localStorage.setItem("novalia.jeu.technicien", techSel.value)); showLv(); safe(render); });
+fillTechs();
 const techName = () => techSel.value;
+const myLevel = () => lvOf(techSel.value);
 let iaMode = params.get("ia") === "1" ? "avec_ia" : "sans_ia";
 function setIA(m){ iaMode = m; document.querySelectorAll("[data-ia]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.ia === m)); render(); }
 document.querySelectorAll("[data-ia]").forEach(b=>b.onclick=()=>setIA(b.dataset.ia)); setIA(iaMode);
@@ -203,6 +233,7 @@ initBus().then(b => {
   const s = $("busState"); s.textContent = b.mode === "firestore" ? "Temps réel : Firebase" : "Temps réel : local (ce navigateur)"; s.className = "chip " + (b.mode === "firestore" ? "on" : "off");
   if (b.mode !== "firestore") s.title = "Firestore indisponible ou règles non publiées : le client et le technicien doivent être dans le même navigateur (ex. le simulateur).";
   b.onChange(render); render();
+  b.loadParams().then(r => { if (!r) return; try { const d = normDir(JSON.parse(r.contenu)); if (d.techs.length) { techs = d.techs.map(t => t.nom); levels = Object.fromEntries(d.techs.map(t => [t.nom, t.niveau])); safe(() => { localStorage.setItem("novalia.jeu.techniciens", JSON.stringify(techs)); localStorage.setItem("novalia.techniciens.niveaux", JSON.stringify(levels)); }); fillTechs(); render(); } } catch {} }).catch(() => {});
 });
 setInterval(() => { if (bus) { tickTimers(); } }, 1000);
 
@@ -211,10 +242,21 @@ const current = () => all().find(t => t.ticket_id === cur);
 
 /* ----- file ----- */
 document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed", x===b)); renderQueue(); });
+const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const hayOf = t => norm([t.ticket_id, t.client_prenom, t.client_nom, t.client_email, t.client_numero, (TREES[t.rubrique]||{}).t, t.rubrique, t.sujet, t.contexte, STATUS[t.status], t.technicien_n1, t.technicien_n2, "niveau " + t.niveau, "N" + t.niveau, ...t.events.filter(e => e.type === "message" || e.type === "avis" || (e.type === "statut" && e.texte)).map(e => e.texte)].join(" "));
+const hl = (txt, terms) => { let h = esc(txt); terms.forEach(w => { if (w.length < 2) return; const re = new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").split("").map(c => c === "e" ? "[eéèêë]" : c === "a" ? "[aàâä]" : c === "i" ? "[iîï]" : c === "o" ? "[oôö]" : c === "u" ? "[uùûü]" : c === "c" ? "[cç]" : c).join("") + ")", "gi"); h = h.replace(re, "<mark>$1</mark>"); }); return h; };
+$("qSearch").addEventListener("input", () => renderQueue());
+$("qTech").addEventListener("change", () => renderQueue());
 function renderQueue(){
-  const L2 = all().filter(t => filter === "all" ? true : filter === "todo" ? t.status === "nouveau" : filter === "active" ? !t.closed : t.closed);
+  const terms = norm($("qSearch").value).split(/\s+/).filter(Boolean), qt = $("qTech").value, me = techName();
+  const inView = t => filter === "all" ? true : filter === "todo" ? (myLevel() === 2 ? t.status === "escalade" : t.status === "nouveau") : filter === "n2" ? t.niveau === 2 && !t.closed : filter === "active" ? !t.closed : t.closed;
+  const techOk = t => !qt ? true : qt === "__aucun" ? !t.technicien_n1 : (qt === "__moi" ? [t.technicien_n1, t.technicien_n2].includes(me) : [t.technicien_n1, t.technicien_n2].includes(qt));
+  const L2 = all().filter(t => inView(t) && techOk(t) && (!terms.length || (h => terms.every(w => h.includes(w)))(hayOf(t))));
+  $("qCount").textContent = `${L2.length} ticket${L2.length > 1 ? "s" : ""}${terms.length || qt ? " trouvé" + (L2.length > 1 ? "s" : "") : ""}`;
+  const who = t => [t.technicien_n1, t.technicien_n2].filter(Boolean).join(" → ");
+  const hit = t => { if (!terms.length) return ""; const m = t.events.find(e => e.type === "message" && terms.every(w => norm(e.texte).includes(w))); return m ? `<small style="font-style:italic">« ${hl(m.texte.slice(0, 90), terms)} »</small>` : ""; };
   $("queue").innerHTML = L2.map(t => `<button type="button" class="tk" data-id="${esc(t.ticket_id)}"${t.ticket_id===cur?' aria-current="true"':""}>
-    <b>${esc(t.ticket_id)} · ${esc(t.client_prenom)} ${esc(t.client_nom)}</b><small>${esc((TREES[t.rubrique]||{}).t || t.rubrique)} · ${esc(t.sujet.slice(0,60))}</small>
+    <b>${hl(t.ticket_id + " · " + t.client_prenom + " " + t.client_nom, terms)}${t.niveau === 2 ? '<span class="lv n2">N2</span>' : ""}</b><small>${hl(((TREES[t.rubrique]||{}).t || t.rubrique) + " · " + t.sujet.slice(0,60), terms)}</small>${who(t) ? `<small>Technicien : ${hl(who(t), terms)}</small>` : ""}${hit(t)}
     <span class="row"><span class="st ${t.status}">${STATUS[t.status]||t.status}</span><span class="age" data-age="${t.t_ms}" data-v="${t.vitesse||1}" data-end="${t.closed?1:0}">${fmtS(t.duree_s)}</span></span></button>`).join("") || `<p class="empty">Aucun ticket dans cette vue.<br>Ouvrez une demande depuis le portail.</p>`;
   $("queue").querySelectorAll(".tk").forEach(b => b.onclick = () => { cur = b.dataset.id; render(); });
 }
@@ -279,7 +321,16 @@ const A = {
     await step("cloture"); await status("attente_client", "Solution envoyée : en attente de votre confirmation."); },
   async resolu(){ const t = current(); await say(`Parfait, ${t.client_prenom}. Je clôture votre demande. N'hésitez pas à nous recontacter si besoin. Bonne journée !`); await status("resolu", "Demande résolue et clôturée."); },
   async reprendre(){ U(cur).choice = null; await status("en_cours", ""); await step("causes"); },
-  async n2(){ await say("Je transmets votre demande à un technicien de niveau 2, qui reprend le diagnostic avec vous."); await status("escalade", "Demande escaladée au niveau 2."); }
+  async n2(){
+    const t = current();
+    if (t && t.niveau === 2) { await say("Votre demande nécessite une intervention de notre service expert : je la transmets avec tout l'historique, il vous recontacte rapidement."); await status("qualifie", "Demande transmise au service expert par le niveau 2."); return; }
+    const n2 = n2Names(); await say(`Je transmets votre demande à un technicien de niveau 2${n2.length ? " (" + n2.join(", ") + ")" : ""}, qui reprend le diagnostic avec vous.`); await status("escalade", "Demande escaladée au niveau 2.");
+  },
+  async prendreN2(){
+    const t = current(); await status("en_cours", `Pris en charge par ${techName()}, technicien de niveau 2.`);
+    await say(`Bonjour ${t.client_prenom} ${t.client_nom}, je suis ${techName()}, technicien de niveau 2 chez Novalia. Je reprends votre demande ${t.ticket_id} avec l'historique de mon collègue.`);
+    U(t.ticket_id).choice = null; await step("causes");
+  },
 };
 
 /* ----- mode démo : prompteur, réponses du client simulées, tickets de démo ----- */
@@ -356,7 +407,13 @@ function aiBox(u, html){
 function procPanel(t){
   const u = U(t.ticket_id), a = u.ia, k = t.step;
   const lastClient = [...t.events].reverse().find(e=>e.type==="message"); const clientReplied = lastClient && lastClient.auteur === "client";
-  if (t.closed) return `<p class="phase">Ticket clôturé</p><p class="qq">${STATUS[t.status]}</p><p class="qh">Durée totale : ${fmtS(t.duree_s)} · prise en charge en ${fmtS(t.prise_en_charge_s)}${t.tokens?` · ${t.tokens} tokens IA`:""}</p>` + (t.csat ? `<p class="qh" style="color:#B07A00;font-weight:700">Avis du client : ${"★".repeat(t.csat)}${"☆".repeat(5-t.csat)}${t.avis ? ` · « ${esc(t.avis)} »` : ""}</p>` : `<p class="qh">Avis du client : en attente (le client note l'aide reçue depuis son espace).</p>`);
+  if (t.closed) return `<p class="phase">Ticket clôturé</p><p class="qq">${STATUS[t.status]}</p>${t.escalade ? `<p class="qh">Escaladé au niveau 2 : <b>${esc(t.technicien_n1 || "–")}</b> (N1, ${fmtS(t.duree_s)}) puis <b>${esc(t.technicien_n2 || "–")}</b> (N2, après ${fmtS(t.attente_n2_s)} d'attente).</p>` : ""}<p class="qh">Durée totale : ${fmtS(t.duree_totale_s)} · prise en charge en ${fmtS(t.prise_en_charge_s)}${t.tokens?` · ${t.tokens} tokens IA`:""}</p>` + (t.csat ? `<p class="qh" style="color:#B07A00;font-weight:700">Avis du client : ${"★".repeat(t.csat)}${"☆".repeat(5-t.csat)}${t.avis ? ` · « ${esc(t.avis)} »` : ""}</p>` : `<p class="qh">Avis du client : en attente (le client note l'aide reçue depuis son espace).</p>`);
+  if (t.status === "escalade") {
+    const why = [...t.events].reverse().find(e => e.type === "statut" && e.valeur === "escalade"), n2 = n2Names();
+    const head = `<p class="phase">Niveau 2 · en attente</p><p class="qq">Ticket escaladé au niveau 2</p><p class="qh">Traité au niveau 1 par <b>${esc(t.technicien_n1 || "–")}</b> en ${fmtS(t.duree_s)}. ${esc(why ? why.texte : "")} En attente depuis ${fmtS(t.attente_n2_s)}.</p>`;
+    if (myLevel() === 2) return head + `<p class="qh">Relisez l'échange ci-contre : les causes et questions déjà posées sont dans le chat.</p><div class="acts"><button class="btn p" data-a="prendreN2">Prendre en charge (niveau 2)</button></div>`;
+    return head + `<p class="qh">Réservé aux techniciens de niveau 2${n2.length ? " : <b>" + n2.map(esc).join(", ") + "</b>" : ""}. Choisissez un technicien N2 dans la liste « Technicien » en haut pour reprendre ce ticket.${n2.length ? "" : " Aucun technicien N2 n'est défini : ajoutez-en un dans les paramètres du tableau de l'excellence opérationnelle."}</p>`;
+  }
   if (!k) return `<p class="phase">Nouveau ticket</p><p class="qq">Prendre en charge la demande</p><p class="qh">Mode : <b>${iaMode==="avec_ia"?"avec assistance IA":"sans IA"}</b> (réglable en haut). Le chronomètre des phases démarre.</p>${t.contexte?`<p class="ctx">Parcours déjà fait par le client : ${esc(t.contexte)}</p>`:""}<div class="acts"><button class="btn p" data-a="prendre">Prendre en charge</button></div>`;
   if (k === "lecture") return `<p class="phase">Étape 1 · Lire la demande</p><p class="qq">Lisez la demande et le parcours du client</p>
     ${aiBox(u, a ? `<b>Analyse IA prête</b> : ${a.sensible?"cas sensible probable":"pas de signe de danger"} · ${a.claire?"demande claire":"demande floue"} · ${a.candidats.length} cause(s) candidate(s). <span class="m2">${(a.tokensIn||0)+(a.tokensOut||0)} tokens · ${esc(a.model)}</span>` : "")}
@@ -386,9 +443,9 @@ function procPanel(t){
     return `<p class="phase">Étape 6 · Diagnostic</p><p class="qq">Quelle solution envoyer ?</p><p class="qh">La marche à suivre vient de la fiche du manuel.</p>
     ${aiBox(u, top ? `<b>Recommandation IA${u.ia2?" (après la réponse du client)":""} :</b> ${esc(label(top))}` : "")}
     <div class="fiches">${u.causes.map(x=>ch(x, `<span class="code">${LID[x]}</span> ${esc(L[x][0])}${expTag(t,x)}`, esc(L[x][1]), u.choice===x, x===top)).join("")}</div>
-    <div class="acts"><button class="btn d" data-a="n2">Aucune ne convient : escalader</button><button class="btn p" data-a="solution" ${u.choice?"":"disabled"}>Envoyer la solution</button></div>`; }
+    <div class="acts"><button class="btn d" data-a="n2">${t.niveau === 2 ? "Aucune ne convient : transmettre au service expert" : "Aucune ne convient : escalader au N2"}</button><button class="btn p" data-a="solution" ${u.choice?"":"disabled"}>Envoyer la solution</button></div>`; }
   if (k === "cloture") return `<p class="phase">Étape 7 · Clôture</p><p class="qq">Le client confirme-t-il ?</p><p class="qh">${clientReplied ? `Dernier message du client : « ${esc(lastClient.texte)} »` : "En attente de la réponse du client…"}</p>
-    <div class="acts"><button class="btn s" data-a="reprendre">Ça ne marche pas : reprendre</button><button class="btn d" data-a="n2">Escalader au niveau 2</button><button class="btn p" data-a="resolu">Clôturer : résolu</button></div>`;
+    <div class="acts"><button class="btn s" data-a="reprendre">Ça ne marche pas : reprendre</button><button class="btn d" data-a="n2">${t.niveau === 2 ? "Transmettre au service expert" : "Escalader au niveau 2"}</button><button class="btn p" data-a="resolu">Clôturer : résolu</button></div>`;
   return "";
 }
 function renderTicket(){
@@ -444,7 +501,7 @@ function renderKpis(){
   const T = (v, l, cls="") => `<div class="st2 ${cls}"><b>${v}</b><span>${l}</span></div>`;
   const G = (name, tiles) => `<div class="sg" role="group" aria-label="${name}"><i aria-hidden="true">${name}</i>${tiles.join("")}</div>`;
   $("kpis").innerHTML = [
-    G("File", [T(K.n, "tickets"), T(K.nouveau, "à traiter"), T(K.en_cours + K.attente, "en cours"), T(K.resolu, "résolus"), T(K.escalade + K.qualifie, "escaladés ou transmis")]),
+    G("File", [T(K.n, "tickets"), T(K.nouveau, "à traiter"), T(K.en_cours + K.attente, "en cours"), T(K.resolu, "résolus"), T(K.attenteN2, "en attente N2"), T(K.qualifie + list.filter(t => t.escalade).length, "escaladés ou transmis")]),
     G("Délais", [T(fmtS(K.prise_en_charge), "prise en charge"), T(fmtS(K.resolution), "durée de résolution"), T(pct(inSla), `en moins de ${sla.resolution_min} min (SLA)`)]),
     G("Qualité", [T(pct(K.premier_contact), "résolus au 1er contact"), T(csat === null ? "–" : `<span class="star">★</span> ${csat.toFixed(1).replace(".", ",")}`, `satisfaction (${rated.length} avis)`)]),
     G("IA", [T(gain, "durée avec l'IA vs sans", "dark"), T(K.cost ? (K.cost*0.92*100).toFixed(2).replace(".", ",")+" c€" : "0 c€", "coût IA cumulé")])
@@ -455,7 +512,7 @@ function render(){ if (!bus) return; renderQueue(); renderTicket(); renderKpis()
 /* ----- pilotage par le simulateur ----- */
 window.SimAPI = {
   async open(id){ for (let i=0;i<50 && !all().find(t=>t.ticket_id===id);i++) await new Promise(r=>setTimeout(r,100)); cur = id; render(); },
-  setMode(m){ setIA(m); }, setPrompter(on){ window.__noPrompt = !on; render(); }, setTech(n){ if (![...techSel.options].some(o=>o.value===n)) techSel.add(new Option(n)); techSel.value = n; },
+  setMode(m){ setIA(m); }, setPrompter(on){ window.__noPrompt = !on; render(); }, setTech(n){ if (!techs.includes(n)) { techs.push(n); fillTechs(); } techSel.value = n; showLv(); },
   async act(name, arg){
     const u = U(cur);
     if (name === "cadrage" || name === "question") { if (name === "question") u.qdraft = arg; else u.cdraft = arg; renderTicket(); await new Promise(r=>setTimeout(r,500)); u.qdraft = ""; u.cdraft = ""; return A[name](arg); }
