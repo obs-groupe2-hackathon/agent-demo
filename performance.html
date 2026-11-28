@@ -53,6 +53,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}thead th{border-top:0;color:var(--mut);font-weight:600}
 .tw{overflow:auto}
+#pT td,#pT th,#pW td,#pW th,#sQ td,#sQ th,#sCh td,#sPr td{text-align:left}#pT .n,#pW .n,#sQ .n,#sCh .n,#sPr .n{text-align:right}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
 .pill.ok{color:var(--ok);background:var(--ok-l)}.pill.warn{color:var(--warn);background:var(--warn-l)}.pill.bad{color:var(--bad);background:var(--bad-l)}.pill.na{color:var(--mut);background:#F1EEEA}
 .mini{display:inline-block;width:70px;height:6px;border-radius:3px;background:var(--grid);vertical-align:middle;margin-right:6px;position:relative;overflow:hidden}
@@ -112,6 +113,7 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
   <div class="grid">
     <section class="card" aria-labelledby="sl1"><h2 id="sl1">Par canal</h2><p class="cs">Volume, première réponse et respect des SLA par canal d'entrée.</p><div class="tw" id="sCh"></div></section>
     <section class="card" aria-labelledby="sl2"><h2 id="sl2">Par priorité contractuelle</h2><p class="cs">Délai d'arrivée sur site comparé au délai du contrat (formule et priorité P1 à P4).</p><div class="tw" id="sPr"></div></section>
+    <section class="card wide" aria-labelledby="sl0"><h2 id="sl0">Supervision des files d'attente</h2><p class="cs">Routage automatique de la console : volume en attente, ancienneté, SLA à risque et agents affectés, par file.</p><div class="tw" id="sQ"></div></section>
     <section class="card wide" aria-labelledby="sl3"><h2 id="sl3">Référence humaine du journal et simulation</h2><p class="cs">248 tickets traités manuellement (journal fourni) : prise en charge et résolution comparées aux délais contractuels. Puis le dernier rejeu du simulateur, sans IA et avec copilote.</p><div class="kpis" id="sBase" style="margin:6px 0 10px"></div><div class="tw" id="sSim"></div></section>
   </div>
 
@@ -213,6 +215,23 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
       <div class="tw" id="team"></div></section>
   </div>
   <p class="hyp">Coûts horaires, lignes de coûts, volume, adoption, gain prévu, objectifs SLA, durées de l'historique fictif, adoption progressive de l'IA et écarts entre techniciens : <b>hypothèses de démonstration</b>, à remplacer par les mesures du jeu de test et des tickets réels. Coût IA : tarif Groq gpt-oss-20b (0,075 $ / 0,30 $ par million de tokens), 1 $ = 0,92 € (hypothèse).</p>
+
+  <h2 class="sec">7 · Fiabilité et vieillissement du parc</h2>
+  <form class="filters" id="pf" onsubmit="return false" style="margin-bottom:10px">
+    <label>Regrouper par<select id="pfG"><option value="fam">Famille d'équipement</option><option value="mod">Famille et modèle</option></select></label>
+    <label>Famille<select id="pfF"><option value="">Toutes</option></select></label>
+    <label>Client<select id="pfC"><option value="">Tous</option></select></label>
+    <label>Période<select id="pfP"><option value="12">12 derniers mois</option><option value="24" selected>24 derniers mois</option><option value="36">36 derniers mois</option><option value="60">Tout l'historique</option></select></label>
+    <label>Seuil de vieillissement (ans)<input type="number" id="pfA" min="1" max="30" value="8"></label>
+    <label>Seuil de pannes sur 12 mois<input type="number" id="pfN" min="1" max="20" value="3"></label>
+  </form>
+  <section class="kpis" id="pK" aria-label="Indicateurs du parc"></section>
+  <div class="grid">
+    <section class="card wide" aria-labelledby="pr1"><h2 id="pr1">Performance et fiabilité par équipement similaire</h2><p class="cs" id="pr1s">Correctifs de la GMAO sur la période, rapportés au temps d'exposition de chaque équipement (depuis sa mise en service si elle est plus récente).</p><div class="tw" id="pT"></div></section>
+    <section class="card" aria-labelledby="pr2"><h2 id="pr2">Taux de panne selon l'âge</h2><p class="cs">Pannes par équipement et par an, par tranche d'âge actuelle.</p><div id="pA"></div><details><summary>Voir les données</summary><div class="tw" id="pAt"></div></details></section>
+    <section class="card" aria-labelledby="pr3"><h2 id="pr3">Pyramide des âges du parc</h2><p class="cs">Nombre d'équipements par tranche d'âge, part au-delà du seuil de vieillissement.</p><div id="pY"></div></section>
+    <section class="card wide" aria-labelledby="pr4"><h2 id="pr4">Équipements à surveiller et candidats au renouvellement</h2><p class="cs">Âge au-delà du seuil, pannes répétées sur 12 mois ou même code défaut répété : recommandation à arbitrer par l'équipe.</p><div class="tw" id="pW"></div></section>
+  </div>
 </main>
 <div id="tip" role="tooltip"></div>
 
@@ -593,7 +612,7 @@ initBus().then(b => {
 <script type="module">
 /* Section 0 : SLA du centre de service B2B (console omnicanale), référence humaine du journal, simulation */
 import { initBus } from "./tickets.js?v=2026112802";
-import { loadCase, b2bList, decideAll, fsState, CHANNELS, CASE_CANAL, REPONSE_H, fmtH, esc } from "./fs-b2b.js?v=2026112802";
+import { loadCase, b2bList, decideAll, fsState, CHANNELS, CASE_CANAL, REPONSE_H, fmtH, esc, QUEUES } from "./fs-b2b.js?v=2026112802";
 const $ = id => document.getElementById(id);
 const pc = x => x === null || x === undefined || !isFinite(x) ? "–" : Math.round(x * 100) + " %";
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -633,6 +652,9 @@ async function renderLive(){
     k(fmtH(avg(res.map(x => x.t.duree_totale_s / 3600))), "délai moyen de résolution", "ouverture → clôture de l'OT") +
     k(X.filter(x => x.d.action === "HORS_CONTRAT" || x.d.couverture === "CAUSE_HORS_CONTRAT").length, "opportunités de devis", "hors contrat ou cause exclue") +
     k(cs.length ? (avg(cs.map(x => x.t.csat))).toFixed(1).replace(".", ",") + " / 5" : "–", "satisfaction client", `${cs.length} avis`);
+  const O = X.filter(x => !x.t.closed);
+  $("sQ").innerHTML = `<table><thead><tr><th>File</th><th>Niveau</th><th class="n">En attente</th><th class="n">Non attribués</th><th class="n">Plus ancien</th><th class="n">À risque · dépassés</th><th class="n">P1</th><th>Agents affectés</th></tr></thead><tbody>${QUEUES.map(q => { const Y = O.filter(x => x.f.file === q.k), ag = [...new Set(Y.map(x => x.f.owner).filter(Boolean))].map(a => (C.interne[a] || {}).prenom || a);
+    return `<tr><td><b>${esc(q.t)}</b><br><span class="cs">${esc(q.d)}</span></td><td>N${q.lv}</td><td class="n">${Y.length}</td><td class="n">${Y.filter(x => !x.f.owner).length}</td><td class="n">${Y.length ? fmtH(Math.max(...Y.map(x => x.f.age)) / 3600) : "–"}</td><td class="n">${Y.filter(x => x.f.state === "risque").length} · ${Y.filter(x => x.f.state === "depasse").length}</td><td class="n">${Y.filter(x => x.d.criticite === "P1").length}</td><td>${esc(ag.join(", ") || "–")}</td></tr>`; }).join("")}</tbody></table>`;
   $("sCh").innerHTML = `<table><thead><tr><th>Canal</th><th class="n">Cas</th><th class="n">Part</th><th class="n">1re réponse moy.</th><th class="n">SLA respectés</th></tr></thead><tbody>${Object.entries(CHANNELS).map(([c, o]) => { const Y = X.filter(x => x.f.ch === c), Yd = Y.filter(x => x.f.done), Yr = Y.filter(x => x.t.prise_en_charge_s !== null);
     return `<tr><td>${o.i} ${o.l}</td><td class="n">${Y.length}</td><td class="n">${pc(X.length ? Y.length / X.length : null)}</td><td class="n">${fmtH(avg(Yr.map(x => x.t.prise_en_charge_s / 3600)))}</td><td class="n">${pc(Yd.length ? Yd.filter(x => x.f.state === "respecte").length / Yd.length : null)}</td></tr>`; }).join("")}</tbody></table>`;
   $("sPr").innerHTML = `<table><thead><tr><th>Priorité</th><th class="n">Cas</th><th class="n">Délai du contrat</th><th class="n">Arrivée moyenne</th><th class="n">Respectés</th></tr></thead><tbody>${["P1", "P2", "P3", "P4"].map(p => { const Y = X.filter(x => x.d.criticite === p), Yi = Y.filter(x => x.f.wo);
@@ -640,6 +662,62 @@ async function renderLive(){
 }
 $("sScope").onchange = renderLive; bus.onChange(() => renderLive()); addEventListener("storage", e => e.key === "novalia.sim.b2b" && renderBase());
 renderBase(); renderLive(); setInterval(renderLive, 20000);
+</script>
+<script type="module">
+/* Section 7 : fiabilité par équipement similaire et vieillissement du parc (GMAO, télésurveillance, référentiel du cas) */
+import { loadCase, FAM, esc } from "./fs-b2b.js?v=2026112802";
+const $ = id => document.getElementById(id);
+const C = await loadCase(), D = C.D, DAY = 86400000, YR = 365.25 * DAY;
+const REF = Math.max(...D.interventions.map(r => Date.parse(r[2])));          // date de référence : dernière donnée GMAO
+const cl = Object.fromEntries(D.clients.map(c => [c.client_id, c]));
+$("pfF").innerHTML += Object.entries(FAM).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+$("pfC").innerHTML += D.clients.map(c => `<option value="${c.client_id}">${esc(c.raison_sociale)}</option>`).join("");
+const corrBy = {}, prevBy = {}, almBy = {};
+D.interventions.forEach(r => { const m = r[3] === "CORRECTIF" ? corrBy : prevBy; (m[r[1]] = m[r[1]] || []).push(r); });
+D.alarmes.forEach(a => { if (a[5] === "APPARITION") (almBy[a[2]] = almBy[a[2]] || []).push(a); });
+const f1 = x => x === null || !isFinite(x) ? "–" : (Math.round(x * 10) / 10).toLocaleString("fr-FR"), f2 = x => x === null || !isFinite(x) ? "–" : x.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+const BK = [[0, 3, "0–3 ans"], [3, 6, "3–6 ans"], [6, 10, "6–10 ans"], [10, 99, "10 ans et plus"]];
+function render(){
+  const per = Number($("pfP").value), start = REF - per * 30.44 * DAY, A = Number($("pfA").value) || 8, N = Number($("pfN").value) || 3;
+  const E = D.equipements.filter(e => (!$("pfF").value || e.famille === $("pfF").value) && (!$("pfC").value || e.client_id === $("pfC").value)).map(e => {
+    const ms = Date.parse(e.date_mise_en_service), age = (REF - ms) / YR, expo = Math.max(0, REF - Math.max(ms, start)) / YR;
+    const c = (corrBy[e.equipement_id] || []).filter(r => Date.parse(r[2]) >= start), c12 = (corrBy[e.equipement_id] || []).filter(r => Date.parse(r[2]) >= REF - 365 * DAY);
+    const codes12 = {}; c12.forEach(r => { if (r[5]) codes12[r[5]] = (codes12[r[5]] || 0) + 1; });
+    return { e, age, expo, corr: c, c12, codes12, prev: (prevBy[e.equipement_id] || []).filter(r => Date.parse(r[2]) >= start).length, alm: (almBy[e.equipement_id] || []).filter(a => Date.parse(a[1]) >= start).length };
+  });
+  const sum = (a, f) => a.reduce((x, y) => x + f(y), 0), avg = (a, f) => a.length ? sum(a, f) / a.length : null;
+  const totC = sum(E, x => x.corr.length), totX = sum(E, x => x.expo);
+  $("pK").innerHTML = [[E.length, "équipements suivis"], [f1(avg(E, x => x.age)) + " ans", "âge moyen du parc"], [Math.round(E.filter(x => x.age >= A).length / Math.max(1, E.length) * 100) + " %", `au-delà de ${A} ans`],
+    [f2(totX ? totC / totX : null), "pannes par équipement et par an"], [totC ? Math.round(totX * 365.25 / totC) + " j" : "–", "MTBF moyen (temps moyen entre pannes)"], [f1(sum(E, x => x.prev) / Math.max(totX, 0.01)), "préventifs par équipement et par an"],
+    [E.filter(x => x.c12.length >= N).length, `équipements à ${N} pannes ou plus sur 12 mois`], [sum(E, x => x.alm), "alarmes de télésurveillance sur la période"]]
+    .map(([b, sp], i) => `<div class="kpi ${i === 3 ? "hero" : ""}"><b>${b}</b><span>${sp}</span></div>`).join("");
+  $("pr1s").textContent = `Correctifs de la GMAO du ${new Date(Math.max(start, Date.parse("2022-01-01"))).toLocaleDateString("fr-FR")} au ${new Date(REF).toLocaleDateString("fr-FR")}, rapportés au temps d'exposition de chaque équipement (depuis sa mise en service si elle est plus récente).`;
+  const key = x => $("pfG").value === "mod" ? x.e.famille + "|" + x.e.fabricant + " " + x.e.modele : x.e.famille;
+  const G = {}; E.forEach(x => (G[key(x)] = G[key(x)] || []).push(x));
+  const rows = Object.entries(G).map(([k, L]) => { const c = sum(L, x => x.corr.length), xp = sum(L, x => x.expo), codes = {}; L.forEach(x => x.corr.forEach(r => { if (r[5]) codes[r[5]] = (codes[r[5]] || 0) + 1; }));
+    const top = Object.entries(codes).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([cd, n]) => { const lib = (D.codes.find(z => z.code === cd && z.famille === L[0].e.famille) || {}).libelle; return `${cd}${lib ? " " + lib : ""} (${n})`; }).join(" · ");
+    return { k, lab: $("pfG").value === "mod" ? `${FAM[k.split("|")[0]]} · ${k.split("|")[1]}` : FAM[k], n: L.length, age: avg(L, x => x.age), old: L.filter(x => x.age >= A).length / L.length, c, rate: xp ? c / xp : null, mtbf: c ? xp * 365.25 / c : null, prev: xp ? sum(L, x => x.prev) / xp : null, alm: xp ? sum(L, x => x.alm) / xp : null, top }; });
+  const fleet = totX ? totC / totX : 0;
+  rows.sort((a, b) => (b.rate || 0) - (a.rate || 0));
+  $("pT").innerHTML = `<table><thead><tr><th>Équipements similaires</th><th class="n">Parc</th><th class="n">Âge moyen</th><th class="n">Au-delà de ${A} ans</th><th class="n">Pannes</th><th class="n">Pannes / éq. / an</th><th class="n">MTBF</th><th class="n">Préventifs / éq. / an</th><th class="n">Alarmes / éq. / an</th><th>Codes défaut les plus fréquents</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.lab)}</b></td><td class="n">${r.n}</td><td class="n">${f1(r.age)} ans</td><td class="n">${Math.round(r.old * 100)} %</td><td class="n">${r.c}</td><td class="n" style="${r.rate > fleet * 1.25 ? "color:#B42318;font-weight:700" : ""}">${f2(r.rate)}${r.rate > fleet * 1.25 ? " ▲" : ""}</td><td class="n">${r.mtbf ? Math.round(r.mtbf) + " j" : "–"}</td><td class="n">${f2(r.prev)}</td><td class="n">${f2(r.alm)}</td><td>${esc(r.top || "–")}</td></tr>`).join("")}</tbody></table><p class="cs">▲ : taux de panne supérieur de plus de 25 % à la moyenne du parc filtré (${f2(fleet)}).</p>`;
+  // tranches d'âge
+  const B = BK.map(([a, b, l]) => { const L = E.filter(x => x.age >= a && x.age < b), c = sum(L, x => x.corr.length), xp = sum(L, x => x.expo); return { l, n: L.length, c, rate: xp ? c / xp : null, mtbf: c ? xp * 365.25 / c : null, old: a >= A }; });
+  const W = Math.max(280, $("pA").clientWidth), H = 190, lw = 110, mx = Math.max(0.01, ...B.map(b => b.rate || 0)) * 1.15;
+  $("pA").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Taux de panne par tranche d'âge">${B.map((b, i) => { const y = 8 + i * 44, w = (b.rate || 0) / mx * (W - lw - 90); return `<text x="${lw - 8}" y="${y + 18}" font-size="13" text-anchor="end" fill="#161616">${b.l}</text><path d="M${lw},${y}h${Math.max(2, w - 4)}a4,4 0 0 1 4,4v20a4,4 0 0 1 -4,4h-${Math.max(2, w - 4)}z" fill="${b.old ? "#B42318" : "#5B3FB0"}"><title>${b.l} : ${f2(b.rate)} panne(s) par équipement et par an, ${b.n} équipements</title></path><text x="${lw + w + 8}" y="${y + 18}" font-size="13" font-weight="700" fill="#161616">${f2(b.rate)} <tspan font-weight="400" fill="#575350">· ${b.n} éq.</tspan></text>`; }).join("")}<line x1="${lw}" x2="${lw}" y1="0" y2="${H}" stroke="#B5AEA6"/></svg><p class="cs" style="margin:2px 0 0"><span style="display:inline-block;width:10px;height:10px;background:#5B3FB0;border-radius:2px"></span> sous le seuil de ${A} ans · <span style="display:inline-block;width:10px;height:10px;background:#B42318;border-radius:2px"></span> tranche au-delà du seuil</p>`;
+  $("pAt").innerHTML = `<table><thead><tr><th>Âge</th><th class="n">Équipements</th><th class="n">Pannes</th><th class="n">Pannes / éq. / an</th><th class="n">MTBF</th></tr></thead><tbody>${B.map(b => `<tr><td>${b.l}</td><td class="n">${b.n}</td><td class="n">${b.c}</td><td class="n">${f2(b.rate)}</td><td class="n">${b.mtbf ? Math.round(b.mtbf) + " j" : "–"}</td></tr>`).join("")}</tbody></table>`;
+  // pyramide des âges
+  const yrs = {}; E.forEach(x => { const y = Math.min(15, Math.floor(x.age)); yrs[y] = (yrs[y] || 0) + 1; });
+  const ym = Math.max(1, ...Object.values(yrs)), W2 = Math.max(280, $("pY").clientWidth), H2 = 180, bw = (W2 - 40) / 16;
+  $("pY").innerHTML = `<svg viewBox="0 0 ${W2} ${H2 + 24}" role="img" aria-label="Pyramide des âges">${Array.from({ length: 16 }, (_, y) => { const v = yrs[y] || 0, h = v / ym * (H2 - 20); return `<rect x="${30 + y * bw + 1}" y="${H2 - h}" width="${bw - 2}" height="${h}" rx="3" fill="${y >= A ? "#B42318" : "#D9730D"}"><title>${y}${y === 15 ? " ans et plus" : " an(s)"} : ${v} équipements</title></rect>${v ? `<text x="${30 + y * bw + bw / 2}" y="${H2 - h - 4}" font-size="11" text-anchor="middle" fill="#161616">${v}</text>` : ""}<text x="${30 + y * bw + bw / 2}" y="${H2 + 14}" font-size="11" text-anchor="middle" fill="#575350">${y === 15 ? "15+" : y}</text>`; }).join("")}<line x1="30" x2="${W2 - 10}" y1="${H2}" y2="${H2}" stroke="#B5AEA6"/></svg><p class="cs" style="margin:0">Âge en années à la date de référence (${new Date(REF).toLocaleDateString("fr-FR")}).</p>`;
+  // liste de surveillance
+  const watch = E.map(x => { const rep = Object.entries(x.codes12).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1])[0];
+    const reco = x.age >= A && x.c12.length >= N ? "Renouvellement à étudier (coût de possession)" : x.c12.length >= N ? "Analyse de cause et plan préventif renforcé" : rep ? `Panne répétitive ${rep[0]} : analyse de cause` : x.age >= A ? "Surveiller : âge au-delà du seuil" : null;
+    return reco ? { ...x, rep, reco, score: x.c12.length * 2 + (x.age >= A ? 2 : 0) + (rep ? 2 : 0) + x.age / 10 } : null; }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 25);
+  $("pW").innerHTML = watch.length ? `<table><thead><tr><th>Équipement</th><th>Client · site</th><th class="n">Âge</th><th class="n">Pannes 12 mois</th><th>Code répété</th><th class="n">Alarmes</th><th>Contrat</th><th>Recommandation</th></tr></thead><tbody>${watch.map(x => { const k = C.E.contratActif(x.e.equipement_id, REF), s = C.E.sites[x.e.site_id];
+    return `<tr><td><b>${esc(x.e.equipement_id)}</b> ${esc(x.e.famille_libelle)}<br><span class="cs">${esc(x.e.fabricant + " " + x.e.modele + " · " + x.e.libelle_local)}</span></td><td>${esc(cl[x.e.client_id].raison_sociale)}<br><span class="cs">${esc(s ? s.ville : "")}</span></td><td class="n">${f1(x.age)} ans</td><td class="n">${x.c12.length}</td><td>${x.rep ? esc(x.rep[0] + " × " + x.rep[1]) : "–"}</td><td class="n">${x.alm}</td><td>${k ? esc(k.formule) : '<span style="color:#B42318">aucun</span>'}</td><td><b>${esc(x.reco)}</b></td></tr>`; }).join("")}</tbody></table><p class="cs">25 premiers équipements, classés par pannes récentes, âge et répétition. Recommandations indicatives : la décision revient à l'équipe et au client.</p>` : `<p class="cs">Aucun équipement au-delà des seuils choisis.</p>`;
+}
+$("pf").addEventListener("input", render); render();
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 200); });
 </script>
 </body>
 </html>

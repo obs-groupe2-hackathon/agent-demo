@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Téléphone du client · appel au service client Novalia</title>
+<meta property="og:title" content="Novalia : un client appelle le service client, la conversation crée un cas « en ligne » dans la console">
+<style>
+/* Téléphone à touches avec prompteur : le client compose le numéro du service client, passe le serveur vocal, puis
+   parle avec un conseiller (console du centre de service) ou l'agent virtuel. La conversation s'affiche en mode
+   discussion ; un cas « en ligne » est créé dès la mise en relation. Coordonnées et personnes fictives. */
+:root{--acc:#FF7900;--acc-d:#A33D00;--bg:#EDEBE8;--tx:#1B1A19;--mut:#5C5853;--ok:#18A957;--bad:#E5484D;--navy:#14213D}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}:focus-visible{outline:3px solid #1F6FEB;outline-offset:2px}
+main{max-width:1180px;margin:0 auto;padding:18px 20px 40px;display:grid;grid-template-columns:400px minmax(0,1fr);gap:24px;align-items:start}
+h1{font-size:1.35rem;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 12px}
+.phone{width:380px;height:780px;background:#111;border-radius:48px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.35);position:sticky;top:12px}
+.scr{width:100%;height:100%;background:#0F1115;border-radius:36px;overflow:hidden;display:flex;flex-direction:column;color:#fff;position:relative}
+.notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:110px;height:26px;background:#000;border-radius:14px}
+.sbar{display:flex;justify-content:space-between;padding:12px 26px 4px;font-size:12.5px;opacity:.9}
+.disp{text-align:center;padding:26px 16px 6px}.disp .num{font-size:32px;letter-spacing:.04em;min-height:44px;font-variant-numeric:tabular-nums;word-break:break-all}.disp .who{font-size:14px;opacity:.75;min-height:20px}
+.fav{margin:6px auto 0;display:flex;align-items:center;gap:8px;background:#1E222A;border:0;border-radius:999px;padding:6px 14px;color:#fff;cursor:pointer;font-size:13px}.fav b{color:var(--acc)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 22px;justify-content:center;margin:14px 0}
+.pad button{width:72px;height:72px;border-radius:50%;border:0;background:#2A2E37;color:#fff;font-size:28px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.pad button small{font-size:9.5px;letter-spacing:.15em;opacity:.7;margin-top:2px}.pad button:active{background:#454B57}
+.calls{display:flex;justify-content:center;gap:40px;align-items:center;margin-top:auto;padding-bottom:26px}
+.call,.hang{width:72px;height:72px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center}.call{background:var(--ok)}.hang{background:var(--bad)}
+.call svg,.hang svg{width:30px;height:30px}
+.del{background:none;border:0;color:#fff;font-size:22px;cursor:pointer;width:48px}
+.hd{padding:20px 16px 8px;text-align:center;border-bottom:1px solid #22262E}.hd b{display:block;font-size:17px}.hd span{font-size:13px;opacity:.75}
+.hd .lv{display:inline-flex;align-items:center;gap:6px;color:#FF8A8D;font-weight:700;font-size:12px}.hd .lv::before{content:"";width:8px;height:8px;border-radius:50%;background:#FF5A5F;animation:pl 1s infinite}@keyframes pl{50%{opacity:.25}}
+.chat{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.b{max-width:82%;padding:7px 11px;border-radius:16px;font-size:14px;white-space:pre-wrap}.b small{display:block;font-size:11px;opacity:.7;margin-bottom:1px}
+.b.them{background:#252A33;align-self:flex-start;border-bottom-left-radius:4px}.b.me{background:#0A84FF;align-self:flex-end;border-bottom-right-radius:4px}.b.ivr{background:#3A2D18;align-self:flex-start;border:1px solid #6B4E1E}
+.sys{font-size:11.5px;opacity:.6;text-align:center}
+.say{display:flex;gap:6px;padding:8px 10px;border-top:1px solid #22262E}.say input{flex:1;border:0;border-radius:999px;padding:8px 12px;background:#1E222A;color:#fff}.say button{border:0;border-radius:999px;background:#0A84FF;color:#fff;padding:0 14px;cursor:pointer}
+.ctl{display:flex;justify-content:space-around;align-items:center;padding:8px 0 18px}.ctl button.sm{background:#2A2E37;border:0;color:#fff;border-radius:999px;padding:8px 12px;font-size:12.5px;cursor:pointer}
+.mini{display:grid;grid-template-columns:repeat(3,52px);gap:8px 14px;justify-content:center;padding:6px 0}.mini button{width:52px;height:52px;border-radius:50%;border:0;background:#2A2E37;color:#fff;font-size:20px;cursor:pointer}
+.side .card{background:#fff;border:1px solid #DDD8D2;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.side h2{font-size:16px;margin:0 0 6px}.side label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600;margin-bottom:8px}
+.side select{border:1px solid #CFCAC4;border-radius:10px;padding:7px 10px;background:#fff;font-weight:400}
+.lines{display:flex;flex-direction:column;gap:6px}.lines button{text-align:left;border:1px solid #E3DED8;background:#FAF8F5;border-radius:10px;padding:8px 10px;cursor:pointer;font-size:14px}.lines button:hover{border-color:var(--acc)}.lines button.used{opacity:.45}
+.sw{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-weight:400!important}
+.mut{color:var(--mut);font-size:13.5px}.btn{border-radius:999px;padding:7px 16px;border:2px solid var(--acc);background:#fff;color:var(--acc-d);font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+.steps{margin:0;padding-left:18px;font-size:14px}.steps li{margin:3px 0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.phone{position:static;margin:0 auto}}
+</style>
+</head>
+<body>
+<script src="nav.js?v=2026112802"></script>
+<main>
+  <div class="phone" aria-label="Téléphone du client"><div class="scr" id="scr"></div></div>
+  <div class="side">
+    <h1>Le client appelle le service client</h1>
+    <p class="sub">Composez le 01 99 00 00 00 (fictif), passez le serveur vocal (tapez 1), puis dialoguez. Un cas « en ligne » apparaît aussitôt dans la file « Appels en ligne » du <a href="console.html" target="_blank">centre de service</a>, où un conseiller vous répond.</p>
+    <section class="card"><h2>Qui appelle ?</h2>
+      <label>Scénario du jeu Orange (appels transcrits)<select id="scen"></select></label>
+      <label>Appelant (numéro présenté)<select id="caller"></select></label>
+      <label class="sw"><input type="checkbox" id="auto" checked> Agent virtuel si aucun conseiller ne répond (copilote : règles de la procédure)</label>
+    </section>
+    <section class="card"><h2>Prompteur</h2><p class="mut" style="margin:0 0 8px">Touchez une phrase pour la dire au téléphone. Elles viennent de la transcription du scénario choisi.</p><div class="lines" id="lines"></div></section>
+    <section class="card"><h2>Ce qui se passe côté service client</h2><ol class="steps">
+      <li>Mise en relation : cas créé, canal téléphone, statut « En ligne », numéro présenté rapproché du référentiel contacts.</li>
+      <li>Chaque phrase est transcrite dans la chronologie du cas ; le copilote identifie l'actif, le contrat et les droits au fil de la conversation.</li>
+      <li>Le conseiller répond avec « Parler (appel en cours) » ; sinon l'agent virtuel répond (identification, question qui tranche, priorité et délai).</li>
+      <li>Fin d'appel : le cas reste dans la file adaptée (froid, CVC, énergie, mécanique, niveau 2…) pour diagnostic et ordre de travail.</li></ol>
+      <p style="margin:10px 0 0"><a class="btn" href="console.html" target="_blank">Ouvrir le centre de service</a></p></section>
+  </div>
+</main>
+
+<script type="module">
+import { initBus, clock } from "./tickets.js?v=2026112802";
+import { loadCase, rubOf, esc, decideAll, fsState, b2bList, LIB_ACTION } from "./fs-b2b.js?v=2026112802";
+const $ = id => document.getElementById(id);
+const SERVICE = "0199000000", TEL_FMT = "01 99 00 00 00";
+let C = null, bus = null, st = "idle", num = "", T = null, t0 = 0, ivr = [], used = new Set(), lastVA = "", vaBusy = false, timerI = 0;
+const PH = { call: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>' };
+PH.hang = PH.call.replace("<svg", '<svg style="transform:rotate(135deg)"');
+
+(async () => {
+  C = await loadCase();
+  const sc = C.D.tickets.filter(t => t.canal === "TELEPHONE").sort((a, b) => (a.jeu === "validation" ? 0 : 1) - (b.jeu === "validation" ? 0 : 1));
+  $("scen").innerHTML = `<option value="">Appel libre (sans prompteur)</option>` + sc.map(t => { const cx = C.E.contexte(t); return `<option value="${t.ticket_id}">${t.ticket_id} · ${esc(cx.client ? cx.client.raison_sociale : "appelant inconnu")} · ${esc(C.D.synthese[t.ticket_id].scenario.toLowerCase().replace(/_/g, " "))}</option>`; }).join("");
+  $("caller").innerHTML = C.D.contacts.map(c => `<option value="${c.contact_id}">${esc(c.prenom + " " + c.nom)} · ${esc(C.E.clients[c.client_id].raison_sociale)} · ${esc(c.telephone)}${c.habilite_demande_intervention === "True" ? "" : " (non habilité)"}</option>`).join("") + `<option value="">Numéro masqué / inconnu</option>`;
+  $("scen").onchange = () => { const ct = C.D.tickets.find(x => x.ticket_id === $("scen").value); if (ct) { const cx = C.E.contexte(ct); if (cx.contact) $("caller").value = cx.contact.contact_id; } used = new Set(); lines(); };
+  $("scen").value = sc[0] ? sc[0].ticket_id : ""; $("scen").onchange();
+  bus = await initBus(); bus.onChange(() => st === "talk" && renderChat());
+  render();
+})();
+const caller = () => C.contact[$("caller").value] || null;
+
+function lines(){
+  const ct = C.D.tickets.find(x => x.ticket_id === $("scen").value), c = caller();
+  let L = [];
+  if (ct) {
+    const raw = ct.message.replace(/^\[Transcription\]\s*/i, "").replace(/\b(Euh|Hum|Bon|Ben)\.{0,3}\s*/g, "");
+    L = raw.split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(x => x.length > 3);
+  }
+  L = [...L, ...(c ? [`Je suis ${c.prenom} ${c.nom}, ${c.fonction.toLowerCase()} chez ${C.E.clients[c.client_id].raison_sociale}.`] : []), "Oui, c'est bien ça.", "Non, il est à l'arrêt.", "Merci, au revoir."];
+  $("lines").innerHTML = L.map((l, i) => `<button type="button" data-l="${i}" class="${used.has(i) ? "used" : ""}">${esc(l)}</button>`).join("");
+  $("lines").querySelectorAll("[data-l]").forEach(b => b.onclick = () => { used.add(Number(b.dataset.l)); b.classList.add("used"); speak(L[Number(b.dataset.l)]); });
+}
+
+/* ----- écrans du téléphone ----- */
+const clockTxt = () => new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const sbar = `<div class="notch"></div><div class="sbar"><span>${clockTxt()}</span><span>5G ▮▮▮ 82 %</span></div>`;
+const KEYS = [["1", ""], ["2", "ABC"], ["3", "DEF"], ["4", "GHI"], ["5", "JKL"], ["6", "MNO"], ["7", "PQRS"], ["8", "TUV"], ["9", "WXYZ"], ["*", ""], ["0", "+"], ["#", ""]];
+const fmtNum = n => n.replace(/(\d{2})(?=\d)/g, "$1 ");
+const elapsed = () => { const s = Math.floor((Date.now() - t0) / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+function render(){
+  const S = $("scr");
+  if (st === "idle") {
+    S.innerHTML = sbar + `<div class="disp"><div class="num" aria-live="polite">${esc(fmtNum(num))}</div><div class="who">${num.replace(/\D/g, "") === SERVICE ? "Novalia · service client" : ""}</div>
+      <button class="fav" id="fav" type="button">★ <b>Novalia service client</b> ${TEL_FMT}</button></div>
+      <div class="pad">${KEYS.map(([k, s]) => `<button type="button" data-k="${k}" aria-label="${k}">${k}<small>${s}</small></button>`).join("")}</div>
+      <div class="calls"><span style="width:48px"></span><button class="call" id="dial" type="button" aria-label="Appeler">${PH.call}</button><button class="del" id="del" type="button" aria-label="Effacer">⌫</button></div>`;
+    S.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { num += b.dataset.k; render(); });
+    $("del").onclick = () => { num = num.slice(0, -1); render(); };
+    $("fav").onclick = () => { num = SERVICE; render(); };
+    $("dial").onclick = () => dial();
+    return;
+  }
+  const head = st === "ring" ? `<div class="hd"><b>${esc(fmtNum(num))}</b><span>Appel en cours…</span></div>` :
+    `<div class="hd"><b>Novalia · service client</b><span>${esc(TEL_FMT)} · ${elapsed()}</span>${st === "talk" ? `<br><span class="lv">En ligne · conversation transcrite</span>` : st === "end" ? `<br><span>Appel terminé</span>` : ""}</div>`;
+  S.innerHTML = sbar + head + `<div class="chat" id="chat"></div>` +
+    (st === "talk" ? `<form class="say" id="sayF"><input id="sayI" placeholder="Parler…" aria-label="Ce que vous dites"><button type="submit">Dire</button></form>` : "") +
+    (st === "ivr" ? `<div class="mini">${KEYS.map(([k]) => `<button type="button" data-k="${k}">${k}</button>`).join("")}</div>` : "") +
+    `<div class="ctl">${st === "end" ? `<button class="sm" id="again" type="button">Nouvel appel</button>${T ? `<a class="sm" style="background:#2A2E37;color:#fff;border-radius:999px;padding:8px 12px;font-size:12.5px;text-decoration:none" href="console.html" target="_blank">Voir le cas ${esc(T.ticket_id)}</a>` : ""}` : `<button class="sm" type="button" disabled>🔇 Muet</button><button class="hang" id="hang" type="button" aria-label="Raccrocher">${PH.hang}</button><button class="sm" type="button" disabled>🔊 HP</button>`}</div>`;
+  S.querySelectorAll(".mini [data-k]").forEach(b => b.onclick = () => ivrKey(b.dataset.k));
+  if ($("hang")) $("hang").onclick = () => hangup();
+  if ($("again")) $("again").onclick = () => { st = "idle"; num = ""; T = null; ivr = []; lastVA = ""; render(); };
+  if ($("sayF")) $("sayF").onsubmit = e => { e.preventDefault(); const x = $("sayI").value.trim(); if (x) { speak(x); $("sayI").value = ""; } };
+  renderChat();
+}
+function renderChat(){
+  const ch = $("chat"); if (!ch) return;
+  let h = ivr.map(m => `<div class="b ${m.me ? "me" : "ivr"}">${m.me ? "" : "<small>Serveur vocal</small>"}${esc(m.t)}</div>`).join("");
+  if (T && bus) {
+    const ev = bus.events().filter(e => e.ticket_id === T.ticket_id).sort((a, b) => a.t_ms - b.t_ms);
+    h += ev.map(e => {
+      if (e.type === "message" && e.auteur === "client") return `<div class="b me">${esc(e.texte)}</div>`;
+      if (e.type === "message" && e.auteur === "technicien") { const u = C.interne[String(e.valeur).split("|")[0]] || {}; return `<div class="b them"><small>${esc((u.prenom || "Conseiller") + " · conseiller")}</small>${esc(e.texte)}</div>`; }
+      if (e.type === "message" && e.auteur === "ia") return `<div class="b them"><small>Agent virtuel Novalia</small>${esc(e.texte)}</div>`;
+      if (e.type === "etape" && e.valeur === "appel_termine") return `<p class="sys">Appel terminé · ${esc(e.texte)}</p>`;
+      return "";
+    }).join("");
+  }
+  ch.innerHTML = h; ch.scrollTop = ch.scrollHeight;
+}
+
+/* ----- appel ----- */
+function dial(){
+  if (!num) return;
+  st = "ring"; t0 = Date.now(); render();
+  setTimeout(() => {
+    if (num.replace(/\D/g, "") !== SERVICE) { ivr = [{ t: "Le numéro que vous avez demandé n'est pas attribué. (Démo : appelez le service client au " + TEL_FMT + ".)" }]; st = "end"; render(); return; }
+    st = "ivr"; t0 = Date.now(); clearInterval(timerI); timerI = setInterval(() => { const hd = document.querySelector(".hd span"); if (hd && st !== "ring" && st !== "end") hd.textContent = TEL_FMT + " · " + elapsed(); }, 1000);
+    ivr = [{ t: "Novalia Services, bonjour. Cet appel est enregistré et transcrit pour le suivi de votre demande." }, { t: "Pour une panne ou une demande d'intervention, tapez 1. Pour le suivi d'une demande en cours, tapez 2. Pour toute autre demande, tapez 3." }];
+    render();
+  }, 1800);
+}
+async function ivrKey(k){
+  ivr.push({ me: true, t: "Touche " + k });
+  if (k === "2") {
+    const c = caller(); const L = c ? b2bList(bus).filter(t => t.client_numero === c.client_id && !t.closed).sort((a, b) => b.t_ms - a.t_ms) : [];
+    if (L.length) { const D = await decideAll(C, [L[0]]), f = fsState(L[0], D[L[0].ticket_id], C); ivr.push({ t: `Votre demande ${L[0].ticket_id} du ${new Date(L[0].t_ms).toLocaleDateString("fr-FR")} est au statut : ${f.label}.${f.wo ? " Une intervention est planifiée." : ""} Pour parler à un conseiller, tapez 1.` }); }
+    else ivr.push({ t: "Nous n'avons pas trouvé de demande en cours associée à votre numéro. Pour parler à un conseiller, tapez 1." });
+    return render();
+  }
+  if (!["1", "3"].includes(k)) { ivr.push({ t: "Choix non reconnu. Tapez 1, 2 ou 3." }); return render(); }
+  ivr.push({ t: "Nous vous mettons en relation avec un conseiller." });
+  await connect(k === "1" ? "Appel entrant · panne ou demande d'intervention" : "Appel entrant · autre demande");
+}
+async function connect(sujet){
+  const c = caller(), cl = c ? C.E.clients[c.client_id] : null;
+  T = await bus.createTicket({ client_nom: c ? c.nom : "Appelant non identifié", client_prenom: c ? c.prenom : "", client_numero: c ? c.client_id : "–", client_email: c ? c.email : "numero.masque@inconnu.example",
+    rubrique: rubOf("telephone", null, null), sujet, contexte: `${cl ? cl.raison_sociale : "Compte à identifier"} · Téléphone · en ligne${c ? " · " + c.telephone : ""}`, cas_id: "", canal: "portail", vitesse: 1 });
+  await bus.addEvent({ ticket_id: T.ticket_id, type: "etape", auteur: "systeme", valeur: "appel_en_cours", texte: c ? c.telephone : "numéro masqué" });
+  st = "talk"; render();
+  setTimeout(() => virtualAgent(true), 2500);
+}
+async function speak(x){
+  if (st !== "talk" || !T) return;
+  await bus.addEvent({ ticket_id: T.ticket_id, type: "message", auteur: "client", valeur: "telephone", texte: x });
+  setTimeout(() => virtualAgent(false), 2200);
+}
+async function hangup(){
+  clearInterval(timerI);
+  if (T && st === "talk") await bus.addEvent({ ticket_id: T.ticket_id, type: "etape", auteur: "systeme", valeur: "appel_termine", texte: "durée " + elapsed() });
+  st = "end"; render();
+}
+
+/* ----- agent virtuel : seulement si aucun conseiller humain n'a parlé ----- */
+async function virtualAgent(greet){
+  if (!$("auto").checked || st !== "talk" || !T || vaBusy) return;
+  const ev = bus.events().filter(e => e.ticket_id === T.ticket_id);
+  if (ev.some(e => e.type === "message" && e.auteur === "technicien")) return; // un conseiller a pris l'appel
+  vaBusy = true;
+  try {
+    const say = texte => bus.addEvent({ ticket_id: T.ticket_id, type: "message", auteur: "ia", valeur: "telephone", texte });
+    const c = caller();
+    if (greet) { await say(c ? `Novalia, service client, bonjour ${c.prenom} ${c.nom}. Je vous ai identifié(e) par votre numéro (${C.E.clients[c.client_id].raison_sociale}). Quel équipement est concerné et que constatez-vous ?` : "Novalia, service client, bonjour. Pouvez-vous me donner votre nom et votre société ?"); return; }
+    const t = b2bList(bus).find(x => x.ticket_id === T.ticket_id); if (!t) return;
+    const d = (await decideAll(C, [t]))[t.ticket_id] || {}, cx = C.E.contexte({ ...t, emetteur: t.client_email, objet: t.sujet, message: "", date_creation: new Date().toISOString().slice(0, 16) });
+    const key = d.action + (d.equipement || "") + (d.regle || "");
+    if (key === lastVA) { await say("C'est noté. Un conseiller reprend votre dossier et vous rappelle si besoin."); return; }
+    lastVA = key;
+    const k = d.contrat ? C.D.contrats.find(x => x.contrat_id === d.contrat) : null;
+    const eq = d.equipement ? C.E.eqs[d.equipement] : null, eqTxt = eq ? `${eq.famille_libelle} « ${eq.libelle_local} »` : "";
+    let r;
+    if (d.action === "REFUS_DROITS") r = "Je ne peux pas donner suite sans la confirmation d'un contact habilité de votre société. Je note votre appel.";
+    else if (d.action === "ESCALADE_EXPERT") r = `${d.consignes ? "Avant tout : " + d.consignes + " " : ""}Je transmets immédiatement à notre expert de niveau 2${d.criticite ? `, priorité ${d.criticite}${d.sla_h ? ", intervention sous " + d.sla_h + " h" : ""}` : ""}. Restez joignable à ce numéro.`;
+    else if (!eq) r = "Sur quel site et quel équipement ? Le libellé de l'étiquette ou le numéro de série m'aide à le retrouver.";
+    else if (d.action === "HORS_CONTRAT") r = `Votre ${eqTxt} n'est pas couvert par un contrat actif : je vous fais adresser un devis, sans engagement de délai.`;
+    else if (d.action === "DEMANDE_PRECISION") r = `J'ai bien votre ${eqTxt}. ${d.question || "Pouvez-vous me préciser le symptôme et le code affiché ?"}`;
+    else if (d.action === "DIAGNOSTIC") r = `Pour votre ${eqTxt}, la procédure ${d.regle ? "(" + d.regle + ") " : ""}oriente vers : ${(d.cause || "").toLowerCase()}.${d.criticite && k ? ` Priorité ${d.criticite} : contrat ${k.formule}, intervention sous ${d.sla_h} h.` : ""}${d.couverture === "CAUSE_HORS_CONTRAT" ? " Cette cause est exclue du contrat : l'intervention sera facturée sur devis." : " Un conseiller planifie l'intervention et vous envoie le créneau."}`;
+    else r = "C'est noté, un conseiller reprend votre demande.";
+    await say(r);
+  } finally { vaBusy = false; }
+}
+</script>
+</body>
+</html>
