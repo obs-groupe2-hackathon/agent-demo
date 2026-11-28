@@ -100,7 +100,7 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112805"></script>
+<script src="nav.js?v=2026112806"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Pilotage de l'excellence opérationnelle</small></span>
   <span id="swHost"></span>
@@ -271,9 +271,9 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
 <div id="tip" role="tooltip"></div>
 
 <script type="module">
-import { initBus, derive, STEPS } from "./tickets.js?v=2026112805";
-import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily, getDir, setDir, DIR_DEFAULT, normDir, finance } from "./perf.js?v=2026112805";
-import { mountSwitch } from "./mode-switch.js?v=2026112805";
+import { initBus, derive, STEPS } from "./tickets.js?v=2026112806";
+import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily, getDir, setDir, DIR_DEFAULT, normDir, finance } from "./perf.js?v=2026112806";
+import { mountSwitch } from "./mode-switch.js?v=2026112806";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const FAMS = { CHD: "Chaudière", CF: "Chambre froide", GE: "Groupe électrogène", CTA: "Centrale de traitement d'air", OND: "Onduleur", CMP: "Compresseur", PA: "Porte automatique", PMP: "Pompe" };
@@ -646,8 +646,8 @@ initBus().then(b => {
 </script>
 <script type="module">
 /* Section 0 : SLA du centre de service B2B (console omnicanale), référence humaine du journal, simulation */
-import { initBus } from "./tickets.js?v=2026112805";
-import { loadCase, b2bList, decideAll, fsState, CHANNELS, CASE_CANAL, REPONSE_H, fmtH, esc, QUEUES } from "./fs-b2b.js?v=2026112805";
+import { initBus } from "./tickets.js?v=2026112806";
+import { loadCase, b2bList, decideAll, fsState, CHANNELS, CASE_CANAL, REPONSE_H, fmtH, esc, QUEUES } from "./fs-b2b.js?v=2026112806";
 const $ = id => document.getElementById(id);
 const pc = x => x === null || x === undefined || !isFinite(x) ? "–" : Math.round(x * 100) + " %";
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -700,7 +700,7 @@ renderBase(); renderLive(); setInterval(renderLive, 20000);
 </script>
 <script type="module">
 /* Section 7 : fiabilité par équipement similaire et vieillissement du parc (GMAO, télésurveillance, référentiel du cas) */
-import { loadCase, FAM, esc } from "./fs-b2b.js?v=2026112805";
+import { loadCase, FAM, esc } from "./fs-b2b.js?v=2026112806";
 const $ = id => document.getElementById(id);
 const C = await loadCase(), D = C.D, DAY = 86400000, YR = 365.25 * DAY;
 const REF = Math.max(...D.interventions.map(r => Date.parse(r[2])));          // date de référence : dernière donnée GMAO
@@ -756,8 +756,8 @@ let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(ren
 </script>
 <script type="module">
 /* Workflow : cas par étape du processus et ordres de travail par état, avec filtres */
-import { initBus, clock } from "./tickets.js?v=2026112805";
-import { loadCase, b2bList, decideAll, fsState, bpfCase, bpfWO, FAM, CHANNELS, QLBL, esc, fmtH } from "./fs-b2b.js?v=2026112805";
+import { initBus, clock } from "./tickets.js?v=2026112806";
+import { loadCase, b2bList, decideAll, fsState, bpfCase, bpfWO, FAM, CHANNELS, QLBL, esc, fmtH } from "./fs-b2b.js?v=2026112806";
 const $ = id => document.getElementById(id);
 const C = await loadCase(), bus = await initBus();
 $("wfA").innerHTML += Object.entries(FAM).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
@@ -792,9 +792,9 @@ $("wfF").addEventListener("input", render); bus.onChange(() => render()); render
 </script>
 <script type="module">
 /* Amélioration continue : indicateurs et cibles, opportunités détectées, plan d'actions PDCA (enregistré avec les paramètres) */
-import { initBus } from "./tickets.js?v=2026112805";
-import { getDir, setDir } from "./perf.js?v=2026112805";
-import { loadCase, b2bList, decideAll, fsState, REPONSE_H, FAM, CHANNELS, esc } from "./fs-b2b.js?v=2026112805";
+import { initBus } from "./tickets.js?v=2026112806";
+import { getDir, setDir } from "./perf.js?v=2026112806";
+import { loadCase, b2bList, decideAll, fsState, REPONSE_H, FAM, CHANNELS, esc } from "./fs-b2b.js?v=2026112806";
 const $ = id => document.getElementById(id);
 const C = await loadCase(), bus = await initBus(), D = C.D;
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;

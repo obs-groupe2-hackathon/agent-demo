@@ -63,7 +63,7 @@ td a,td button.l{color:var(--link);text-decoration:none;border:0;background:none
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112805"></script>
+<script src="nav.js?v=2026112806"></script>
 <header class="top"><b>Novalia Field Service</b><span class="app">Centre de service · vues</span><span class="sp"></span><input id="gq" type="search" placeholder="Rechercher dans la vue" aria-label="Recherche globale"></header>
 <div class="shell">
   <nav class="site" aria-label="Plan du site">
@@ -105,8 +105,8 @@ td a,td button.l{color:var(--link);text-decoration:none;border:0;background:none
 <div class="pop" id="pop" hidden></div>
 
 <script type="module">
-import { initBus } from "./tickets.js?v=2026112805";
-import { loadCase, bpfCase, bpfWO, bpfMini, b2bList, decideAll, fsState, CHANNELS, FAM, QLBL, SLA_LBL, LIB_ACTION, esc, fmtH, droits } from "./fs-b2b.js?v=2026112805";
+import { initBus } from "./tickets.js?v=2026112806";
+import { loadCase, bpfCase, bpfWO, bpfMini, b2bList, decideAll, fsState, CHANNELS, FAM, QLBL, SLA_LBL, LIB_ACTION, esc, fmtH, droits } from "./fs-b2b.js?v=2026112806";
 const $ = id => document.getElementById(id);
 let C = null, bus = null, DEC = {}, decKey = "", V = "cas", ROWS = [], sortK = null, sortD = -1, page = 0, kw = "";
 const F = {}; // filtres par vue : { col: {type, vals:Set} | {type:'txt', q} | {type:'date', a, b} }
@@ -120,7 +120,7 @@ const STC = l => /Résolu|Terminé|Respecté|Actif|EN_SERVICE|Couvert/.test(l) ?
 /* ----- définitions des vues ----- */
 const VIEWS = {
   cas: { t: "Tous les cas", sub: [["actifs", "Cas actifs"], ["tous", "Tous les cas"], ["moi", "Cas à risque SLA"]], rows: () => casRows(), open: r => `console.html?case=${r.id}`,
-    cols: [["id", "Numéro de cas", "txt"], ["titre", "Titre", "txt"], ["compte", "Compte", "cat"], ["contact", "Contact", "cat"], ["canal", "Canal d'origine", "cat"], ["actif", "Actif", "txt"], ["famille", "Famille", "cat"], ["prio", "Priorité", "cat"], ["statut", "Statut", "cat"], ["phase", "Phase du processus", "cat"], ["next", "Étape suivante", "cat"], ["file", "File d'attente", "cat"], ["agent", "Attribué à", "cat"], ["sla", "SLA", "cat"], ["reco", "Recommandation du copilote", "cat"], ["cree", "Date de création", "date"]],
+    cols: [["id", "Numéro de cas", "txt"], ["titre", "Titre", "txt"], ["compte", "Compte", "cat"], ["contact", "Contact", "cat"], ["canal", "Canal d'origine", "cat"], ["actif", "Actif", "txt"], ["famille", "Type d'équipement", "cat"], ["site", "Site", "cat"], ["ville", "Localisation", "cat"], ["prio", "Priorité", "cat"], ["statut", "Statut", "cat"], ["phase", "Phase du processus", "cat"], ["next", "Étape suivante", "cat"], ["file", "File d'attente", "cat"], ["agent", "Attribué à", "cat"], ["sla", "SLA", "cat"], ["reco", "Recommandation du copilote", "cat"], ["cree", "Date de création", "date"]],
     charts: [["phase", "Cas par phase du processus"], ["statut", "Cas par statut"], ["prio", "Cas par priorité"], ["canal", "Cas par canal"], ["file", "Cas par file"]] },
   ot: { t: "Ordres de travail", rows: () => otRows(), open: r => `console.html?case=${r.cas}`,
     cols: [["id", "Numéro d'ordre de travail", "txt"], ["incident", "Type d'incident principal", "cat"], ["compte", "Compte de service", "cat"], ["etat", "État du système", "cat"], ["avance", "Avancement", "cat"], ["prio", "Priorité", "cat"], ["ressource", "Ressources réservées", "cat"], ["arrivee", "Arrivée prévue", "txt"], ["sla", "SLA d'intervention", "cat"], ["pieces", "Pièces", "txt"], ["cout", "Coût pièces (€ HT)", "num"], ["cas", "Cas", "txt"], ["cree", "Date de création", "date"]],
@@ -154,7 +154,7 @@ function casList(){ return bus ? b2bList(bus, { sim: $("scope").value === "tous"
 function casRows(){
   return casList().map(t => { const d = DEC[t.ticket_id] || {}, f = fsState(t, d, C), u = f.owner && C.interne[f.owner];
     const B = bpfCase(t, f, d);
-    return { phase: B.stages[B.cur].t + (t.closed ? " (terminé)" : ""), phaseB: B, next: B.next, id: t.ticket_id, titre: t.sujet, compte: (t.contexte || "").split(" · ")[0], contact: (t.client_prenom + " " + t.client_nom).trim(), canal: CHANNELS[f.ch] ? CHANNELS[f.ch].l : "", chIcon: CHANNELS[f.ch] ? CHANNELS[f.ch].i : "", actif: f.eq ? `${f.eq.equipement_id} · ${f.eq.libelle_local}` : "", famille: f.eq ? FAM[f.eq.famille] : "", prio: d.criticite || "", statut: f.live ? "En ligne" : f.label, file: f.file ? QLBL[f.file] : t.closed ? "Clos (hors file)" : "", agent: u ? u.prenom + " " + u.nom : "", sla: SLA_LBL[f.state], reco: LIB_ACTION[d.action] || "", cree: t.t_ms, closed: t.closed, risk: ["risque", "depasse"].includes(f.state) && !t.closed };
+    return { phase: B.stages[B.cur].t + (t.closed ? " (terminé)" : ""), phaseB: B, next: B.next, id: t.ticket_id, titre: t.sujet, compte: (t.contexte || "").split(" · ")[0], contact: (t.client_prenom + " " + t.client_nom).trim(), canal: CHANNELS[f.ch] ? CHANNELS[f.ch].l : "", chIcon: CHANNELS[f.ch] ? CHANNELS[f.ch].i : "", actif: f.eq ? `${f.eq.equipement_id} · ${f.eq.libelle_local}` : "", site: f.eq ? C.E.sites[f.eq.site_id].nom_site : "", ville: f.eq ? C.E.sites[f.eq.site_id].ville : "", famille: f.eq ? FAM[f.eq.famille] : "", prio: d.criticite || "", statut: f.live ? "En ligne" : f.label, file: f.file ? QLBL[f.file] : t.closed ? "Clos (hors file)" : "", agent: u ? u.prenom + " " + u.nom : "", sla: SLA_LBL[f.state], reco: LIB_ACTION[d.action] || "", cree: t.t_ms, closed: t.closed, risk: ["risque", "depasse"].includes(f.state) && !t.closed };
   }).filter(r => SUBVIEW.cas === "tous" || (SUBVIEW.cas === "actifs" ? !r.closed : r.risk));
 }
 function otRows(){
