@@ -226,7 +226,7 @@ export function createEngine(D) {
     return `Tu es l'agent de support de Novalia Services. Choisis UNE action parmi ${ACTIONS.join(", ")} et donne la cause.\n\n# Règles générales\n${D.procedures["PROC-GEN-00"].texte}\n\n# Procédures\n${procs.join("\n\n")}\n\n# Contrat\n${cx.contrat ? JSON.stringify(cx.contrat) + "\n" + D.cg[cx.contrat.conditions_generales] : "aucun"}\n\n# Client et contacts\n${JSON.stringify(cx.client)}\n${JSON.stringify(D.contacts.filter(c => cx.client && c.client_id === cx.client.client_id))}\n\n# Équipements du client\n${JSON.stringify(D.equipements.filter(e => cx.client && e.client_id === cx.client.client_id))}\n\n# Historique\n${JSON.stringify(cx.eq ? (interBy[cx.eq.equipement_id] || []) : [])}\n\n# Télésurveillance\n${JSON.stringify(cx.eq ? (alarmBy[cx.eq.equipement_id] || []).slice(-40) : [])}\n\n# Demande\n${JSON.stringify(t)}\n\nRéponds en JSON : {"action":"…","cause":"…","source":"…"}`;
   }
 
-  return { decide, contexte, promptInitial, clients, sites, eqs, sectionOf };
+  return { decide, contexte, promptInitial, clients, sites, eqs, sectionOf, contratActif, contratQuelconque, SLA, interBy, alarmBy, contactByEmail };
 }
 
 /* §7 : pseudonymisation avant tout envoi à un service d'IA externe (clients « sensibles ») */

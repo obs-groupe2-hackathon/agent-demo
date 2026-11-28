@@ -1,0 +1,145 @@
+/* Novalia · centre de service B2B (philosophie Field Service) : modèle commun au portail client, à la console
+   omnicanale, au simulateur et au tableau de l'excellence opérationnelle.
+   Compte (client) → contact → site → actif (équipement) → contrat et annexe (droits) → cas (ticket) → ordre de travail.
+   Rien de nouveau dans Firestore : le canal, l'actif et la famille sont codés dans « rubrique » (b2b|canal|EQ|famille),
+   l'ordre de travail dans des événements « etape » (ot_planifie, sur_site, cloture). Données du cas : fictives. */
+import { derive, clock } from "./tickets.js?v=2026112802";
+import { createEngine, LIB_ACTION, ACTIONS, norm } from "./agent-b2b.js?v=2026112802";
+export { LIB_ACTION, ACTIONS, norm };
+
+const ICON = {
+  email: '<svg viewBox="0 0 24 24" width="16" height="16" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;flex:none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>',
+  telephone: '<svg viewBox="0 0 24 24" width="16" height="16" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;flex:none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>',
+  portail: '<svg viewBox="0 0 24 24" width="16" height="16" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;flex:none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg>',
+  appli: '<svg viewBox="0 0 24 24" width="16" height="16" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;flex:none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M7 2h10v20H7zM11 18h2"/></svg>',
+  alarme: '<svg viewBox="0 0 24 24" width="16" height="16" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;flex:none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 3a6 6 0 0 1 6 6v4l2 3H4l2-3V9a6 6 0 0 1 6-6zM10 19a2 2 0 0 0 4 0"/></svg>'
+};
+export const CHANNELS = {
+  email: { l: "E-mail", i: ICON.email }, telephone: { l: "Téléphone", i: ICON.telephone },
+  portail: { l: "Portail client", i: ICON.portail }, appli: { l: "Appli technicien", i: ICON.appli }
+};
+export const CASE_CANAL = { EMAIL: "email", TELEPHONE: "telephone", PORTAIL_CLIENT: "portail", APPLI_TECHNICIEN: "appli" };
+const CANAL_CASE = Object.fromEntries(Object.entries(CASE_CANAL).map(([a, b]) => [b, a]));
+export const FAM = { CHD: "Chaudière", CF: "Chambre froide", GE: "Groupe électrogène", CTA: "Centrale de traitement d'air", OND: "Onduleur", CMP: "Compresseur", PA: "Porte automatique", PMP: "Pompe" };
+const SPEC = { CF: "Froid", CHD: "CVC / chauffage", CTA: "CVC / chauffage", GE: "Électricité / énergie", OND: "Électricité / énergie", CMP: "Air comprimé / mécanique", PMP: "Air comprimé / mécanique", PA: "Portes / fermetures" };
+const REGION = { "85": "Vendée", "16": "Charente", "17": "Charente-Maritime", "79": "Deux-Sèvres / Vienne", "86": "Deux-Sèvres / Vienne" };
+// Délai de première réponse : hypothèse de pilotage (non fixée par les conditions générales du cas), modifiable
+export const REPONSE_H = { PREMIUM: 0.5, CONFORT: 1, ESSENTIEL: 4 };
+export const PLAGE = { PREMIUM: "24 h / 24, 7 j / 7, astreinte", CONFORT: "Lun–sam 7 h–20 h", ESSENTIEL: "Lun–ven 8 h–18 h" };
+export const PROCESS = [
+  { k: "nouveau", t: "Nouveau" }, { k: "qualification", t: "Qualification" }, { k: "droits", t: "Droits et contrat" },
+  { k: "diagnostic", t: "Diagnostic" }, { k: "ot_planifie", t: "Intervention planifiée" }, { k: "sur_site", t: "Sur site" }, { k: "cloture", t: "Clôture" }
+];
+
+export const rubOf = (ch, eqId, fam) => `b2b|${ch}|${eqId || "-"}|${fam || "-"}`;
+export function parseRub(r) { const p = String(r || "").split("|"); return p[0] === "b2b" ? { ch: p[1], eq: p[2] === "-" ? null : p[2], fam: p[3] === "-" ? null : p[3] } : null; }
+export const isB2B = t => !!parseRub(t.rubrique);
+export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const fmtH = h => h === null || h === undefined || !isFinite(h) ? "–" : h < 1 ? Math.round(h * 60) + " min" : h < 48 ? (Math.round(h * 10) / 10).toString().replace(".", ",") + " h" : Math.round(h / 24 * 10) / 10 + " j";
+export const isoLocal = ms => { const d = new Date(ms), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+let CASE = null;
+export function loadCase() {
+  if (!CASE) CASE = fetch("data/orange/orange.json?v=2026112802").then(r => r.json()).then(D => {
+    const E = createEngine(D);
+    const contact = Object.fromEntries(D.contacts.map(c => [c.contact_id, c]));
+    const interne = Object.fromEntries(D.internes.map(u => [u.user_id, u]));
+    const eqByClient = {}; D.equipements.forEach(e => (eqByClient[e.client_id] = eqByClient[e.client_id] || []).push(e));
+    const sitesByClient = {}; D.sites.forEach(s => (sitesByClient[s.client_id] = sitesByClient[s.client_id] || []).push(s));
+    return { D, E, contact, interne, eqByClient, sitesByClient };
+  });
+  return CASE;
+}
+
+/* Droits d'un actif à une date : contrat actif et date d'entrée dans l'annexe */
+export function droits(C, eqId, ms = Date.now()) {
+  const k = C.E.contratActif(eqId, ms), any = C.E.contratQuelconque(eqId);
+  const k2 = k || any, a = k2 ? (C.D.annexes[k2.contrat_id] || []).find(([e]) => e === eqId) : null;
+  return { contrat: k, contratConnu: any, depuis: a ? a[1] : null, couvert: !!k };
+}
+
+/* Entrée de l'agent (format d'un ticket du cas) à partir d'un cas de la console */
+export function caseInput(C, t) {
+  if (t.cas_id) { const ct = C.D.tickets.find(x => x.ticket_id === t.cas_id); if (ct) return ct; }
+  const r = parseRub(t.rubrique) || {}, eq = r.eq && C.E.eqs[r.eq];
+  const first = (t.events || []).find(e => e.type === "message" && e.auteur === "client");
+  return { ticket_id: t.ticket_id, date_creation: isoLocal(t.t_ms), usage: String(t.client_numero).startsWith("CLI") ? "CLIENT" : "INTERNE", canal: CANAL_CASE[r.ch] || "PORTAIL_CLIENT",
+    emetteur: t.client_email, objet: t.sujet, champs_formulaire: eq ? { site_selectionne: eq.site_id, equipement_selectionne: eq.equipement_id } : {}, message: first ? first.texte : t.sujet };
+}
+
+/* Décisions de l'agent pour une liste de cas (ordre chronologique : doublons) */
+export async function decideAll(C, list, opts = {}) {
+  const out = {}, prior = [];
+  for (const t of [...list].sort((a, b) => a.t_ms - b.t_ms)) {
+    const inp = caseInput(C, t);
+    // une copie du même ticket du jeu (autre démonstration, autre simulation) n'est pas un doublon
+    const r = await C.E.decide(inp, { prior: t.cas_id ? prior.filter(p => p._cas !== t.cas_id) : prior, llm: opts.llm || null, budgetAppels: opts.llm ? 1 : 0 });
+    // criticité fixée avant le calcul du délai (ex. sécurité §2) : délai contractuel de la formule
+    if (r.criticite && !r.sla_h) { const k = r.contrat ? C.D.contrats.find(x => x.contrat_id === r.contrat) : C.E.contexte(inp).contrat; if (k) { r.sla_h = C.E.SLA[k.formule][r.criticite]; r.contrat = r.contrat || k.contrat_id; } }
+        prior.push({ ...r, _t: new Date(inp.date_creation).getTime(), _cas: t.cas_id || null }); out[t.ticket_id] = r;
+  }
+  return out;
+}
+
+/* Technicien proposé : spécialité de la famille et région du site, puis charge (OT ouverts) */
+export function proposeTech(C, eq, charge = {}) {
+  const site = eq && C.E.sites[eq.site_id], reg = site ? REGION[String(site.code_postal).slice(0, 2)] : null, sp = eq ? SPEC[eq.famille] : null;
+  const techs = C.D.internes.filter(u => u.profil === "TECHNICIEN");
+  const score = u => (u.specialite === sp ? 0 : u.specialite === "Polyvalent" ? 2 : 4) + (u.region === reg ? 0 : 3) + (charge[u.user_id] || 0) * 0.6;
+  return techs.slice().sort((a, b) => score(a) - score(b))[0];
+}
+export const expertFor = (C, eq, charge = {}) => { const f = eq && eq.famille; return f === "CF" ? C.interne["EXP-FROID"] : ["GE", "OND"].includes(f) ? C.interne["EXP-ELEC"] : ["CMP", "PMP", "PA"].includes(f) ? C.interne["EXP-MECA"] : proposeTech(C, eq, charge); };
+
+/* État Field Service d'un cas : canal, actif, ordre de travail, SLA */
+export function fsState(t, dec, C) {
+  const r = parseRub(t.rubrique) || {}, v = t.vitesse || 1, simS = ms => ms * v / 1000;
+  const ev = t.events || [];
+  let wo = null, onsite = null, woEnd = null, n2 = false;
+  ev.forEach(e => {
+    if (e.type === "etape" && e.valeur === "ot_planifie") { try { wo = { ...JSON.parse(e.texte), t: e.t_ms }; } catch { wo = { t: e.t_ms }; } }
+    if (e.type === "etape" && e.valeur === "sur_site") onsite = e.t_ms;
+    if (e.type === "etape" && e.valeur === "cloture") woEnd = e.t_ms;
+    if (e.type === "statut" && e.valeur === "escalade") n2 = true;
+  });
+  const eq = r.eq && C ? C.E.eqs[r.eq] : null;
+  const formule = dec && dec.contrat ? (C ? (C.D.contrats.find(k => k.contrat_id === dec.contrat) || {}).formule : null) : null;
+  const needsWO = !!dec && ["DIAGNOSTIC", "ESCALADE_EXPERT"].includes(dec.action) && !!dec.sla_h && dec.couverture !== "CAUSE_HORS_CONTRAT";
+  const now = clock(), age = simS(((t.closed ? (t.events.filter(e => e.type === "statut").slice(-1)[0] || {}).t_ms : null) || now) - t.t_ms);
+  let kind, target, measure, done;
+  if (needsWO) {
+    kind = "intervention"; target = dec.sla_h * 3600;
+    if (wo && wo.debut_min !== undefined) { measure = wo.debut_min * 60; done = true; } else { measure = simS(now - t.t_ms); done = false; }
+  } else {
+    kind = "reponse"; target = (REPONSE_H[formule] || 1) * 3600;
+    if (t.prise_en_charge_s !== null && t.prise_en_charge_s !== undefined) { measure = t.prise_en_charge_s; done = true; } else { measure = simS(now - t.t_ms); done = false; }
+  }
+  const ratio = measure / target;
+  const state = done ? (ratio <= 1 ? "respecte" : "non_respecte") : (ratio > 1 ? "depasse" : ratio > 0.75 ? "risque" : "ok");
+  let phase = "nouveau";
+  if (t.step || t.status !== "nouveau") phase = "qualification";
+  if (ev.some(e => e.type === "etape" && e.valeur === "droits")) phase = "droits";
+  if (ev.some(e => e.type === "etape" && e.valeur === "diagnostic")) phase = "diagnostic";
+  if (wo) phase = "ot_planifie"; if (onsite) phase = "sur_site"; if (t.closed) phase = "cloture";
+  const label = t.closed ? (t.status === "resolu" ? "Résolu" : "Clos sans intervention") : t.status === "escalade" ? "Attente niveau 2" : t.status === "attente_client" ? "Attente client" : onsite ? "Technicien sur site" : wo ? "Intervention planifiée" : t.status === "nouveau" ? "Nouveau" : "En qualification";
+  return { ch: r.ch, eqId: r.eq, fam: r.fam, eq, wo, onsite, woEnd, n2, needsWO, kind, target, measure, done, ratio, state, remaining: target - measure, phase, label, age,
+    ftf: t.closed && t.status === "resolu" && !n2 && ev.filter(e => e.type === "etape" && e.valeur === "ot_planifie").length <= 1, sim: t.canal === "simulateur" };
+}
+export const SLA_LBL = { ok: "Dans les délais", risque: "À risque", depasse: "Dépassé", respecte: "Respecté", non_respecte: "Non respecté" };
+
+/* Cas B2B dérivés du bus */
+export function b2bList(bus, { sim = "tous" } = {}) {
+  const ev = bus.events();
+  return bus.tickets().filter(isB2B).filter(t => sim === "tous" || (sim === "reel" ? t.canal !== "simulateur" : t.canal === "simulateur")).map(t => derive(t, ev));
+}
+
+/* Création d'un cas depuis un ticket du jeu Orange (appel, e-mail, portail, appli technicien) */
+export async function injectCase(bus, C, ct, opts = {}) {
+  const ch = opts.ch || CASE_CANAL[ct.canal] || "email";
+  const cx = C.E.contexte(ct), c = cx.contact, u = cx.interne;
+  const who = c ? { p: c.prenom, n: c.nom, num: c.client_id, mail: c.email } : u ? { p: u.prenom, n: u.nom, num: u.user_id, mail: u.user_id.toLowerCase() + "@novalia.example" } : { p: "", n: "Demandeur non identifié", num: "–", mail: String(ct.emetteur).slice(0, 100) };
+  const eq = cx.eq;
+  const t = await bus.createTicket({ client_nom: who.n, client_prenom: who.p, client_numero: who.num, client_email: who.mail, rubrique: rubOf(ch, eq && eq.equipement_id, eq && eq.famille),
+    sujet: ct.objet || "Demande", contexte: `${cx.client ? cx.client.raison_sociale : "Compte à identifier"} · ${CHANNELS[ch].l} · cas ${ct.ticket_id} du jeu Orange`, cas_id: ct.ticket_id, canal: opts.sim ? "simulateur" : "portail", vitesse: 1 });
+  await bus.addEvent({ ticket_id: t.ticket_id, type: "message", auteur: "client", valeur: ch, texte: (ch === "telephone" ? "Appel transcrit : " : "") + ct.message });
+  return t;
+}

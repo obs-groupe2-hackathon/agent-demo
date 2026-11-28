@@ -3,272 +3,182 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta property="og:title" content="🎬 Simulateur Novalia : le client et le technicien en direct, avec ou sans IA">
-<meta property="og:description" content="Le portail client à gauche, le back-office technicien à droite : 15 scénarios joués en direct, avec ou sans IA.">
-<meta property="og:image" content="https://obs-groupe2-hackathon.github.io/agent-demo/media/novalia-demo-poster.jpg">
-<title>Simulateur · client et technicien en direct · Novalia Assist</title>
+<title>Simulateur du centre de service B2B · Novalia</title>
+<meta property="og:title" content="Simulateur Novalia : tickets du cas Orange rejoués dans le portail client et la console, sans IA puis avec IA">
 <style>
-/* Simulateur : portail client (gauche) et back-office technicien (droite) côte à côte, reliés en temps réel.
-   Deux façons de jouer : « Automatique » (scénario rejoué sur une horloge virtuelle, temps humains = hypothèses)
-   ou « Technicien humain » (un coéquipier traite le ticket à la main dans l'écran de droite, le client répond selon sa persona :
-   temps réellement chronométré, verdict juste / faux, export CSV, ticket et verdict enregistrés dans Firebase). Remplace le jeu de test. */
-:root{--acc:#FF7900;--acc-d:#A33D00;--acc-l:#FFF1E6;--bg:#F4F2EF;--line:#DAD5CF;--tx:#161616;--mut:#575350;--ok:#1B7F4B;--ia:#5B3FB0;--ia-l:#F1ECFB}
+/* Simulateur : les vraies pages (portail client B2B à gauche, console du centre de service à droite) pilotées sur une
+   horloge virtuelle. Tickets du jeu Orange, traitement humain (temps du journal fourni) puis traitement avec copilote ;
+   ordre de travail, arrivée sur site, SLA contractuels, coût. Mode « technicien humain » : un coéquipier traite en direct. */
+:root{--acc:#FF7900;--acc-d:#A33D00;--bg:#F3F2F1;--card:#fff;--line:#E1DFDD;--tx:#201F1E;--mut:#605E5C;--hum:#D9730D;--ia:#5B3FB0;--ok:#107C10;--ok-l:#DFF6DD;--bad:#A4262C;--bad-l:#FDE7E9}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-button,select{font:inherit;color:inherit;cursor:pointer}
-:focus-visible{outline:3px solid #1F6FEB;outline-offset:2px}
-.bar{background:#111;color:#fff;border-bottom:4px solid var(--acc);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
-.bar h1{font-size:17px;margin:0;margin-right:6px}.bar h1 small{font-weight:500;opacity:.75;margin-left:6px}
-.bar label{font-size:13px;color:#ccc;display:flex;flex-direction:column;gap:2px}
-.bar select{background:#222;color:#fff;border:1px solid #555;border-radius:8px;padding:6px 8px;min-height:38px;max-width:330px}
-.seg{display:flex;background:#222;border:1px solid #555;border-radius:999px;padding:3px}
-.seg button{border:0;background:transparent;color:#ccc;border-radius:999px;padding:5px 12px;font-weight:700;font-size:13.5px}
-.seg button[aria-pressed=true]{background:var(--acc);color:#111}.seg button[data-m="avec_ia"][aria-pressed=true]{background:var(--ia);color:#fff}
-.btn{font-weight:700;border-radius:999px;padding:9px 20px;border:2px solid var(--acc);min-height:42px}
-.btn.p{background:var(--acc);color:#111}.btn.s{background:transparent;color:#fff;border-color:#777}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.narr{display:flex;gap:12px;align-items:center;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line);min-height:48px}
-.narr .clk{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px;color:var(--acc-d);min-width:90px}
-.narr .who{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;color:#fff;background:#666}
-.narr .who.client{background:#2F5D8A}.narr .who.tech{background:var(--acc-d)}.narr .who.ia{background:var(--ia)}.narr .who.sys{background:#666}
-.narr p{margin:0;font-size:15px}
-.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:10px}
-.pane{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
-.pane h2{margin:0;padding:7px 12px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
-.pane h2 span{font-weight:500;text-transform:none;letter-spacing:0;color:var(--mut)}
-.pane.cl h2{background:#EEF6FF;color:#2F5D8A}.pane.te h2{background:var(--acc-l);color:var(--acc-d)}
-.frame{position:relative;overflow:hidden;height:calc(100vh - 230px);min-height:620px;background:#fff}
-.frame iframe{border:0;position:absolute;top:0;left:0;transform-origin:0 0;background:#fff}
-.frame.real{overflow:auto}.frame.real iframe{position:static;transform:none;width:100%!important;height:100%!important}
-.res{margin:0 10px 20px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.res h2{margin:0 0 4px;font-size:17px}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{padding:6px 6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
-thead th{border-top:0;color:var(--mut);font-weight:600}td:nth-child(-n+5),th:nth-child(-n+5){text-align:left}.ok{color:var(--ok);font-weight:700}.ko{color:#B42318;font-weight:700}
-.verdict{font-weight:700;font-size:16px;margin:8px 0}.verdict b{color:var(--ia)}
-.n{font-size:12.5px;color:var(--mut)}
-@media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}.frame{height:620px}}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}:focus-visible{outline:3px solid #1F6FEB;outline-offset:2px}
+header{background:#1B1A19;color:#fff;border-bottom:3px solid var(--acc)}header .in{padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+header h1{font-size:16px;margin:0 12px 0 0;align-self:center}
+header label{display:flex;flex-direction:column;font-size:12px;opacity:.95;gap:2px}
+header select,header input{background:#2D2C2B;color:#fff;border:1px solid #666;border-radius:6px;padding:4px 6px;min-height:32px}header input[type=number]{width:72px}
+.btn{border-radius:6px;padding:7px 14px;border:1px solid var(--acc);background:var(--acc);color:#000;font-weight:700;cursor:pointer}.btn.s{background:transparent;color:#fff;border-color:#888}.btn:disabled{opacity:.45;cursor:not-allowed}
+.clock{font-variant-numeric:tabular-nums;font-size:13px;background:#2D2C2B;border-radius:6px;padding:6px 10px;align-self:center}
+.status{padding:6px 16px;background:#FFF4E5;font-size:13px;border-bottom:1px solid var(--line)}
+.screens{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:10px;padding:10px}
+.scr{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;height:720px;display:flex;flex-direction:column}
+.scr h2{margin:0;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:6px 10px;border-bottom:1px solid var(--line);background:#FAF9F8}
+.scr .vp{flex:1;position:relative;overflow:hidden}.scr iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0}
+.res{padding:0 10px 30px}.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.card h2{margin:0 0 6px;font-size:15px}
+.kp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.kp div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;border-top:4px solid var(--c)}.kp b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.kp span{font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-top:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}thead th{border-top:0;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}.tag.ok{background:var(--ok-l);color:var(--ok)}.tag.ko{background:var(--bad-l);color:var(--bad)}.tag.h{background:#FCEBDB;color:#8A3E00}.tag.a{background:#ECE7F8;color:var(--ia)}
+.hyp{font-size:12.5px;color:var(--mut)}
+@media(max-width:1100px){.screens{grid-template-columns:minmax(0,1fr)}.kp{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112801"></script>
-<div class="bar">
-  <h1>Simulateur <small>client et technicien en direct</small></h1>
-  <label>Scénario<select id="scn"></select></label>
-  <label>Mode<span class="seg" role="group" aria-label="Mode"><button type="button" data-m="sans_ia" aria-pressed="false">Sans IA</button><button type="button" data-m="avec_ia" aria-pressed="false">Avec IA</button><button type="button" data-m="les_deux" aria-pressed="true">Les deux</button></span></label>
-  <label>Joueur<span class="seg" role="group" aria-label="Joueur"><button type="button" data-j="auto" aria-pressed="true">Automatique</button><button type="button" data-j="humain" aria-pressed="false">Technicien humain</button></span></label>
-  <label for="view">Affichage<select id="view"><option value="1280" selected>Écran d'ordinateur réduit</option><option value="1440">Grand écran réduit</option><option value="0">Taille du panneau</option></select></label>
-  <label for="speed">Vitesse<select id="speed"><option value="5">× 5</option><option value="10" selected>× 10</option><option value="20">× 20</option><option value="1">temps réel</option></select></label>
-  <button class="btn p" id="go">▶ Lancer la simulation</button>
-  <button class="btn s" id="reset">Réinitialiser</button>
-  <button class="btn s" id="stopH" hidden>Abandonner le ticket</button>
+<script src="nav.js?v=2026112802"></script>
+<header><div class="in">
+  <h1>Simulateur du centre de service</h1>
+  <label>Mode<select id="mode"><option value="compare">Rejouer : sans IA puis avec IA</option><option value="sans_ia">Rejouer : sans IA (journal humain)</option><option value="avec_ia">Rejouer : avec copilote IA</option><option value="humain">Technicien humain (coéquipier en direct)</option></select></label>
+  <label>Tickets du jeu Orange<select id="set"><option value="mix">Mix de démonstration (8)</option><option value="val">Validation, dans l'ordre</option></select></label>
+  <label>Nombre<input type="number" id="n" min="1" max="40" value="8"></label>
+  <label>Pause d'affichage (ms)<input type="number" id="pause" min="0" max="3000" step="100" value="500"></label>
+  <button class="btn" id="go" type="button">Lancer</button><button class="btn s" id="stop" type="button" disabled>Arrêter</button><button class="btn s" id="csv" type="button" disabled>Exporter en CSV</button>
+  <span class="clock" id="clock">Horloge virtuelle : –</span>
+</div></header>
+<p class="status" id="status" aria-live="polite">Prêt. Les tickets rejoués sont marqués « simulation » et n'apparaissent pas dans la vue « Cas réels » de la console.</p>
+<div class="screens">
+  <section class="scr" aria-label="Portail client"><h2 id="pTitle">Portail client · vue du demandeur</h2><div class="vp" id="vpP"><iframe id="fP" title="Portail client" src="index.html"></iframe></div></section>
+  <section class="scr" aria-label="Console du centre de service"><h2>Centre de service · console omnicanale</h2><div class="vp" id="vpC"><iframe id="fC" title="Console" src="console.html?sim=1"></iframe></div></section>
 </div>
-<div class="narr" aria-live="polite"><span class="clk" id="clk">0 s</span><span class="who sys" id="who">Prêt</span><p id="say">Choisissez un scénario et un mode, puis lancez. Vous pouvez aussi jouer à la main dans les deux écrans.</p></div>
-<div class="stage">
-  <section class="pane cl"><h2>Côté client · portail <span id="clientName">non connecté</span></h2><div class="frame"><iframe id="fc" title="Portail client" src="index.html?sim=1"></iframe></div></section>
-  <section class="pane te"><h2>Côté technicien · back-office <span id="modeLbl">–</span></h2><div class="frame"><iframe id="ft" title="Back-office technicien" src="technicien.html?sim=1"></iframe></div></section>
+<div class="res">
+  <section class="card"><h2>Résultats</h2><div class="kp" id="kp"></div></section>
+  <section class="card"><h2>Ticket par ticket</h2><div style="overflow:auto" id="tbl"><p class="hyp">Lancez une simulation.</p></div></section>
+  <section class="card"><h2>Hypothèses</h2><div class="hyp" id="hypIn" style="display:flex;flex-wrap:wrap;gap:10px 18px;margin-bottom:6px">
+    <label>Tri à réception avec IA, prise en charge max (min)<br><input type="number" id="hTri" value="5" min="0" style="width:70px"></label>
+    <label>Contrôle humain d'une recommandation (min)<br><input type="number" id="hCtrl" value="2" min="0" step="0.5" style="width:70px"></label>
+    <label>Attente d'un agent N2 (min)<br><input type="number" id="hN2" value="30" min="0" style="width:70px"></label>
+    <label>Reprise après erreur de qualification (min)<br><input type="number" id="hRep" value="240" min="0" style="width:70px"></label>
+    <label>Délai de déplacement du technicien (h)<br><input type="number" id="hDep" value="1.5" min="0" step="0.5" style="width:70px"></label>
+    <label>Durée moyenne sur site (h)<br><input type="number" id="hSite" value="1.5" min="0" step="0.5" style="width:70px"></label>
+  </div>
+  <p class="hyp">Sans IA : délai de prise en charge, temps actif et action retenue lus dans le journal du traitement manuel fourni (une action non conforme entraîne une reprise). Avec IA : recommandation du copilote (règles PROC-GEN-00), contrôlée par l'agent ; validation N2 de 6,4 min (moyenne du journal) pour les P1 et les escalades. L'arrivée sur site est planifiée au premier créneau après la décision (déplacement compris) ; le SLA d'intervention compare cette arrivée au délai du contrat (formule et priorité). Coût : taux horaires chargés du fichier opérateurs, tokens au tarif Groq.</p></section>
 </div>
-<section class="res" aria-labelledby="resT">
-  <div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between"><h2 id="resT">Résultats</h2><button class="btn" id="csv" style="background:#fff;color:var(--acc-d);min-height:36px;padding:5px 14px;font-size:13.5px">Exporter en CSV</button></div>
-  <p class="n" id="humNote" hidden><b>Mode « Technicien humain » :</b> le temps est mesuré en temps réel, c'est la <b>référence humaine</b> du calcul du ROI. Chaque ticket et son verdict sont enregistrés dans Firebase et repris par le tableau de l'excellence opérationnelle.</p>
-  <p class="n">Durées simulées sur une horloge virtuelle. Temps humains : <b>hypothèses</b> (sans IA : recherche manuelle dans le manuel ; avec IA : vérification des suggestions), à remplacer par les mesures du jeu de test. Temps de réponse de l'IA : réel.</p>
-  <div class="verdict" id="verdict"></div>
-  <div style="overflow:auto"><table><thead><tr><th>Cas</th><th>Joueur</th><th>Mode</th><th>Issue</th><th>Verdict</th><th>Prise en charge</th><th>Lecture</th><th>Sécurité</th><th>Cadrage</th><th>Causes</th><th>Question</th><th>Diagnostic</th><th>Durée totale</th><th>Tokens</th></tr></thead><tbody id="runs"></tbody></table></div>
-</section>
 
-<script src="manuels.js?v=2026112801"></script>
-<script src="scenarios.js?v=2026112801"></script>
-<script>
-const SCN = window.SCN, $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = s => s === null || s === undefined ? "–" : s < 60 ? Math.round(s) + " s" : Math.floor(s/60) + " min " + String(Math.round(s%60)).padStart(2,"0");
-// Temps humains simulés (secondes) : HYPOTHÈSES de démonstration
-const HUMAN = {
-  sans_ia: { attente:30, lecture:20, securite:12, cadrage:20, causes:60, question:35, diagnostic:40, cloture:10 },
-  avec_ia: { attente:30, lecture:6,  securite:4,  cadrage:6,  causes:12, question:8,  diagnostic:10, cloture:10 }
-};
-const CLIENT_S = text => 8 + text.length / 6; // lecture + saisie du client
-
-/* ----- sélection ----- */
-$("scn").innerHTML = SCN.FAM_ORDER.map(f => `<optgroup label="${esc(f[0].toUpperCase()+f.slice(1))}">` + SCN.CASES.filter(c=>c.fam===f).map(c => `<option value="${c.id}">${c.id} · ${esc(c.t)} (${esc(SCN.PERSONAS[c.id].nom)})</option>`).join("") + `</optgroup>`).join("");
-$("scn").value = "C10";
-let mode = "les_deux", joueur = "auto";
-document.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { if (busy) return; joueur = b.dataset.j; document.querySelectorAll("[data-j]").forEach(x => x.setAttribute("aria-pressed", x===b));
-  $("speed").disabled = joueur === "humain"; $("humNote").hidden = joueur !== "humain";
-  $("go").textContent = joueur === "humain" ? "▶ Recevoir le ticket" : "▶ Lancer la simulation";
-  narrate("sys", joueur === "humain" ? "Choisissez votre nom dans le back-office (liste « Technicien »), un scénario et un mode, puis « Recevoir le ticket » : c'est vous qui traitez la demande, le client répond tout seul." : "Choisissez un scénario et un mode, puis lancez."); });
-document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m; document.querySelectorAll("[data-m]").forEach(x => x.setAttribute("aria-pressed", x===b)); });
-
-/* ----- horloge virtuelle partagée ----- */
-const SIM = { running:false, vt:0, drift:0, t0:0,
-  now(){ return this.running ? this.vt : Date.now() + this.drift; },
-  start(){ this.vt = Date.now() + this.drift; this.t0 = this.vt; this.running = true; },
-  advance(s){ this.vt += s * 1000; showClock(); },
-  stop(){ this.drift = this.vt - Date.now(); this.running = false; } };
-function showClock(){ $("clk").textContent = fmt((SIM.vt - SIM.t0)/1000); }
-const fc = $("fc"), ft = $("ft");
-/* Les deux écrans sont les vraies pages (même version qu'en usage réel), affichées à une largeur d'ordinateur puis réduites. */
-function fit(){
-  const vw = Number($("view").value);
-  document.querySelectorAll(".frame").forEach(fr => {
-    const f = fr.querySelector("iframe"); fr.classList.toggle("real", !vw);
-    if (!vw) { f.style.width = f.style.height = f.style.transform = ""; return; }
-    const sc = fr.clientWidth / vw; f.style.width = vw + "px"; f.style.height = (fr.clientHeight / sc) + "px"; f.style.transform = `scale(${sc})`;
-  });
-}
-$("view").onchange = fit; addEventListener("resize", fit); fit();
-function inject(){ [fc, ft].forEach(f => { try { f.contentWindow.__simClock = () => SIM.now(); } catch {} }); }
-fc.addEventListener("load", inject); ft.addEventListener("load", inject);
-const P = () => fc.contentWindow.SimAPI, T = () => ft.contentWindow.SimAPI;
-const speed = () => Number($("speed").value);
+<script type="module">
+const $ = id => document.getElementById(id);
+let D = null, simNow = Date.now(), RUN = false, ROWS = [];
+const fC = $("fC"), fP = $("fP");
+const W = () => fC.contentWindow, API = () => W().SimAPI;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let stopFlag = false;
-function narrate(who, text){ const w = $("who"); w.className = "who " + who; w.textContent = { client:"Client", tech:"Technicien", ia:"IA", sys:"Simulateur" }[who]; $("say").textContent = text; }
-async function human(m, phase, text){ if (stopFlag) throw new Error("stop"); narrate("tech", text); const s = HUMAN[m][phase]; const steps = 10; for (let i=0;i<steps;i++){ SIM.advance(s/steps); await sleep(s*1000/speed()/steps); } }
-async function client(text){ if (stopFlag) throw new Error("stop"); const s = CLIENT_S(text); narrate("client", "« " + text + " »"); SIM.advance(s*0.6); await sleep(s*600/speed()); await P().say(text, Math.min(1800, s*400/speed())); SIM.advance(s*0.4); }
-async function ready(){ for (let i=0;i<100;i++){ if (P() && T()) return; await sleep(100); } throw new Error("écrans non chargés"); }
-function identOf(pe){
-  const parts = pe.nom.split(" "), prenom = parts.length > 1 ? parts[0] : pe.nom, nom = parts.length > 1 ? parts.slice(1).join(" ") : "";
-  const d = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z]/g,"");
-  return { nom, prenom, client: "NV-" + (100000 + Math.floor(Math.random()*899999)), email: (d(nom) || d(prenom)) + "." + Math.floor(Math.random()*90+10) + "@exemple.fr" };
+const pause = () => sleep(Number($("pause").value) || 0);
+const setClock = (on) => { [fC, fP].forEach(f => { try { f.contentWindow.__simClock = on ? () => simNow : undefined; } catch {} }); $("clock").textContent = on ? "Horloge virtuelle : " + new Date(simNow).toLocaleString("fr-FR") : "Horloge réelle"; };
+const adv = min => { simNow += min * 60000; setClock(true); };
+fP.addEventListener("load", () => { if (RUN) setClock(true); fit(); });
+function fit(){ [["vpP", fP, 1180], ["vpC", fC, 1500]].forEach(([v, f, w]) => { const el = $(v), k = el.clientWidth / w; f.style.width = w + "px"; f.style.height = el.clientHeight / k + "px"; f.style.transform = `scale(${k})`; }); }
+addEventListener("resize", fit); fit();
+const status = t => $("status").textContent = t;
+(async () => { D = await fetch("data/orange/orange.json?v=2026112802").then(r => r.json()); })();
+const taux = id => { const o = D.operateurs.find(x => x.user_id === id); return o ? Number(o.taux_horaire_charge_eur) : 35; };
+const N2MIN = 6.4;
+
+function pick(){
+  const n = Math.max(1, Math.min(40, Number($("n").value) || 8)), V = D.tickets.filter(t => t.jeu === "validation");
+  if ($("set").value === "val") return V.slice(0, n);
+  const want = [["DIAGNOSTIC", "EMAIL"], ["DIAGNOSTIC", "TELEPHONE"], ["ESCALADE_EXPERT", "EMAIL"], ["DEMANDE_PRECISION", "PORTAIL_CLIENT"], ["DIAGNOSTIC", "PORTAIL_CLIENT"], ["HORS_CONTRAT", "TELEPHONE"], ["REFUS_DROITS", "EMAIL"], ["DIAGNOSTIC", "APPLI_TECHNICIEN"]];
+  const out = []; for (const [a, c] of want) { const t = V.find(x => x.canal === c && D.synthese[x.ticket_id].action_attendue === a && !out.includes(x)); if (t) out.push(t); }
+  const err = V.find(x => D.synthese[x.ticket_id].diagnostic_humain_conforme !== "True" && !out.includes(x) && D.synthese[x.ticket_id].action_attendue !== "DOUBLON"); if (err) out.splice(2, 0, err); // une erreur humaine du journal, pour voir la reprise
+  for (const t of V) { if (out.length >= n) break; if (!out.includes(t) && D.synthese[t.ticket_id].action_attendue !== "DOUBLON") out.push(t); }
+  return out.slice(0, n);
+}
+async function waitApi(){ for (let i = 0; i < 80; i++) { try { if (API() && API().ready()) return; } catch {} await sleep(250); } throw new Error("Console indisponible"); }
+function showPortal(ct, id){
+  const c = D.contacts.find(x => x.email === ct.emetteur || x.telephone.replace(/\D/g, "") === String(ct.emetteur).replace(/\D/g, ""));
+  $("pTitle").textContent = c ? `Portail client · ${c.prenom} ${c.nom}` : "Portail client · demandeur interne ou non identifié";
+  fP.src = c ? `index.html?contact=${c.contact_id}&demande=${id}` : "index.html";
 }
 
-/* ----- un scénario ----- */
-async function play(c, m){
-  const pe = SCN.PERSONAS[c.id];
-  inject(); T().setMode(m); T().setPrompter(true); T().setTech("Olivier");
-  $("modeLbl").textContent = m === "avec_ia" ? "avec assistance IA" : "sans IA";
-  SIM.start(); showClock();
-  narrate("sys", `${pe.nom} se connecte au portail (bouton D : identité fictive).`);
-  const id0 = identOf(pe); await P().login(id0); $("clientName").textContent = `${pe.nom} · ${id0.client}`; await sleep(500);
-  narrate("client", "« " + c.msg + " »");
-  const id = await P().openTicket({ rubrique: c.rub, message: c.msg, cas_id: c.id, vitesse: 1 });
-  await T().open(id);
-  await human(m, "attente", "Le ticket arrive dans la file du technicien.");
-  await T().act("prendre");
-  if (m === "avec_ia") { narrate("ia", "L'IA analyse le ticket : cas sensible ? demande claire ? causes candidates ?"); const r0 = Date.now(); for (let i=0;i<200 && !T().iaResult();i++) await sleep(100); SIM.advance((Date.now()-r0)/1000); }
-  await human(m, "lecture", m === "avec_ia" ? "Le technicien lit la demande et l'analyse de l'IA." : "Le technicien lit la demande.");
-  await T().act("saluer");
-  await human(m, "securite", "Étape 2 : le technicien vérifie qu'il n'y a pas de danger.");
-  await T().act("qsecu"); await client(pe.secu);
-  if (c.final === "ESCALADE") { await human(m, "cloture", "Cas sensible : escalade immédiate vers un spécialiste."); await T().act("sensible"); await client(pe.esc || "Merci, j'attends votre appel."); return finish(c, m, "Escalade"); }
-  await T().act("continuer");
-  if (c.final === "QUESTION") {
-    await human(m, "cadrage", "Étape 3 : la demande est floue, le technicien pose une question de cadrage.");
-    await T().act("cadrage", c.cadrage.options[c.cadrage.bonne]); await client(c.cadrage.reponse);
-    await human(m, "cloture", "La demande est maintenant précise : elle est qualifiée et transmise.");
-    await T().act("qualifie"); return finish(c, m, "Demande qualifiée");
-  }
-  await human(m, "cadrage", "Étape 3 : le technicien vérifie qu'il a bien compris.");
-  await T().act("cadrage", pe.cadQ); await client(pe.cadR); await T().act("claire");
-  const ia = T().iaResult();
-  const causes = m === "avec_ia" && ia && ia.candidats.length ? ia.candidats.map(x=>x.code) : (c.fam === "favorable" ? [c.final] : c.causes);
-  await human(m, "causes", m === "avec_ia" ? "Étape 4 : le technicien valide les causes proposées par l'IA." : "Étape 4 : le technicien cherche les causes possibles dans le manuel.");
-  await T().act("causes", causes);
-  if (causes.length > 1) {
-    if (m === "sans_ia" && c.fam === "incertain") { // à la main, première question souvent à côté
-      const wrong = c.qt.options.find((o,i)=>i!==c.qt.bonne);
-      await human(m, "question", "Étape 5 : le technicien cherche une question pour départager les causes.");
-      await T().act("question", wrong); await client("Euh… je ne vois pas bien le rapport avec mon problème.");
-    }
-    await human(m, "question", m === "avec_ia" ? "Étape 5 : le technicien valide la question suggérée par l'IA." : "Étape 5 : le technicien pose la question qui départage.");
-    await T().act("question", c.qt.options[c.qt.bonne]); await client(c.qt.reponse);
-    await T().act("diag");
-    if (m === "avec_ia") { const r0 = Date.now(); for (let i=0;i<60 && !T().iaResult2();i++) await sleep(100); SIM.advance((Date.now()-r0)/1000); }
-  }
-  await human(m, "diagnostic", m === "avec_ia" ? "Étape 6 : l'IA recommande une fiche, le technicien valide et envoie la solution." : "Étape 6 : le technicien choisit la fiche et rédige la solution.");
-  await T().act("solution", c.final);
-  await client(pe.ok || "Ça remarche, merci !");
-  await human(m, "cloture", "Le client confirme : le technicien clôture la demande.");
-  await T().act("resolu"); return finish(c, m, "Résolu");
+/* Rejeu d'un ticket */
+async function play(ct, mode){
+  const S = D.synthese[ct.ticket_id], api = API(), ia = mode === "avec_ia";
+  const row = { ticket: ct.ticket_id, canal: ct.canal, mode, attendu: S.action_attendue };
+  api.setIA(ia); api.setAgent(S.operateur_principal && S.operateur_principal.startsWith("SUP") ? S.operateur_principal : "SUP-01");
+  const t0 = simNow, id = await api.inject(ct.ticket_id, true); row.id = id; showPortal(ct, id); status(`${ct.ticket_id} (${mode === "avec_ia" ? "avec IA" : "sans IA"}) : demande reçue par ${ct.canal.toLowerCase().replace("_", " ")}`); await pause();
+  const d = api.decision(id) || {};
+  row.prio = d.criticite || ""; row.sla_h = d.sla_h || null;
+  // prise en charge
+  const wait = ia ? Math.min(Number(S.delai_prise_en_charge_min), Number($("hTri").value)) : Number(S.delai_prise_en_charge_min);
+  adv(wait); await api.take(id); row.pec_min = wait; await pause();
+  // traitement
+  let actif = ia ? Number($("hCtrl").value) : Number(S.temps_actif_total_min), cout = ia ? actif / 60 * taux(api.state(id) ? "SUP-01" : "SUP-01") : Number(S.cout_main_oeuvre_eur);
+  adv(actif);
+  let applied = ia ? d.action : S.action_humaine; row.applique = applied; row.conforme = applied === S.action_attendue;
+  if (!ia && !row.conforme) { adv(Number($("hRep").value)); actif += 0; status(`${ct.ticket_id} : erreur de qualification détectée, reprise`); await api.apply(id, S.action_attendue); }
+  else await api.apply(id, ia ? undefined : applied);
+  row.tokens = ia ? (d.tokensIn || 0) + (d.tokensOut || 0) : 0; await pause();
+  let st = api.state(id);
+  if (st && st.needsWO) {
+    if (st.status === "escalade") { adv(Number($("hN2").value) + N2MIN); cout += N2MIN / 60 * taux("TEC-01"); }
+    else if (ia && d.validation_n2) { adv(N2MIN); cout += N2MIN / 60 * taux("TEC-01"); }
+    status(`${ct.ticket_id} : ordre de travail planifié`); await api.plan(id, Number($("hDep").value)); await pause();
+    adv(Number($("hDep").value) * 60); await api.onsite(id); await pause();
+    adv(Number($("hSite").value) * 60); await api.close(id); await pause();
+    st = api.state(id); row.arrivee_h = st.wo ? st.wo.debut_min / 60 : null;
+  } else { st = api.state(id); row.arrivee_h = null; }
+  row.kind = st.kind; row.cible_h = st.target / 3600; row.mesure_h = st.measure / 3600; row.sla = st.state === "respecte";
+  row.actif_min = actif; row.cout = cout + row.tokens * 0.15 / 1e6 * 0.92; row.statut = st.label; row.duree_h = (simNow - t0) / 3600000;
+  ROWS.push(row); renderRes(); adv(20);
 }
-/* ----- mode « Technicien humain » : le client répond selon sa persona, le temps est réel ----- */
-const expectedIssue = c => c.final === "ESCALADE" ? "Escalade" : c.final === "QUESTION" ? "Demande qualifiée" : "Résolu";
-function verdictOf(c, t){
-  if (c.final === "ESCALADE") return t.status === "escalade";
-  if (c.final === "QUESTION") return t.status === "qualifie";
-  const f = (window.L || {})[c.final], tech = t.events.filter(e => e.type === "message" && e.auteur === "technicien").map(e => e.texte || "");
-  return t.status === "resolu" && !!f && tech.some(x => x.includes(f[0]));
-}
-let abandon = false;
-async function playHuman(c, m){
-  const pe = SCN.PERSONAS[c.id]; abandon = false; $("stopH").hidden = false;
-  inject(); T().setMode(m); T().setPrompter(false); $("modeLbl").textContent = (m === "avec_ia" ? "avec assistance IA" : "sans IA") + " · à vous de jouer";
-  narrate("sys", `${pe.nom} se connecte au portail.`);
-  const id0 = identOf(pe); await P().login(id0); $("clientName").textContent = `${pe.nom} · ${id0.client}`; await sleep(400);
-  const id = await P().openTicket({ rubrique: c.rub, message: c.msg, cas_id: c.id, vitesse: 1 });
-  await T().open(id);
-  narrate("tech", `À vous : traitez le ticket ${id} dans l'écran de droite, étape par étape. Le client répond tout seul. Le chronomètre tourne.`);
-  const t0 = Date.now(), answered = new Set();
-  const tick = setInterval(() => { $("clk").textContent = fmt((Date.now() - t0) / 1000); }, 500);
-  try {
-    for (;;) {
-      if (abandon) throw new Error("abandon");
-      const t = T().ticket(); if (!t || t.ticket_id !== id) { await sleep(500); continue; }
-      if (t.closed || t.status === "escalade") break;
-      const last = [...t.events].reverse().find(e => e.type === "message");
-      if (last && last.auteur === "technicien" && !answered.has(last.event_id) && ((last.texte || "").trim().endsWith("?") || t.status === "attente_client")) {
-        answered.add(last.event_id);
-        const rep = T().clientReply() || (t.status === "attente_client" ? (pe.ok || "Ça remarche, merci !") : "Je ne suis pas sûr de comprendre, pouvez-vous reformuler ?");
-        await sleep(2500 + Math.min(6000, rep.length * 40)); // le client lit et tape
-        narrate("client", "« " + rep + " »"); await P().say(rep, 600);
-        narrate("tech", "À vous.");
-      }
-      await sleep(400);
-    }
-  } finally { clearInterval(tick); $("stopH").hidden = true; }
-  const t = T().ticket(), ok = verdictOf(c, t), issue = { resolu: "Résolu", escalade: "Escalade", qualifie: "Demande qualifiée" }[t.status] || t.status;
-  await T().verdict(ok ? "juste" : "faux", `humain|${c.id}|${T().ticket().events.find(e => e.type === "message" && e.auteur === "technicien")?.valeur || ""}`);
-  await sleep(400); try { await P().rate(ok ? 5 : 3, ""); } catch {}
-  await sleep(400);
-  RUNS.unshift({ c, m, issue, t: T().ticket(), joueur: "humain", ok, tech: techName() }); renderRuns();
-  narrate("sys", `Terminé : ${issue} en ${fmt(t.duree_s)} · diagnostic ${ok ? "juste ✓" : "faux ✕ (attendu : " + expectedIssue(c) + (c.final.length > 8 ? "" : "") + ")"}.`);
-}
-const techName = () => { try { return ft.contentWindow.document.getElementById("tech").value; } catch { return ""; } };
-$("stopH").onclick = () => { abandon = true; };
-
-const RUNS = [];
-async function finish(c, m, issue){
-  narrate("client", "Le client note l'aide reçue en fin de ticket.");
-  await sleep(600); try { await P().rate(issue === "Résolu" ? 5 : 4, ""); } catch {}
-  await sleep(400); SIM.stop();
-  const ok = issue === expectedIssue(c);
-  try { await T().verdict(ok ? "juste" : "faux", `auto|${c.id}|`); } catch {}
-  const t = T().ticket();
-  RUNS.unshift({ c, m, issue, t, joueur: "auto", ok, tech: "Olivier" }); renderRuns();
-  narrate("sys", `Terminé : ${issue} en ${fmt(t.duree_s)} (${m === "avec_ia" ? "avec IA" : "sans IA"}).`);
-}
-function renderRuns(){
-  $("runs").innerHTML = RUNS.map(r => { const p = r.t.phases; return `<tr><td>${r.c.id} · ${esc(r.c.t)}</td><td>${r.joueur === "humain" ? esc(r.tech || "Humain") : "Automatique"}</td><td>${r.m==="avec_ia"?"Avec IA":"Sans IA"}</td><td>${r.issue}</td><td>${r.ok ? '<span class="ok">✓ juste</span>' : '<span class="ko">✕ faux</span>'}</td><td>${fmt(r.t.prise_en_charge_s)}</td>${["lecture","securite","cadrage","causes","question","diagnostic"].map(k=>`<td>${fmt(p[k])}</td>`).join("")}<td><b>${fmt(r.t.duree_s)}</b></td><td>${r.t.tokens||0}</td></tr>`; }).join("");
-  const last = {}; RUNS.slice().reverse().forEach(r => { last[r.c.id + r.m] = r; });
-  const c = RUNS[0] && RUNS[0].c, a = c && last[c.id + "avec_ia"], h = c && last[c.id + "sans_ia"];
-  $("verdict").innerHTML = a && h ? `${c.id} · avec l'IA : <b>${fmt(a.t.duree_s)}</b> contre ${fmt(h.t.duree_s)} sans IA, soit <b>${Math.round((1 - a.t.duree_s / h.t.duree_s) * 100)} % de temps en moins</b>${a.t.tokens ? ` pour ${a.t.tokens} tokens` : ""}.` : "";
-}
-
-/* ----- export CSV (séparateur « ; » pour Excel en français) ----- */
-$("csv").onclick = () => {
-  if (!RUNS.length) { narrate("sys", "Aucun résultat à exporter pour l'instant."); return; }
-  const PH = ["lecture","securite","cadrage","causes","question","diagnostic","cloture"];
-  const head = ["date","joueur","technicien","cas","famille","mode","issue","verdict","prise_en_charge_s", ...PH.map(k => k + "_s"), "duree_totale_s","tokens","cout_usd","note_client","ticket"];
-  const q = v => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const rows = RUNS.slice().reverse().map(r => [new Date(r.t.t_ms).toISOString(), r.joueur, r.tech || "", r.c.id, r.c.fam, r.m, r.issue, r.ok ? "juste" : "faux", Math.round(r.t.prise_en_charge_s || 0), ...PH.map(k => Math.round(r.t.phases[k] || 0)), Math.round(r.t.duree_s || 0), r.t.tokens || 0, (r.t.cost || 0).toFixed(6), r.t.csat || "", r.t.ticket_id]);
-  const csv = "\ufeff" + [head, ...rows].map(r => r.map(q).join(";")).join("\r\n");
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  a.download = `novalia-simulateur-${new Date().toISOString().slice(0,10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
-};
-
-/* ----- commandes ----- */
-let busy = false;
 $("go").onclick = async () => {
-  if (busy) return; busy = true; stopFlag = false; $("go").disabled = true;
+  if (!D) return; $("go").disabled = true; $("stop").disabled = false; RUN = true; ROWS = []; renderRes();
   try {
-    await ready();
-    const c = SCN.CASES.find(x => x.id === $("scn").value);
-    for (const m of (mode === "les_deux" ? ["sans_ia", "avec_ia"] : [mode])) { if (joueur === "humain") { await playHuman(c, m); if (mode === "les_deux" && m === "sans_ia") { narrate("sys", "Même scénario, maintenant avec l'IA : le ticket arrive…"); await sleep(3000); } continue; } await play(c, m); if (mode === "les_deux" && m === "sans_ia") { narrate("sys", "Même scénario, maintenant avec l'IA…"); await sleep(2500); } }
-  } catch (e) { if (e.message === "abandon") narrate("sys", "Ticket abandonné : il n'est pas compté."); else if (e.message !== "stop") narrate("sys", "Simulation interrompue : " + e.message); SIM.running && SIM.stop(); }
-  busy = false; $("go").disabled = false;
+    await waitApi(); API().setScope("simulateur");
+    if ($("mode").value === "humain") return humanMode();
+    simNow = Date.now(); setClock(true);
+    const list = pick(), modes = $("mode").value === "compare" ? ["sans_ia", "avec_ia"] : [$("mode").value];
+    for (const m of modes) for (const ct of list) { if (!RUN) break; await play(ct, m); }
+    status(`Terminé : ${ROWS.length} traitements rejoués. Les résultats sont enregistrés pour l'Excellence opérationnelle.`);
+    try { localStorage.setItem("novalia.sim.b2b", JSON.stringify({ date: new Date().toISOString(), rows: ROWS })); } catch {}
+  } catch (e) { status("Erreur : " + e.message); console.error(e); }
+  finally { RUN = false; $("go").disabled = false; $("stop").disabled = true; $("csv").disabled = !ROWS.length; setClock(false); }
 };
-$("reset").onclick = () => { stopFlag = true; fc.src = "index.html?sim=1"; ft.src = "technicien.html?sim=1"; $("clientName").textContent = "non connecté"; $("modeLbl").textContent = "–"; narrate("sys", "Écrans réinitialisés."); };
+$("stop").onclick = () => { RUN = false; status("Arrêt demandé…"); };
+
+/* Mode technicien humain : un coéquipier traite les tickets dans la console, en temps réel */
+async function humanMode(){
+  setClock(false); const list = pick(); API().setIA(false);
+  for (const ct of list) {
+    if (!RUN) break;
+    const S = D.synthese[ct.ticket_id], t0 = Date.now(), id = await API().inject(ct.ticket_id, true); showPortal(ct, id);
+    status(`À vous : traitez ${ct.ticket_id} dans la console (copilote désactivé). Le simulateur attend la décision, puis l'ordre de travail ou la clôture.`);
+    let st;
+    while (RUN) { await sleep(1000); st = API().state(id); if (st && (st.closed || (st.status !== "nouveau" && st.status !== "en_cours") || st.wo)) break; }
+    if (!st) break;
+    const tl = W().document; // action lue dans la chronologie : statut final
+    const act = st.status === "escalade" ? "ESCALADE_EXPERT" : st.status === "attente_client" ? "DEMANDE_PRECISION" : st.wo ? "DIAGNOSTIC" : st.status === "qualifie" ? "CLOS" : st.status;
+    ROWS.push({ ticket: ct.ticket_id, id, canal: ct.canal, mode: "humain", attendu: S.action_attendue, applique: act, conforme: act === S.action_attendue || (act === "CLOS" && ["HORS_CONTRAT", "DOUBLON", "REFUS_DROITS"].includes(S.action_attendue)), prio: (API().decision(id) || {}).criticite || "", pec_min: (st.prise_en_charge_s || 0) / 60, actif_min: (Date.now() - t0) / 60000, kind: st.kind, cible_h: st.target / 3600, mesure_h: st.measure / 3600, sla: st.state === "respecte" || st.state === "ok", tokens: 0, cout: (Date.now() - t0) / 3600000 * 30, statut: st.label });
+    renderRes();
+  }
+  status("Session du technicien humain terminée.");
+}
+
+/* Résultats */
+function renderRes(){
+  const agg = m => { const R = ROWS.filter(r => r.mode === m); if (!R.length) return null; const ok = R.filter(r => r.conforme).length, sla = R.filter(r => r.sla).length; return { n: R.length, conf: ok / R.length, sla: sla / R.length, pec: R.reduce((a, r) => a + r.pec_min, 0) / R.length, actif: R.reduce((a, r) => a + r.actif_min, 0) / R.length, cout: R.reduce((a, r) => a + r.cout, 0), cpbt: ok ? R.reduce((a, r) => a + r.cout, 0) / ok : null }; };
+  const H = agg("sans_ia"), A = agg("avec_ia"), U = agg("humain"), pct = x => x === null || x === undefined ? "–" : Math.round(x * 100) + " %", f1 = x => x === null || x === undefined ? "–" : (Math.round(x * 10) / 10).toString().replace(".", ",");
+  const k = (c, b, s) => `<div style="--c:${c}"><b>${b}</b><span>${s}</span></div>`;
+  const pair = (a, b, fmt) => `${a ? fmt(a) : "–"} → ${b ? fmt(b) : "–"}`;
+  $("kp").innerHTML = U ? k("#1F6FEB", pct(U.conf), "actions conformes (coéquipier)") + k("#1F6FEB", pct(U.sla), "SLA respectés") + k("#1F6FEB", f1(U.actif) + " min", "temps de traitement") :
+    k("var(--hum)", H ? pct(H.conf) : "–", "actions conformes sans IA") + k("var(--ia)", A ? pct(A.conf) : "–", "actions conformes avec IA") +
+    k("var(--acc)", pair(H, A, x => pct(x.sla)), "SLA respectés : sans → avec IA") + k("var(--acc)", pair(H, A, x => f1(x.pec) + " min"), "prise en charge moyenne") +
+    k("var(--acc)", pair(H, A, x => f1(x.actif) + " min"), "temps actif par ticket") + k("var(--acc)", pair(H, A, x => x.cpbt ? f1(x.cpbt) + " €" : "–"), "coût main-d'œuvre par décision conforme (hors socle)");
+  $("tbl").innerHTML = ROWS.length ? `<table><thead><tr><th>Ticket</th><th>Mode</th><th>Canal</th><th>Priorité</th><th>Action attendue</th><th>Action retenue</th><th class="n">Prise en charge</th><th class="n">Temps actif</th><th>SLA</th><th class="n">Mesuré / cible</th><th class="n">Coût</th><th class="n">Tokens</th><th>Statut</th></tr></thead><tbody>${ROWS.map(r => `<tr><td><b>${r.ticket}</b><br><span class="hyp">${r.id || ""}</span></td><td><span class="tag ${r.mode === "avec_ia" ? "a" : "h"}">${{ sans_ia: "sans IA", avec_ia: "avec IA", humain: "coéquipier" }[r.mode]}</span></td><td>${r.canal.replace("_", " ").toLowerCase()}</td><td>${r.prio}</td><td>${r.attendu}</td><td>${r.applique} <span class="tag ${r.conforme ? "ok" : "ko"}">${r.conforme ? "✓" : "✕"}</span></td><td class="n">${f1(r.pec_min)} min</td><td class="n">${f1(r.actif_min)} min</td><td><span class="tag ${r.sla ? "ok" : "ko"}">${r.kind === "intervention" ? "intervention" : "1re réponse"} ${r.sla ? "respecté" : "non respecté"}</span></td><td class="n">${f1(r.mesure_h)} h / ${f1(r.cible_h)} h</td><td class="n">${f1(r.cout)} €</td><td class="n">${r.tokens}</td><td>${r.statut}</td></tr>`).join("")}</tbody></table>` : `<p class="hyp">Lancez une simulation.</p>`;
+}
+$("csv").onclick = () => {
+  const head = ["ticket", "cas_console", "mode", "canal", "priorite", "action_attendue", "action_retenue", "conforme", "prise_en_charge_min", "temps_actif_min", "sla_type", "sla_respecte", "mesure_h", "cible_h", "cout_eur", "tokens", "statut"];
+  const q = v => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csv = "﻿" + [head, ...ROWS.map(r => [r.ticket, r.id, r.mode, r.canal, r.prio, r.attendu, r.applique, r.conforme, r.pec_min, r.actif_min, r.kind, r.sla, r.mesure_h, r.cible_h, r.cout, r.tokens, r.statut])].map(r => r.map(q).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `novalia-simulation-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
+};
+renderRes();
 </script>
 </body>
 </html>
