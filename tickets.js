@@ -2,8 +2,8 @@
    Firebase Firestore en temps réel (collections « tickets » et « ticket_events », création seule, rien d'effaçable).
    Repli automatique en local (même navigateur : localStorage + BroadcastChannel) si Firestore est indisponible.
    L'état d'un ticket se déduit de ses événements : messages, étapes du processus, statuts, appels IA. */
-import { firebaseConfig } from "./firebase-config.js?v=2026112803";
-import { isFirebaseConfigured } from "./llm.js?v=2026112803";
+import { firebaseConfig } from "./firebase-config.js?v=2026112804";
+import { isFirebaseConfigured } from "./llm.js?v=2026112804";
 
 export const STEPS = [
   { k: "lecture", t: "Lire la demande" }, { k: "securite", t: "Cas sensible ?" }, { k: "cadrage", t: "Demande claire ?" },
