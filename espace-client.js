@@ -1,7 +1,7 @@
 /* Espace client du portail : connexion, interrupteur « Mode démo / Cas réel », demandes et chat en direct avec le technicien.
    Mode démo : bouton D (identité fictive), scénarios de démo et réponses du client proposées. Cas réel : rien de tout cela.
    S'affiche en fenêtre sur le portail, ou en page complète sur mes-demandes.html (élément #ec-page). */
-import { initBus, derive, STATUS, fmtS } from "./tickets.js?v=2026112802";
+import { initBus, derive, STATUS, fmtS } from "./tickets.js?v=2026112803";
 
 const LS_ID = "novalia.client", LS_MODE = "novalia.mode";
 const $ = id => document.getElementById(id);

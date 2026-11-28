@@ -49,7 +49,7 @@ tr.dr{cursor:grab}tr.dr:hover td{background:#F5F5F5}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112802"></script>
+<script src="nav.js?v=2026112803"></script>
 <header class="top"><b>Novalia Field Service</b><span>Planification des ressources</span></header>
 <div class="bar">
   <h1>Tableau de planification</h1>
@@ -68,8 +68,8 @@ tr.dr{cursor:grab}tr.dr:hover td{background:#F5F5F5}
 <section class="req" aria-labelledby="rqT"><div class="hd"><h2 id="rqT">Exigences non planifiées</h2><span class="mut" id="rqN" style="color:var(--mut)"></span><span style="flex:1"></span><button type="button" class="btn" id="autoAll">Planifier tout automatiquement</button></div><div id="rq"></div></section>
 
 <script type="module">
-import { initBus, clock } from "./tickets.js?v=2026112802";
-import { loadCase, b2bList, decideAll, fsState, bpfWO, proposeTech, expertFor, esc, fmtH, FAM, LIB_ACTION, parseDuree } from "./fs-b2b.js?v=2026112802";
+import { initBus, clock } from "./tickets.js?v=2026112803";
+import { loadCase, b2bList, decideAll, fsState, bpfWO, proposeTech, expertFor, esc, fmtH, FAM, LIB_ACTION, parseDuree } from "./fs-b2b.js?v=2026112803";
 const $ = id => document.getElementById(id);
 const H0 = 6, H1 = 22, HPX = 64; // plage horaire affichée, pixels par heure
 let C = null, bus = null, DEC = {}, key = "", days = 1, base = new Date(), drag = null, X = [];
