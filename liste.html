@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cas et ordres de travail · Novalia Field Service</title>
+<meta property="og:title" content="Novalia Field Service : liste des cas, ordres de travail, interventions, actifs, avec graphiques et filtres par colonne">
+<style>
+/* Page d'accueil des listes, dans l'esprit des vues d'un CRM Field Service : plan du site à gauche, barre de commandes,
+   vues (cas, ordres de travail, historique des interventions, actifs, comptes), filtres par colonne, tri, colonnes
+   modifiables, graphiques cliquables, export. Données fictives. */
+:root{--nav:#0E1A33;--acc:#FF7900;--acc-d:#A33D00;--bg:#FAF9F8;--card:#fff;--line:#E1DFDD;--tx:#201F1E;--mut:#605E5C;--link:#0F6CBD;--sel:#EFF6FC}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#F3F2F1;color:var(--tx);font:13.5px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}:focus-visible{outline:2px solid #1F6FEB;outline-offset:1px}
+.top{background:var(--nav);color:#fff;display:flex;align-items:center;gap:14px;padding:0 14px;height:44px}
+.top b{font-size:14.5px}.top .app{border-left:1px solid #3B4A6B;padding-left:14px;font-size:13.5px}.top .sp{flex:1}.top input{background:#22304F;border:1px solid #3B4A6B;border-radius:4px;color:#fff;padding:4px 10px;width:260px}
+.shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 44px - 30px)}
+nav.site{background:#F0F0F0;border-right:1px solid var(--line);padding:8px 0}
+nav.site h3{font-size:12.5px;font-weight:700;margin:12px 14px 4px}
+nav.site button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px 14px 6px 22px;cursor:pointer;font-size:13px}
+nav.site button:hover{background:#E6E6E6}nav.site button[aria-current=true]{background:#fff;border-left:3px solid var(--acc);padding-left:19px;font-weight:600}
+nav.site a{display:block;padding:6px 14px 6px 22px;color:var(--tx);text-decoration:none;font-size:13px}nav.site a:hover{background:#E6E6E6}
+.main{padding:8px 12px 30px;min-width:0}
+.cmd{display:flex;flex-wrap:wrap;gap:2px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 6px;margin-bottom:8px}
+.cmd button,.cmd a{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:5px 9px;border-radius:4px;cursor:pointer;color:var(--tx);text-decoration:none;font-size:13px}
+.cmd button:hover,.cmd a:hover{background:#F3F2F1}.cmd button[aria-pressed=true]{background:#E5EEF8}.cmd .sp{flex:1}
+.cmd svg{width:16px;height:16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:6px}
+.vh{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}
+.vh select.vsel{font-size:17px;font-weight:600;border:0;background:none;padding:2px 4px;cursor:pointer}
+.vh .sp{flex:1}.vh .kw{border:1px solid #8A8886;border-radius:4px;padding:5px 10px;width:220px}
+.vh button.lnk{border:0;background:none;color:var(--tx);cursor:pointer;display:inline-flex;gap:5px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px}.chip{display:inline-flex;align-items:center;gap:6px;background:#EFF6FC;border:1px solid #C7E0F4;border-radius:999px;padding:1px 4px 1px 10px;font-size:12.5px}.chip button{border:0;background:none;cursor:pointer;font-size:14px;line-height:1}
+.body{display:grid;grid-template-columns:minmax(0,1fr);gap:0}.body.withc{grid-template-columns:minmax(0,1fr) 360px}
+.gridw{overflow:auto;max-height:calc(100vh - 230px)}
+table{width:100%;border-collapse:collapse}
+thead th{position:sticky;top:0;background:#fff;z-index:2;text-align:left;font-weight:600;font-size:12.5px;padding:0;border-bottom:1px solid var(--line);white-space:nowrap}
+thead th button{border:0;background:none;padding:8px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-weight:600;width:100%}
+thead th button:hover{background:#F3F2F1}thead th.f button{color:var(--link)}
+tbody td{padding:6px 8px;border-bottom:1px solid #EDEBE9;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+tbody tr:hover td{background:#F5F5F5}tbody tr.sel td{background:var(--sel)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td a,td button.l{color:var(--link);text-decoration:none;border:0;background:none;padding:0;cursor:pointer}
+.ck{width:34px;text-align:center}
+.st{display:inline-block;border-radius:3px;padding:1px 7px;font-size:12px}
+.st.y{background:#FFF4CE;color:#6B4F00}.st.g{background:#DFF6DD;color:#0B5A0B}.st.b{background:#DEECF9;color:#004578}.st.r{background:#FDE7E9;color:#A4262C}.st.n{background:#EDEBE9;color:#323130}.st.p{background:#ECE7F8;color:#4A2E99}
+.pr{display:inline-block;border-radius:3px;padding:1px 7px;font-size:12px;font-weight:600;background:#EDEBE9}.pr.P1{background:#A4262C;color:#fff}.pr.P2{background:#D9730D;color:#fff}.pr.P3{background:#FFF100}
+.foot{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mut)}.foot .sp{flex:1}.foot button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:2px 10px;cursor:pointer}
+.charts{border-left:1px solid var(--line);padding:10px 12px;overflow:auto;max-height:calc(100vh - 230px)}
+.charts h4{margin:8px 0 4px;font-size:13px}.charts .hint{font-size:12px;color:var(--mut);margin:0 0 8px}
+.bar{display:grid;grid-template-columns:120px 1fr 40px;align-items:center;gap:6px;margin:3px 0;cursor:pointer;border:0;background:none;width:100%;text-align:left;padding:2px 0}
+.bar span.l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}.bar span.t{height:16px;background:#EDEBE9;border-radius:3px;overflow:hidden}.bar span.t i{display:block;height:100%;background:var(--c,#0F6CBD);border-radius:3px}
+.bar span.v{text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:600}.bar:hover span.l{text-decoration:underline}.bar.on span.l{font-weight:700}
+.pop{position:fixed;z-index:20;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.18);width:260px;padding:8px;font-size:13px}
+.pop .ttl{font-weight:700;margin:2px 4px 6px}.pop button.o{display:block;width:100%;text-align:left;border:0;background:none;padding:5px 6px;border-radius:4px;cursor:pointer}.pop button.o:hover{background:#F3F2F1}
+.pop .vals{max-height:220px;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:6px 0;padding:4px 2px}.pop label{display:flex;gap:6px;align-items:center;padding:2px 4px}
+.pop input[type=text],.pop input[type=date]{width:100%;border:1px solid #8A8886;border-radius:4px;padding:4px 6px;margin:4px 0}
+.pop .row{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}.pop .row button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:4px 10px;cursor:pointer}.pop .row button.p{background:#0F6CBD;border-color:#0F6CBD;color:#fff}
+.note{font-size:12px;color:var(--mut);padding:0 14px 8px}
+@media(max-width:1000px){.shell{grid-template-columns:minmax(0,1fr)}nav.site{display:none}.body.withc{grid-template-columns:minmax(0,1fr)}.charts{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<script src="nav.js?v=2026112802"></script>
+<header class="top"><b>Novalia Field Service</b><span class="app">Centre de service · vues</span><span class="sp"></span><input id="gq" type="search" placeholder="Rechercher dans la vue" aria-label="Recherche globale"></header>
+<div class="shell">
+  <nav class="site" aria-label="Plan du site">
+    <h3>Mes tâches</h3>
+    <button type="button" data-v="cas">Cas (tickets)</button>
+    <button type="button" data-v="ot">Ordres de travail</button>
+    <button type="button" data-v="resa">Réservations</button>
+    <h3>Clients</h3>
+    <button type="button" data-v="comptes">Comptes</button>
+    <button type="button" data-v="contacts">Contacts</button>
+    <button type="button" data-v="contrats">Contrats</button>
+    <h3>Actifs</h3>
+    <button type="button" data-v="actifs">Actifs</button>
+    <button type="button" data-v="alarmes">Alertes de télésurveillance</button>
+    <button type="button" data-v="gmao">Historique des interventions</button>
+    <h3>Outils</h3>
+    <a href="console.html">Centre de service (console)</a><a href="telephone.html">Téléphone client</a><a href="performance.html">Excellence opérationnelle</a>
+  </nav>
+  <div class="main">
+    <div class="cmd" role="toolbar" aria-label="Commandes">
+      <button type="button" id="cChart" aria-pressed="true"><svg viewBox="0 0 16 16"><path fill="none" stroke="currentColor" d="M2 14V2M2 14h12M5 11V8M8 11V5M11 11V7"/></svg>Afficher graphique</button>
+      <a href="console.html"><svg viewBox="0 0 16 16"><path stroke="currentColor" d="M8 3v10M3 8h10"/></svg>Nouveau</a>
+      <button type="button" id="cRefresh"><svg viewBox="0 0 16 16"><path fill="none" stroke="currentColor" d="M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3"/></svg>Actualiser</button>
+      <button type="button" id="cCsv"><svg viewBox="0 0 16 16"><path fill="none" stroke="#107C41" d="M3 2h7l3 3v9H3zM6 7l4 5M10 7l-4 5"/></svg>Exporter vers Excel</button>
+      <button type="button" id="cReset">Effacer les filtres</button>
+      <span class="sp"></span>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:0 6px">Périmètre des cas <select id="scope" style="border:1px solid var(--line);border-radius:4px;padding:2px 4px"><option value="reel">Démo réelle</option><option value="tous">Avec simulations</option></select></label>
+    </div>
+    <section class="panel">
+      <div class="vh"><select class="vsel" id="vsel" aria-label="Vue"></select><span class="sp"></span>
+        <button type="button" class="lnk" id="cCols">▦ Modifier les colonnes</button>
+        <input class="kw" id="kw" type="search" placeholder="Filtrer par mot clé" aria-label="Filtrer par mot clé"></div>
+      <div class="chips" id="chips"></div>
+      <p class="note" id="note"></p>
+      <div class="body withc" id="body"><div><div class="gridw" id="grid"></div><div class="foot" id="foot"></div></div><aside class="charts" id="charts" aria-label="Graphiques"></aside></div>
+    </section>
+  </div>
+</div>
+<div class="pop" id="pop" hidden></div>
+
+<script type="module">
+import { initBus } from "./tickets.js?v=2026112802";
+import { loadCase, b2bList, decideAll, fsState, CHANNELS, FAM, QLBL, SLA_LBL, LIB_ACTION, esc, fmtH, droits } from "./fs-b2b.js?v=2026112802";
+const $ = id => document.getElementById(id);
+let C = null, bus = null, DEC = {}, decKey = "", V = "cas", ROWS = [], sortK = null, sortD = -1, page = 0, kw = "";
+const F = {}; // filtres par vue : { col: {type, vals:Set} | {type:'txt', q} | {type:'date', a, b} }
+const HID = {}; // colonnes masquées par vue
+const PAGE = 100;
+const fmtD = ms => ms ? new Date(ms).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+const fmtDay = s => s ? new Date(s).toLocaleDateString("fr-FR") : "";
+const st = (txt, c) => `<span class="st ${c}">${esc(txt)}</span>`;
+const STC = l => /Résolu|Terminé|Respecté|Actif|EN_SERVICE|Couvert/.test(l) ? "g" : /Nouveau|Non planifié|Attente/.test(l) ? "y" : /planifié|Planifié|cours|site|qualification/i.test(l) ? "b" : /niveau 2|Dépassé|Non respecté|Échu|Hors|Non couvert|APPARITION/.test(l) ? "r" : "n";
+
+/* ----- définitions des vues ----- */
+const VIEWS = {
+  cas: { t: "Tous les cas", sub: [["actifs", "Cas actifs"], ["tous", "Tous les cas"], ["moi", "Cas à risque SLA"]], rows: () => casRows(), open: r => `console.html?case=${r.id}`,
+    cols: [["id", "Numéro de cas", "txt"], ["titre", "Titre", "txt"], ["compte", "Compte", "cat"], ["contact", "Contact", "cat"], ["canal", "Canal d'origine", "cat"], ["actif", "Actif", "txt"], ["famille", "Famille", "cat"], ["prio", "Priorité", "cat"], ["statut", "Statut", "cat"], ["file", "File d'attente", "cat"], ["agent", "Attribué à", "cat"], ["sla", "SLA", "cat"], ["reco", "Recommandation du copilote", "cat"], ["cree", "Date de création", "date"]],
+    charts: [["statut", "Cas par statut"], ["prio", "Cas par priorité"], ["canal", "Cas par canal"], ["file", "Cas par file"]] },
+  ot: { t: "Ordres de travail", rows: () => otRows(), open: r => `console.html?case=${r.cas}`,
+    cols: [["id", "Numéro d'ordre de travail", "txt"], ["incident", "Type d'incident principal", "cat"], ["compte", "Compte de service", "cat"], ["etat", "État du système", "cat"], ["prio", "Priorité", "cat"], ["ressource", "Ressources réservées", "cat"], ["arrivee", "Arrivée prévue", "txt"], ["sla", "SLA d'intervention", "cat"], ["pieces", "Pièces", "txt"], ["cout", "Coût pièces (€ HT)", "num"], ["cas", "Cas", "txt"], ["cree", "Date de création", "date"]],
+    charts: [["etat", "Ordres de travail par état"], ["ressource", "Par ressource réservée"], ["prio", "Par priorité"]] },
+  resa: { t: "Réservations des techniciens", rows: () => otRows().filter(r => r.etat !== "Non planifié"), open: r => `console.html?case=${r.cas}`,
+    cols: [["ressource", "Ressource", "cat"], ["specialite", "Spécialité", "cat"], ["region", "Région", "cat"], ["id", "Ordre de travail", "txt"], ["compte", "Compte", "cat"], ["site", "Site", "cat"], ["arrivee", "Arrivée prévue", "txt"], ["etat", "État", "cat"]],
+    charts: [["ressource", "Réservations par ressource"], ["region", "Par région"]] },
+  comptes: { t: "Comptes", rows: () => C.D.clients.map(c => { const eqs = C.eqByClient[c.client_id] || [], k = C.D.contrats.find(x => x.client_id === c.client_id); return { id: c.client_id, nom: c.raison_sociale, secteur: c.secteur, critique: c.activite_critique || "", conf: c.niveau_confidentialite, formule: k ? k.formule : "Aucun", fin: k ? k.date_fin : "", eqs: eqs.length, sites: (C.sitesByClient[c.client_id] || []).length, contacts: C.D.contacts.filter(x => x.client_id === c.client_id).length }; }),
+    cols: [["id", "N° client", "txt"], ["nom", "Raison sociale", "txt"], ["secteur", "Secteur", "cat"], ["critique", "Activité critique", "cat"], ["conf", "Confidentialité", "cat"], ["formule", "Formule", "cat"], ["fin", "Fin de contrat", "txt"], ["sites", "Sites", "num"], ["eqs", "Équipements", "num"], ["contacts", "Contacts", "num"]],
+    charts: [["formule", "Comptes par formule"], ["secteur", "Par secteur"], ["conf", "Par confidentialité"]] },
+  contacts: { t: "Contacts", rows: () => C.D.contacts.map(c => ({ id: c.contact_id, nom: c.prenom + " " + c.nom, compte: C.E.clients[c.client_id].raison_sociale, fonction: c.fonction, email: c.email, tel: c.telephone, hab: c.habilite_demande_intervention === "True" ? "Habilité" : "Non habilité", sites: c.perimetre_sites })),
+    cols: [["nom", "Nom complet", "txt"], ["compte", "Compte", "cat"], ["fonction", "Fonction", "cat"], ["email", "E-mail", "txt"], ["tel", "Téléphone", "txt"], ["hab", "Habilitation", "cat"], ["sites", "Périmètre", "cat"]],
+    charts: [["hab", "Contacts par habilitation"], ["fonction", "Par fonction"]] },
+  contrats: { t: "Contrats", rows: () => C.D.contrats.map(k => ({ id: k.contrat_id, compte: C.E.clients[k.client_id].raison_sociale, formule: k.formule, debut: k.date_debut, fin: k.date_fin, etat: new Date(k.date_fin) >= new Date() ? "Actif" : "Échu", recond: k.reconduction_tacite === "True" ? "Oui" : "Non", eqs: (C.D.annexes[k.contrat_id] || []).length, p1: C.E.SLA[k.formule].P1 + " h", clause: k.clause_particuliere || "" })),
+    cols: [["id", "Contrat", "txt"], ["compte", "Compte", "cat"], ["formule", "Formule", "cat"], ["debut", "Début", "txt"], ["fin", "Fin", "txt"], ["etat", "État", "cat"], ["recond", "Reconduction tacite", "cat"], ["eqs", "Équipements en annexe", "num"], ["p1", "Délai P1", "cat"], ["clause", "Clause particulière", "txt"]],
+    charts: [["formule", "Contrats par formule"], ["etat", "Par état"]] },
+  actifs: { t: "Actifs", rows: () => actifRows(),
+    cols: [["id", "Actif", "txt"], ["famille", "Famille", "cat"], ["modele", "Fabricant · modèle", "cat"], ["serie", "N° de série", "txt"], ["compte", "Compte", "cat"], ["site", "Site", "cat"], ["local", "Emplacement", "txt"], ["mes", "Mise en service", "txt"], ["age", "Âge (ans)", "num"], ["couv", "Couverture", "cat"], ["pannes", "Pannes 12 mois", "num"], ["alarme", "Alarme active", "cat"]],
+    charts: [["famille", "Actifs par famille"], ["couv", "Par couverture"], ["alarme", "Alarme active"]] },
+  alarmes: { t: "Alertes de télésurveillance", rows: () => C.D.alarmes.slice(-3000).reverse().map(a => { const e = C.E.eqs[a[2]] || {}; return { id: a[0], date: a[1].replace("T", " "), actif: a[2], famille: FAM[e.famille] || "", compte: e.client_id ? C.E.clients[e.client_id].raison_sociale : "", code: a[3], libelle: a[4], evt: a[5] === "APPARITION" ? "Apparition" : "Disparition" }; }),
+    cols: [["id", "Alerte", "txt"], ["date", "Horodatage", "txt"], ["actif", "Actif", "txt"], ["famille", "Famille", "cat"], ["compte", "Compte", "cat"], ["code", "Code", "cat"], ["libelle", "Libellé", "cat"], ["evt", "Événement", "cat"]],
+    charts: [["famille", "Alertes par famille"], ["code", "Par code"], ["evt", "Par événement"]], note: "3 000 alertes les plus récentes." },
+  gmao: { t: "Historique des interventions", rows: () => C.D.interventions.slice().reverse().map(r => { const e = C.E.eqs[r[1]] || {}, u = C.interne[r[7]] || {}; return { id: r[0], actif: r[1], famille: FAM[e.famille] || "", compte: e.client_id ? C.E.clients[e.client_id].raison_sociale : "", date: r[2], annee: r[2].slice(0, 4), type: r[3] === "CORRECTIF" ? "Correctif" : "Préventif", libelle: r[4], code: r[5] || "", cause: r[6] || "", tech: u.prenom ? u.prenom + " " + u.nom : r[7] }; }),
+    cols: [["id", "Intervention", "txt"], ["date", "Date", "txt"], ["annee", "Année", "cat"], ["type", "Type", "cat"], ["actif", "Actif", "txt"], ["famille", "Famille", "cat"], ["compte", "Compte", "cat"], ["libelle", "Opération", "txt"], ["code", "Code défaut", "cat"], ["cause", "Cause retenue", "cat"], ["tech", "Technicien", "cat"]],
+    charts: [["type", "Interventions par type"], ["annee", "Par année"], ["famille", "Par famille"], ["tech", "Par technicien"]] }
+};
+const SUBVIEW = { cas: "actifs" };
+
+/* ----- lignes ----- */
+function casList(){ return bus ? b2bList(bus, { sim: $("scope").value === "tous" ? "tous" : "reel" }) : []; }
+function casRows(){
+  return casList().map(t => { const d = DEC[t.ticket_id] || {}, f = fsState(t, d, C), u = f.owner && C.interne[f.owner];
+    return { id: t.ticket_id, titre: t.sujet, compte: (t.contexte || "").split(" · ")[0], contact: (t.client_prenom + " " + t.client_nom).trim(), canal: CHANNELS[f.ch] ? CHANNELS[f.ch].l : "", chIcon: CHANNELS[f.ch] ? CHANNELS[f.ch].i : "", actif: f.eq ? `${f.eq.equipement_id} · ${f.eq.libelle_local}` : "", famille: f.eq ? FAM[f.eq.famille] : "", prio: d.criticite || "", statut: f.live ? "En ligne" : f.label, file: f.file ? QLBL[f.file] : t.closed ? "Clos (hors file)" : "", agent: u ? u.prenom + " " + u.nom : "", sla: SLA_LBL[f.state], reco: LIB_ACTION[d.action] || "", cree: t.t_ms, closed: t.closed, risk: ["risque", "depasse"].includes(f.state) && !t.closed };
+  }).filter(r => SUBVIEW.cas === "tous" || (SUBVIEW.cas === "actifs" ? !r.closed : r.risk));
+}
+function otRows(){
+  return casList().map(t => { const d = DEC[t.ticket_id] || {}, f = fsState(t, d, C); if (!f.wo && !(f.needsWO && !t.closed)) return null;
+    const u = f.wo ? C.interne[f.wo.tech] : null, s = f.eq ? C.E.sites[f.eq.site_id] : null;
+    const etat = t.closed ? "Terminé" : f.onsite ? "En cours" : f.wo ? "Planifié" : "Non planifié";
+    return { id: "OT-" + t.ticket_id.slice(2), cas: t.ticket_id, incident: d.cause || LIB_ACTION[d.action] || "", compte: (t.contexte || "").split(" · ")[0], etat, prio: d.criticite || "", ressource: u ? u.prenom + " " + u.nom : "", specialite: u ? u.specialite : "", region: u ? u.region : "", site: s ? s.ville : "",
+      arrivee: f.wo ? new Date(t.t_ms + f.wo.debut_min * 60000 / (t.vitesse || 1)).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "", sla: f.done && f.kind === "intervention" ? SLA_LBL[f.state] : f.wo ? "" : SLA_LBL[f.state], pieces: f.wo ? f.wo.pieces || "" : d.pieces && d.pieces !== "—" ? d.pieces : "", cout: f.wo ? Number(f.wo.cout_pieces || 0) : null, cree: f.wo ? f.wo.t : t.t_ms };
+  }).filter(Boolean);
+}
+let ACT = null;
+function actifRows(){
+  if (ACT) return ACT;
+  const REF = Date.parse("2026-11-20"), c12 = {}, alm = {};
+  C.D.interventions.forEach(r => { if (r[3] === "CORRECTIF" && Date.parse(r[2]) >= REF - 365 * 864e5) c12[r[1]] = (c12[r[1]] || 0) + 1; });
+  C.D.alarmes.forEach(a => { alm[a[2]] = a[5] === "APPARITION" ? a[3] + " " + a[4] : null; });
+  return ACT = C.D.equipements.map(e => { const dr = droits(C, e.equipement_id); return { id: e.equipement_id, famille: FAM[e.famille], modele: e.fabricant + " " + e.modele, serie: e.numero_serie, compte: C.E.clients[e.client_id].raison_sociale, site: (C.E.sites[e.site_id] || {}).ville || "", local: e.libelle_local, mes: e.date_mise_en_service, age: Math.round((REF - Date.parse(e.date_mise_en_service)) / 31557600000 * 10) / 10, couv: dr.couvert ? "Couvert " + dr.contrat.formule : "Non couvert", pannes: c12[e.equipement_id] || 0, alarme: alm[e.equipement_id] ? "Oui" : "Non", alarmeTxt: alm[e.equipement_id] || "" }; });
+}
+
+/* ----- rendu ----- */
+const cols = () => VIEWS[V].cols.filter(([k]) => !(HID[V] || new Set()).has(k));
+const val = (r, k) => r[k] === null || r[k] === undefined ? "" : r[k];
+const disp = (r, k, type) => type === "date" ? fmtD(r[k]) : String(val(r, k));
+function filtered(){
+  const f = F[V] || {}, q = (kw || $("gq").value).toLowerCase().trim();
+  let L = ROWS.filter(r => Object.entries(f).every(([k, c]) => {
+    const def = VIEWS[V].cols.find(x => x[0] === k), v = disp(r, k, def && def[2]);
+    if (c.type === "cat") return c.vals.has(v);
+    if (c.type === "txt") return v.toLowerCase().includes(c.q.toLowerCase());
+    if (c.type === "date") { const x = r[k]; return (!c.a || x >= Date.parse(c.a)) && (!c.b || x <= Date.parse(c.b) + 864e5); }
+    if (c.type === "num") return (c.a === "" || Number(r[k]) >= Number(c.a)) && (c.b === "" || Number(r[k]) <= Number(c.b));
+    return true; }));
+  if (q) L = L.filter(r => VIEWS[V].cols.some(([k, , t]) => disp(r, k, t).toLowerCase().includes(q)));
+  if (sortK) { const t = (VIEWS[V].cols.find(x => x[0] === sortK) || [])[2]; L = L.slice().sort((a, b) => { const x = val(a, sortK), y = val(b, sortK); return (t === "num" || t === "date" ? (Number(x) || 0) - (Number(y) || 0) : String(x).localeCompare(String(y), "fr", { numeric: true })) * sortD; }); }
+  return L;
+}
+function cell(r, k){
+  const v = val(r, k);
+  if (k === "id" && VIEWS[V].open) return `<a href="${VIEWS[V].open(r)}">${esc(v)}</a>`;
+  if (k === "cas" && v) return `<a href="console.html?case=${esc(v)}">${esc(v)}</a>`;
+  if (k === "prio") return v ? `<span class="pr ${v}">${esc(v)}</span>` : "";
+  if (["statut", "etat", "sla", "couv", "evt"].includes(k)) return v ? st(v, STC(v)) : "";
+  if (k === "canal") return `${r.chIcon || ""} ${esc(v)}`;
+  if (k === "alarme") return v === "Oui" ? st(r.alarmeTxt, "r") : "Non";
+  if (k === "reco" && v) return st(v, "p");
+  if (k === "cree") return esc(fmtD(v));
+  if (k === "cout") return v === null ? "" : Number(v).toLocaleString("fr-FR");
+  return esc(v);
+}
+function render(){
+  if (!C) return;
+  document.querySelectorAll("nav.site [data-v]").forEach(b => b.setAttribute("aria-current", b.dataset.v === V));
+  const vw = VIEWS[V];
+  $("vsel").innerHTML = (vw.sub ? vw.sub.map(([k, l]) => `<option value="${k}" ${SUBVIEW[V] === k ? "selected" : ""}>${l}</option>`).join("") : `<option>${esc(vw.t)}</option>`);
+  ROWS = vw.rows();
+  const L = filtered(), C2 = cols(), f = F[V] || {};
+  const pages = Math.max(1, Math.ceil(L.length / PAGE)); page = Math.min(page, pages - 1);
+  $("grid").innerHTML = `<table><thead><tr><th class="ck"><input type="checkbox" aria-label="Tout sélectionner"></th>${C2.map(([k, l]) => `<th class="${f[k] ? "f" : ""}"><button type="button" data-col="${k}">${esc(l)} ${sortK === k ? (sortD > 0 ? "↑" : "↓") : ""}${f[k] ? " ⏷" : " ˅"}</button></th>`).join("")}</tr></thead>
+    <tbody>${L.slice(page * PAGE, page * PAGE + PAGE).map(r => `<tr><td class="ck"><input type="checkbox" aria-label="Sélectionner"></td>${C2.map(([k, , t]) => `<td class="${t === "num" ? "n" : ""}" title="${esc(disp(r, k, t))}">${cell(r, k)}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${C2.length + 1}" style="padding:30px;text-align:center;color:var(--mut)">Aucun enregistrement.${V === "cas" || V === "ot" ? ' Créez des cas depuis le <a href="console.html">centre de service</a>, le <a href="telephone.html">téléphone client</a> ou le <a href="index.html">portail</a>.' : ""}</td></tr>`}</tbody></table>`;
+  $("foot").innerHTML = `<span>${L.length} enregistrement${L.length > 1 ? "s" : ""}${L.length !== ROWS.length ? ` sur ${ROWS.length}` : ""}</span><span class="sp"></span>${pages > 1 ? `<button type="button" id="pPrev" ${page ? "" : "disabled"}>‹</button><span>Page ${page + 1} / ${pages}</span><button type="button" id="pNext" ${page < pages - 1 ? "" : "disabled"}>›</button>` : ""}`;
+  if ($("pPrev")) $("pPrev").onclick = () => { page--; render(); }; if ($("pNext")) $("pNext").onclick = () => { page++; render(); };
+  $("grid").querySelectorAll("[data-col]").forEach(b => b.onclick = e => colMenu(b.dataset.col, b));
+  $("chips").innerHTML = Object.entries(f).map(([k, c]) => { const l = VIEWS[V].cols.find(x => x[0] === k)[1]; const txt = c.type === "cat" ? [...c.vals].join(", ") : c.type === "txt" ? "contient « " + c.q + " »" : `${c.a || "…"} → ${c.b || "…"}`; return `<span class="chip"><b>${esc(l)}</b> ${esc(txt.length > 60 ? txt.slice(0, 60) + "…" : txt)}<button type="button" data-x="${k}" aria-label="Retirer le filtre">×</button></span>`; }).join("");
+  $("chips").querySelectorAll("[data-x]").forEach(b => b.onclick = () => { delete F[V][b.dataset.x]; render(); });
+  $("note").textContent = vw.note || ""; $("note").hidden = !vw.note;
+  // graphiques
+  const on = $("cChart").getAttribute("aria-pressed") === "true";
+  $("body").classList.toggle("withc", on); $("charts").hidden = !on;
+  if (on) $("charts").innerHTML = `<p class="hint">Graphiques sur les enregistrements filtrés. Cliquez une barre pour filtrer la liste.</p>` + vw.charts.map(([k, l]) => {
+    const t = (VIEWS[V].cols.find(x => x[0] === k) || [])[2], cnt = {}; L.forEach(r => { const v = disp(r, k, t) || "(vide)"; cnt[v] = (cnt[v] || 0) + 1; });
+    const E = Object.entries(cnt).sort((a, b) => k === "prio" || k === "annee" ? a[0].localeCompare(b[0]) : b[1] - a[1]).slice(0, 10), mx = Math.max(1, ...E.map(e => e[1]));
+    const col = k === "prio" ? { P1: "#A4262C", P2: "#D9730D", P3: "#C8A600", P4: "#8A8886" } : null;
+    return `<h4>${esc(l)}</h4>${E.map(([v, n]) => `<button type="button" class="bar ${f[k] && f[k].vals && f[k].vals.has(v) ? "on" : ""}" data-ck="${k}" data-cv="${esc(v)}" title="${esc(v)} : ${n}"><span class="l">${esc(v)}</span><span class="t"><i style="width:${n / mx * 100}%;${col && col[v] ? "--c:" + col[v] : ""}"></i></span><span class="v">${n}</span></button>`).join("") || '<p class="hint">–</p>'}`;
+  }).join("");
+  $("charts").querySelectorAll("[data-ck]").forEach(b => b.onclick = () => { const k = b.dataset.ck, v = b.dataset.cv; F[V] = F[V] || {}; const c = F[V][k]; if (c && c.type === "cat" && c.vals.size === 1 && c.vals.has(v)) delete F[V][k]; else F[V][k] = { type: "cat", vals: new Set([v]) }; page = 0; render(); });
+}
+
+/* ----- menu de colonne : tri et filtre ----- */
+const pop = $("pop");
+function colMenu(k, anchor){
+  const def = VIEWS[V].cols.find(x => x[0] === k), [, l, type] = def, cur = (F[V] || {})[k];
+  const r = anchor.getBoundingClientRect(); pop.style.left = Math.min(innerWidth - 270, r.left) + "px"; pop.style.top = (r.bottom + 4) + "px";
+  let body = "";
+  if (type === "cat") {
+    const vals = [...new Set(ROWS.map(x => disp(x, k, type)))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
+    body = `<input type="text" id="pq" placeholder="Rechercher une valeur"><div class="vals" id="pv">${vals.map(v => `<label><input type="checkbox" value="${esc(v)}" ${!cur || cur.vals.has(v) ? "checked" : ""}> ${esc(v || "(vide)")}</label>`).join("")}</div>`;
+  } else if (type === "txt") body = `<input type="text" id="pt" placeholder="Contient…" value="${esc(cur ? cur.q : "")}">`;
+  else if (type === "date") body = `Du <input type="date" id="pa" value="${cur ? cur.a : ""}"> au <input type="date" id="pb" value="${cur ? cur.b : ""}">`;
+  else body = `Entre <input type="text" id="pa" inputmode="decimal" value="${cur ? cur.a : ""}"> et <input type="text" id="pb" inputmode="decimal" value="${cur ? cur.b : ""}">`;
+  pop.innerHTML = `<div class="ttl">${esc(l)}</div><button class="o" data-s="1" type="button">↑ Trier de A à Z</button><button class="o" data-s="-1" type="button">↓ Trier de Z à A</button>${body}<div class="row"><button type="button" id="pClr">Effacer</button><button type="button" class="p" id="pOk">Appliquer</button></div>`;
+  pop.hidden = false;
+  pop.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { sortK = k; sortD = Number(b.dataset.s); pop.hidden = true; render(); });
+  if ($("pq")) $("pq").oninput = () => { const q = $("pq").value.toLowerCase(); $("pv").querySelectorAll("label").forEach(x => x.hidden = !x.textContent.toLowerCase().includes(q)); };
+  $("pClr").onclick = () => { if (F[V]) delete F[V][k]; pop.hidden = true; render(); };
+  $("pOk").onclick = () => {
+    F[V] = F[V] || {};
+    if (type === "cat") { const all = [...$("pv").querySelectorAll("input")], on = all.filter(x => x.checked).map(x => x.value); if (on.length === all.length) delete F[V][k]; else F[V][k] = { type: "cat", vals: new Set(on) }; }
+    else if (type === "txt") { const q = $("pt").value.trim(); q ? F[V][k] = { type: "txt", q } : delete F[V][k]; }
+    else { const a = $("pa").value, b = $("pb").value; a || b ? F[V][k] = { type, a, b } : delete F[V][k]; }
+    page = 0; pop.hidden = true; render();
+  };
+}
+document.addEventListener("click", e => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest("[data-col]") && !e.target.closest("#cCols")) pop.hidden = true; });
+$("cCols").onclick = e => {
+  const r = e.currentTarget.getBoundingClientRect(); pop.style.left = Math.min(innerWidth - 270, r.left) + "px"; pop.style.top = (r.bottom + 4) + "px";
+  const H = HID[V] = HID[V] || new Set();
+  pop.innerHTML = `<div class="ttl">Colonnes affichées</div><div class="vals">${VIEWS[V].cols.map(([k, l]) => `<label><input type="checkbox" value="${k}" ${H.has(k) ? "" : "checked"}> ${esc(l)}</label>`).join("")}</div><div class="row"><button type="button" class="p" id="pOk">Appliquer</button></div>`;
+  pop.hidden = false; $("pOk").onclick = () => { pop.querySelectorAll("input").forEach(x => x.checked ? H.delete(x.value) : H.add(x.value)); pop.hidden = true; render(); };
+};
+
+/* ----- commandes ----- */
+document.querySelectorAll("nav.site [data-v]").forEach(b => b.onclick = () => { V = b.dataset.v; sortK = null; page = 0; try { history.replaceState(null, "", "?vue=" + V); } catch {} render(); });
+$("vsel").onchange = () => { if (VIEWS[V].sub) { SUBVIEW[V] = $("vsel").value; page = 0; render(); } };
+$("cChart").onclick = () => { const b = $("cChart"); b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); render(); };
+$("cRefresh").onclick = () => refresh(true);
+$("cReset").onclick = () => { F[V] = {}; kw = ""; $("kw").value = ""; $("gq").value = ""; sortK = null; render(); };
+$("kw").oninput = () => { kw = $("kw").value; page = 0; render(); }; $("gq").oninput = () => { page = 0; render(); };
+$("scope").onchange = () => refresh(true);
+$("cCsv").onclick = () => {
+  const C2 = cols(), L = filtered(), q = v => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csv = "﻿" + [C2.map(c => c[1]), ...L.map(r => C2.map(([k, , t]) => disp(r, k, t)))].map(r => r.map(q).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `novalia-${V}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
+};
+async function refresh(force){
+  if (!C || !bus) return;
+  const L = casList(), k = L.map(t => t.ticket_id).join();
+  if (force || k !== decKey) { decKey = k; DEC = await decideAll(C, L); }
+  render();
+}
+(async () => {
+  const q = new URLSearchParams(location.search).get("vue"); if (q && VIEWS[q]) V = q;
+  C = await loadCase(); render();
+  bus = await initBus(); bus.onChange(() => refresh()); refresh();
+})();
+</script>
+</body>
+</html>

@@ -178,6 +178,7 @@ const safe = f => { try { return f(); } catch (e) { console.error(e); const b = 
   try { ag.value = localStorage.getItem("novalia.fs.agent") || "SUP-01"; } catch {}
   ag.onchange = () => { try { localStorage.setItem("novalia.fs.agent", ag.value); } catch {} render(); };
   if (SIM) $("scope").value = "simulateur";
+  if (P.get("case")) { cur = P.get("case"); $("scope").value = "tous"; view = "actifs"; }
   document.querySelectorAll("[data-inj]").forEach(b => { const ch = b.dataset.inj; b.innerHTML = CHANNELS[ch].i + { telephone: "Appel entrant", email: "E-mail entrant", portail: "Demande portail", appli: "Appli technicien" }[ch]; b.onclick = () => ch === "telephone" ? openCall(null) : injectNext(ch); });
   $("nextBtn").onclick = () => takeNext();
   bus = await initBus(); bus.onChange(() => refresh());
@@ -194,6 +195,7 @@ async function refresh(){
   LIST = b2bList(bus);
   const key = LIST.map(t => t.ticket_id).join();
   if (key !== decKey) { decKey = key; DEC = await decideAll(C, LIST); }
+  if (P.get("case") && !refresh.done) { const t = LIST.find(x => x.ticket_id === P.get("case")); if (t) { refresh.done = true; if (t.closed) view = "clos"; } }
   render();
 }
 

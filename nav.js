@@ -5,6 +5,7 @@
     ["index.html", "Portail client"],
     ["telephone.html", "Téléphone client"],
     ["console.html", "Centre de service"],
+    ["liste.html", "Cas et ordres de travail"],
     ["simulateur.html", "Simulateur"],
     ["performance.html", "Excellence opérationnelle"],
     ["banc.html", "Banc d'essai du cas"],
