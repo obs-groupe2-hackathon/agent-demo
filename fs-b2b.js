@@ -108,14 +108,14 @@ export function fsState(t, dec, C) {
   const eqId = r.eq || (dec && dec.equipement) || null, eq = eqId && C ? C.E.eqs[eqId] : null;
   const formule = dec && dec.contrat ? (C ? (C.D.contrats.find(k => k.contrat_id === dec.contrat) || {}).formule : null) : null;
   const needsWO = !!dec && ["DIAGNOSTIC", "ESCALADE_EXPERT"].includes(dec.action) && !!dec.sla_h && dec.couverture !== "CAUSE_HORS_CONTRAT";
-  const now = clock(), age = simS(((t.closed ? (t.events.filter(e => e.type === "statut").slice(-1)[0] || {}).t_ms : null) || now) - t.t_ms);
+  const now = clock(), age = Math.max(0, simS(((t.closed ? (t.events.filter(e => e.type === "statut").slice(-1)[0] || {}).t_ms : null) || now) - t.t_ms));
   let kind, target, measure, done;
   if (needsWO) {
     kind = "intervention"; target = dec.sla_h * 3600;
-    if (wo && wo.debut_min !== undefined) { measure = wo.debut_min * 60; done = true; } else { measure = simS(now - t.t_ms); done = false; }
+    if (wo && wo.debut_min !== undefined) { measure = wo.debut_min * 60; done = true; } else { measure = Math.max(0, simS(now - t.t_ms)); done = false; }
   } else {
     kind = "reponse"; target = (REPONSE_H[formule] || 1) * 3600;
-    if (t.prise_en_charge_s !== null && t.prise_en_charge_s !== undefined) { measure = t.prise_en_charge_s; done = true; } else { measure = simS(now - t.t_ms); done = false; }
+    if (t.prise_en_charge_s !== null && t.prise_en_charge_s !== undefined) { measure = t.prise_en_charge_s; done = true; } else { measure = Math.max(0, simS(now - t.t_ms)); done = false; }
   }
   const ratio = measure / target;
   const state = done ? (ratio <= 1 ? "respecte" : "non_respecte") : (ratio > 1 ? "depasse" : ratio > 0.75 ? "risque" : "ok");
