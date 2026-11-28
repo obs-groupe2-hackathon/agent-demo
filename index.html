@@ -67,13 +67,15 @@ dialog.dlg{border:0;border-radius:18px;padding:0;width:min(560px,95vw);box-shado
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112802"></script>
+<script src="nav.js?v=2026112803"></script>
 <header class="top"><div class="in">
   <span class="logo">Novalia Services<small>Maintenance des équipements techniques du bâtiment · espace client entreprises</small></span>
   <span class="sp"></span><span class="who" id="who"></span>
   <button class="btn p" id="loginBtn" type="button">Se connecter</button>
 </div></header>
 <div class="note"><p>Démonstration fictive (hackathon) : sociétés, contacts, contrats et équipements inventés. N'utilisez pas de vraies informations.</p></div>
+<p id="jsErr" hidden style="background:#FDE7E9;color:#A4262C;margin:0;padding:8px 20px;font-size:14px">La page n'a pas pu se charger complètement (ancienne version en cache). Rechargez avec Ctrl + F5 (Cmd + Maj + R sur Mac).</p>
+<script>addEventListener("error", function (e) { var m = String(e.message || ""); if (/export|import|module|Unexpected/i.test(m)) { var d = document.getElementById("jsErr"); if (d) d.hidden = false; } }, true);</script>
 <main id="app"></main>
 
 <dialog class="dlg" id="login" aria-labelledby="lgT"><form method="dialog" id="lgForm">
@@ -89,8 +91,8 @@ dialog.dlg{border:0;border-radius:18px;padding:0;width:min(560px,95vw);box-shado
 </form></dialog>
 
 <script type="module">
-import { initBus } from "./tickets.js?v=2026112802";
-import { loadCase, bpfCase, rubOf, FAM, PLAGE, REPONSE_H, esc, droits, b2bList, fsState, decideAll, fmtH, parseRub } from "./fs-b2b.js?v=2026112802";
+import { initBus } from "./tickets.js?v=2026112803";
+import { loadCase, bpfCase, rubOf, FAM, PLAGE, REPONSE_H, esc, droits, b2bList, fsState, decideAll, fmtH, parseRub } from "./fs-b2b.js?v=2026112803";
 const $ = id => document.getElementById(id);
 const P = new URLSearchParams(location.search);
 let C = null, bus = null, me = null, tab = "accueil", openCase = P.get("demande"), DEC = {}, decKey = "", preEq = null;

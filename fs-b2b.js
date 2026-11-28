@@ -3,8 +3,8 @@
    Compte (client) → contact → site → actif (équipement) → contrat et annexe (droits) → cas (ticket) → ordre de travail.
    Rien de nouveau dans Firestore : le canal, l'actif et la famille sont codés dans « rubrique » (b2b|canal|EQ|famille),
    l'ordre de travail dans des événements « etape » (ot_planifie, sur_site, cloture). Données du cas : fictives. */
-import { derive, clock } from "./tickets.js?v=2026112802";
-import { createEngine, LIB_ACTION, ACTIONS, norm } from "./agent-b2b.js?v=2026112802";
+import { derive, clock } from "./tickets.js?v=2026112803";
+import { createEngine, LIB_ACTION, ACTIONS, norm } from "./agent-b2b.js?v=2026112803";
 export { LIB_ACTION, ACTIONS, norm };
 
 const ICON = {
@@ -40,7 +40,7 @@ export const isoLocal = ms => { const d = new Date(ms), p = n => String(n).padSt
 
 let CASE = null;
 export function loadCase() {
-  if (!CASE) CASE = fetch("data/orange/orange.json?v=2026112802").then(r => r.json()).then(D => {
+  if (!CASE) CASE = fetch("data/orange/orange.json?v=2026112803").then(r => r.json()).then(D => {
     const E = createEngine(D);
     const contact = Object.fromEntries(D.contacts.map(c => [c.contact_id, c]));
     const interne = Object.fromEntries(D.internes.map(u => [u.user_id, u]));

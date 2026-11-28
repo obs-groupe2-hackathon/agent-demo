@@ -135,7 +135,7 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112802"></script>
+<script src="nav.js?v=2026112803"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Back-office technicien</small></span>
   <label for="tech">Technicien</label><select id="tech"></select><span class="lvhd" id="techLv" aria-live="polite"></span>
@@ -177,13 +177,13 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 
 </div>
 
-<script src="manuels.js?v=2026112802"></script>
-<script src="scenarios.js?v=2026112802"></script>
-<script type="module" src="ia.js?v=2026112802"></script>
+<script src="manuels.js?v=2026112803"></script>
+<script src="scenarios.js?v=2026112803"></script>
+<script type="module" src="ia.js?v=2026112803"></script>
 <script type="module">
-import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112802";
-import { isDemo, getSLA, techLevels, normDir, setDir } from "./perf.js?v=2026112802";
-import { mountSwitch } from "./mode-switch.js?v=2026112802";
+import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112803";
+import { isDemo, getSLA, techLevels, normDir, setDir } from "./perf.js?v=2026112803";
+import { mountSwitch } from "./mode-switch.js?v=2026112803";
 const L = window.L, TREES = window.TREES, SCN = window.SCN;
 const LID = {}; Object.keys(L).forEach((k,i)=>{ LID[k] = "PT-" + String(i+1).padStart(3,"0"); });
 const leaf = {}; Object.keys(TREES).forEach(t=>Object.values(TREES[t].n).forEach(n=>n.o.forEach(o=>{ if (L[o[1]]) leaf[o[1]] = t; })));
@@ -341,7 +341,7 @@ const A = {
 /* ----- cas Orange Business (B2B) : données du cas et agent de règles PROC-GEN-00 ----- */
 let ORANGE = null, ENGINE = null, LIBA = {}, DECS = null, orangeP = null;
 function loadOrange(){
-  if (!orangeP) orangeP = Promise.all([fetch("data/orange/orange.json?v=2026112802").then(r => r.json()), import("./agent-b2b.js?v=2026112802")]).then(async ([d, m]) => {
+  if (!orangeP) orangeP = Promise.all([fetch("data/orange/orange.json?v=2026112803").then(r => r.json()), import("./agent-b2b.js?v=2026112803")]).then(async ([d, m]) => {
     ORANGE = d; ENGINE = m.createEngine(d); LIBA = m.LIB_ACTION; DECS = {}; const prior = [];
     for (const t of d.tickets) { const r = await ENGINE.decide(t, { prior }); prior.push({ ...r, _t: new Date(t.date_creation).getTime() }); DECS[t.ticket_id] = r; }
     safe(render);

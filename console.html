@@ -114,7 +114,7 @@ dialog.qc::backdrop{background:rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112802"></script>
+<script src="nav.js?v=2026112803"></script>
 <header class="app"><div class="in">
   <span class="brand">Novalia Field Service <small>Centre de service omnicanal</small></span>
   <label>Agent connecté <select id="agent"></select></label>
@@ -165,11 +165,11 @@ dialog.qc::backdrop{background:rgba(0,0,0,.35)}
 </form></dialog>
 
 <script type="module">
-import { initBus, clock } from "./tickets.js?v=2026112802";
-import { loadCase, bpfCase, bpfWO, rubOf, QUEUES, QLBL, kbArticles, piecesFam, pieceRefs, CHANNELS, CASE_CANAL, FAM, PROCESS, REPONSE_H, PLAGE, SLA_LBL, LIB_ACTION, ACTIONS, parseRub, esc, fmtH, droits, decideAll, fsState, b2bList, injectCase, proposeTech, expertFor, caseInput } from "./fs-b2b.js?v=2026112802";
-import { callModel } from "./llm.js?v=2026112802";
-import { RELAY_URL } from "./relay-config.js?v=2026112802";
-import { pseudonymiser } from "./agent-b2b.js?v=2026112802";
+import { initBus, clock } from "./tickets.js?v=2026112803";
+import { loadCase, bpfCase, bpfWO, rubOf, QUEUES, QLBL, kbArticles, piecesFam, pieceRefs, CHANNELS, CASE_CANAL, FAM, PROCESS, REPONSE_H, PLAGE, SLA_LBL, LIB_ACTION, ACTIONS, parseRub, esc, fmtH, droits, decideAll, fsState, b2bList, injectCase, proposeTech, expertFor, caseInput } from "./fs-b2b.js?v=2026112803";
+import { callModel } from "./llm.js?v=2026112803";
+import { RELAY_URL } from "./relay-config.js?v=2026112803";
+import { pseudonymiser } from "./agent-b2b.js?v=2026112803";
 const $ = id => document.getElementById(id);
 const fmtMS = s => s === null || s === undefined ? "–" : Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 const P = new URLSearchParams(location.search), SIM = P.has("sim");
