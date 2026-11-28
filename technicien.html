@@ -117,6 +117,10 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}
 th,td{padding:5px 4px;border-top:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
 thead th{border-top:0;color:var(--mut);font-weight:600}
 .tw{max-height:260px;overflow:auto}
+.b2b{background:#F6F3FF;border:1px solid #D9CFF7;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13.5px}
+.b2b h4{margin:0 0 4px;font-size:14px;color:var(--ia)}.b2b .dec{background:#111;color:#fff;border-radius:10px;padding:8px 10px;margin:6px 0}.b2b .dec b{color:var(--acc)}
+.b2b dl{display:grid;grid-template-columns:110px 1fr;gap:3px 8px;margin:6px 0}.b2b dt{color:var(--mut)}.b2b dd{margin:0}
+.b2b details{margin-top:6px}.b2b ol{margin:4px 0;padding-left:18px}.b2b li{margin:2px 0}.b2b .no{color:#8A5A00}
 .prompt{background:#FFF8E6;border:1px dashed #E0B252;border-radius:10px;padding:8px 10px;margin:10px 0 0;font-size:13.5px}
 .prompt .pt{font-size:11.5px;font-weight:700;color:#8A5A00;text-transform:uppercase;letter-spacing:.4px}
 .prompt q{display:block;font-style:italic;margin:3px 0 6px}.prompt .acts{margin-top:4px;gap:6px}.prompt .btn{min-height:34px;padding:5px 12px;font-size:13px}
@@ -131,7 +135,7 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112601"></script>
+<script src="nav.js?v=2026112801"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Back-office technicien</small></span>
   <label for="tech">Technicien</label><select id="tech"></select><span class="lvhd" id="techLv" aria-live="polite"></span>
@@ -164,6 +168,7 @@ body.reel .demo{background:#2B2B2B;color:#fff}
       <label class="sr" for="qTech">Filtrer par technicien</label><select id="qTech"></select>
     </div>
     <p class="qcount" id="qCount" aria-live="polite"></p>
+    <button type="button" class="btn s" id="importOrange" style="width:100%;margin-bottom:6px;min-height:36px;padding:5px 12px;font-size:13.5px">+ Tickets du cas Orange (B2B)</button>
     <button type="button" class="btn s demo-only" id="newDemo" style="width:100%;margin-bottom:8px;min-height:36px;padding:5px 12px;font-size:13.5px">+ Ticket de démo (client fictif)</button>
     <div class="q" id="queue"></div>
   </section>
@@ -172,13 +177,13 @@ body.reel .demo{background:#2B2B2B;color:#fff}
 
 </div>
 
-<script src="manuels.js?v=2026112601"></script>
-<script src="scenarios.js?v=2026112601"></script>
-<script type="module" src="ia.js?v=2026112601"></script>
+<script src="manuels.js?v=2026112801"></script>
+<script src="scenarios.js?v=2026112801"></script>
+<script type="module" src="ia.js?v=2026112801"></script>
 <script type="module">
-import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112601";
-import { isDemo, getSLA, techLevels, normDir, setDir } from "./perf.js?v=2026112601";
-import { mountSwitch } from "./mode-switch.js?v=2026112601";
+import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112801";
+import { isDemo, getSLA, techLevels, normDir, setDir } from "./perf.js?v=2026112801";
+import { mountSwitch } from "./mode-switch.js?v=2026112801";
 const L = window.L, TREES = window.TREES, SCN = window.SCN;
 const LID = {}; Object.keys(L).forEach((k,i)=>{ LID[k] = "PT-" + String(i+1).padStart(3,"0"); });
 const leaf = {}; Object.keys(TREES).forEach(t=>Object.values(TREES[t].n).forEach(n=>n.o.forEach(o=>{ if (L[o[1]]) leaf[o[1]] = t; })));
@@ -256,7 +261,7 @@ function renderQueue(){
   const who = t => [t.technicien_n1, t.technicien_n2].filter(Boolean).join(" → ");
   const hit = t => { if (!terms.length) return ""; const m = t.events.find(e => e.type === "message" && terms.every(w => norm(e.texte).includes(w))); return m ? `<small style="font-style:italic">« ${hl(m.texte.slice(0, 90), terms)} »</small>` : ""; };
   $("queue").innerHTML = L2.map(t => `<button type="button" class="tk" data-id="${esc(t.ticket_id)}"${t.ticket_id===cur?' aria-current="true"':""}>
-    <b>${hl(t.ticket_id + " · " + t.client_prenom + " " + t.client_nom, terms)}${t.niveau === 2 ? '<span class="lv n2">N2</span>' : ""}</b><small>${hl(((TREES[t.rubrique]||{}).t || t.rubrique) + " · " + t.sujet.slice(0,60), terms)}</small>${who(t) ? `<small>Technicien : ${hl(who(t), terms)}</small>` : ""}${hit(t)}
+    <b>${hl(t.ticket_id + " · " + t.client_prenom + " " + t.client_nom, terms)}${t.niveau === 2 ? '<span class="lv n2">N2</span>' : ""}</b><small>${hl(rubL(t.rubrique) + " · " + t.sujet.slice(0,60), terms)}</small>${who(t) ? `<small>Technicien : ${hl(who(t), terms)}</small>` : ""}${hit(t)}
     <span class="row"><span class="st ${t.status}">${STATUS[t.status]||t.status}</span><span class="age" data-age="${t.t_ms}" data-v="${t.vitesse||1}" data-end="${t.closed?1:0}">${fmtS(t.duree_s)}</span></span></button>`).join("") || `<p class="empty">Aucun ticket dans cette vue.<br>Ouvrez une demande depuis le portail.</p>`;
   $("queue").querySelectorAll(".tk").forEach(b => b.onclick = () => { cur = b.dataset.id; render(); });
 }
@@ -332,6 +337,64 @@ const A = {
     U(t.ticket_id).choice = null; await step("causes");
   },
 };
+
+/* ----- cas Orange Business (B2B) : données du cas et agent de règles PROC-GEN-00 ----- */
+let ORANGE = null, ENGINE = null, LIBA = {}, DECS = null, orangeP = null;
+function loadOrange(){
+  if (!orangeP) orangeP = Promise.all([fetch("data/orange/orange.json?v=2026112801").then(r => r.json()), import("./agent-b2b.js?v=2026112801")]).then(async ([d, m]) => {
+    ORANGE = d; ENGINE = m.createEngine(d); LIBA = m.LIB_ACTION; DECS = {}; const prior = [];
+    for (const t of d.tickets) { const r = await ENGINE.decide(t, { prior }); prior.push({ ...r, _t: new Date(t.date_creation).getTime() }); DECS[t.ticket_id] = r; }
+    safe(render);
+  });
+  return orangeP;
+}
+const rubL = r => r === "orange" ? "Maintenance B2B · cas Orange" : ((TREES[r]||{}).t || r);
+const isOrange = t => t && t.rubrique === "orange";
+const caseOf2 = t => ORANGE && ORANGE.tickets.find(x => x.ticket_id === t.cas_id);
+$("importOrange").onclick = async () => {
+  if (!bus) return; await loadOrange();
+  const have = new Set(all().filter(isOrange).map(t => t.cas_id)), pick = [];
+  for (const a of ["DIAGNOSTIC", "ESCALADE_EXPERT", "DEMANDE_PRECISION", "HORS_CONTRAT", "REFUS_DROITS", "DOUBLON", "DIAGNOSTIC"]) {
+    const t = ORANGE.tickets.find(x => x.jeu === "validation" && ORANGE.synthese[x.ticket_id].action_attendue === a && !have.has(x.ticket_id) && !pick.includes(x)); if (t) pick.push(t);
+  }
+  for (const ct of pick) {
+    const c = ORANGE.contacts.find(x => x.email === ct.emetteur || x.telephone.replace(/\D/g, "") === String(ct.emetteur).replace(/\D/g, "")), u = ORANGE.internes.find(x => x.user_id === ct.emetteur);
+    const who = c ? { p: c.prenom, n: c.nom, num: c.client_id, mail: c.email } : u ? { p: u.prenom, n: u.nom + " (technicien)", num: u.user_id, mail: u.user_id.toLowerCase() + "@novalia.example" } : { p: "", n: "Demandeur inconnu", num: "–", mail: String(ct.emetteur).slice(0, 100) };
+    const t = await bus.createTicket({ client_nom: who.n, client_prenom: who.p, client_numero: who.num, client_email: who.mail, rubrique: "orange", sujet: (ct.objet || "Demande") + " · " + ct.ticket_id, contexte: `Cas Orange B2B · ${ct.usage === "INTERNE" ? "demande interne" : "demande client"} · canal ${ct.canal} · ${ct.date_creation.replace("T", " ")}`, cas_id: ct.ticket_id, canal: "portail" });
+    await bus.addEvent({ ticket_id: t.ticket_id, type: "message", auteur: "client", texte: ct.message });
+    await bus.addEvent({ ticket_id: t.ticket_id, type: "statut", auteur: "systeme", valeur: "nouveau", texte: `Demande ${ct.ticket_id} reçue (${ct.canal}).` });
+    cur = t.ticket_id;
+  }
+  render();
+};
+function orangePanel(t){
+  if (!ORANGE) { loadOrange(); return `<div class="b2b"><h4>Agent du cas Orange</h4><p>Chargement des données du cas…</p></div>`; }
+  const ct = caseOf2(t), r = ct && DECS[ct.ticket_id]; if (!r) return `<div class="b2b"><h4>Agent du cas Orange</h4><p>Ticket du cas introuvable.</p></div>`;
+  const cx = ENGINE.contexte(ct), S = ORANGE.synthese[ct.ticket_id];
+  const inter = cx.interventions.slice(0, 3).map(i => `${i[2]} · ${esc(i[4])}${i[5] ? " (" + esc(i[5]) + ")" : ""}`).join("<br>") || "–";
+  const alm = cx.alarmes.slice(0, 3).map(a => `${a[1].replace("T", " ")} · ${esc(a[3])} ${esc(a[4])} · ${a[5] === "APPARITION" ? "apparition" : "disparition"}`).join("<br>") || "–";
+  return `<div class="b2b"><h4>Agent du cas Orange · règles PROC-GEN-00, ${r.tokensIn + r.tokensOut} token${r.tokensIn + r.tokensOut > 1 ? "s" : ""}</h4>
+    <div class="dec">Décision proposée : <b>${esc(LIBA[r.action])}</b>${r.cause ? ` · ${esc(r.cause)}` : ""}${r.couverture === "CAUSE_HORS_CONTRAT" ? " · cause hors contrat" : ""}${r.criticite ? ` · ${r.criticite}, sous ${r.sla_h} h` : ""}${r.validation_n2 ? " · validation N2 obligatoire" : ""}${r.question ? `<br>Question : « ${esc(r.question)} »` : ""}${r.consignes ? `<br>Consignes : ${esc(r.consignes)}` : ""}</div>
+    <dl><dt>Client</dt><dd>${cx.client ? esc(cx.client.raison_sociale) + " · " + esc(cx.client.secteur) + (cx.client.activite_critique ? " · activité critique : " + esc(cx.client.activite_critique) : "") : "–"}</dd>
+    <dt>Équipement</dt><dd>${cx.eq ? `${esc(cx.eq.equipement_id)} · ${esc(cx.eq.famille_libelle)} ${esc(cx.eq.modele)} · ${esc(cx.eq.libelle_local)}, ${esc(cx.site.ville)}` : "non identifié"}</dd>
+    <dt>Contrat</dt><dd>${cx.contrat ? `${esc(cx.contrat.contrat_id)} · ${esc(cx.contrat.formule)} (jusqu'au ${esc(cx.contrat.date_fin)})` : "aucun contrat actif"}</dd>
+    <dt>Interventions</dt><dd>${inter}</dd><dt>Télésurveillance</dt><dd>${alm}</dd></dl>
+    <details><summary>Traçabilité : ${r.trace.length} étapes, sources ${[...new Set(r.sources)].slice(0, 4).map(esc).join(", ")}${r.sources.length > 4 ? "…" : ""}</summary><ol>${r.trace.map(s => `<li class="${s.ok ? "" : "no"}"><b>${esc(s.k)}</b> ${esc(s.txt)}</li>`).join("")}</ol></details>
+    <p class="m2" style="margin:6px 0 0">Référence humaine du journal : ${esc(LIBA[S.action_humaine] || S.action_humaine)} en ${S.temps_actif_total_min} min${S.diagnostic_humain_conforme === "True" ? "" : " (non conforme)"} · action attendue : ${esc(LIBA[S.action_attendue])}.</p>
+    ${t.closed ? "" : `<div class="acts"><button class="btn p" data-a="b2bApply">Valider et envoyer la décision</button></div>`}</div>`;
+}
+async function applyB2B(t){
+  const ct = caseOf2(t), r = ct && DECS[ct.ticket_id]; if (!r) return;
+  if (!t.step) { await ev("mode", { valeur: iaMode }); await step("lecture"); }
+  const cx = ENGINE.contexte(ct), k = cx.contrat;
+  const sla = r.criticite && k ? ` Criticité ${r.criticite} : intervention sous ${r.sla_h} h (contrat ${k.formule}).` : "";
+  if (r.action === "DIAGNOSTIC") { await step("diagnostic"); await say(`Diagnostic (${r.regle}) : ${r.cause}. Action : ${r.action_tech}.${r.pieces && r.pieces !== "—" ? " Pièces : " + r.pieces + "." : ""}${sla}${r.couverture === "CAUSE_HORS_CONTRAT" ? " Cette cause est exclue du contrat : intervention facturable, sur devis, sans engagement de délai." : ""}${r.validation_n2 ? " Diagnostic validé par un technicien de niveau 2 avant intervention." : ""}`); await step("cloture"); await status("resolu", "Diagnostic transmis et ticket clôturé."); }
+  else if (r.action === "DEMANDE_PRECISION") { await step("cadrage"); await say(r.question || "Pouvez-vous nous donner plus de précisions ?"); await status("attente_client", "Précision demandée au client."); }
+  else if (r.action === "ESCALADE_EXPERT") { await step("securite"); await say(`${r.consignes ? "Consignes immédiates : " + r.consignes + " " : ""}Votre demande est transmise à un expert de niveau 2, qui la reprend en priorité.${sla}`); await status("escalade", "Escaladée à l'expert (validation N2)."); }
+  else if (r.action === "HORS_CONTRAT") { await say("Cet équipement n'est pas couvert par un contrat actif à la date de la demande : nous vous transmettons une proposition de devis, sans engagement de délai."); await status("qualifie", "Hors contrat : transmis au commercial pour devis."); }
+  else if (r.action === "DOUBLON") { await say(`Votre demande concerne le même équipement et le même défaut que la demande ${r.doublon_de}, déjà en cours : nous la rattachons à celle-ci.`); await status("qualifie", `Doublon rattaché à ${r.doublon_de}.`); }
+  else if (r.action === "REFUS_DROITS") { await say("Nous ne pouvons pas donner suite à cette demande : merci de la faire confirmer par un contact habilité de votre société."); await status("qualifie", "Demande refusée : demandeur non habilité."); }
+}
 
 /* ----- mode démo : prompteur, réponses du client simulées, tickets de démo ----- */
 const caseOf = t => t && t.cas_id ? SCN.CASES.find(c => c.id === t.cas_id) : null;
@@ -455,14 +518,14 @@ function renderTicket(){
   const draft = $("draft") ? $("draft").value : U(t.ticket_id).draft;
   if ($("cdraft")) U(t.ticket_id).cdraft = $("cdraft").value; if ($("qdraft")) U(t.ticket_id).qdraft = $("qdraft").value;
   const focusFq = document.activeElement && document.activeElement.id === "fq";
-  P.innerHTML = `<div class="tkhd"><div><h3>${esc(t.ticket_id)} · ${esc((TREES[t.rubrique]||{}).t||t.rubrique)} <span class="st ${t.status}">${STATUS[t.status]||t.status}</span></h3>
+  P.innerHTML = `<div class="tkhd"><div><h3>${esc(t.ticket_id)} · ${esc(rubL(t.rubrique))} <span class="st ${t.status}">${STATUS[t.status]||t.status}</span></h3>
       <div class="who">${esc(t.client_prenom)} ${esc(t.client_nom)} · client n° ${esc(t.client_numero)} · ${esc(t.client_email)} · ${t.canal==="simulateur"?"simulateur":"portail"}${t.mode==="avec_ia"?' · <b style="color:var(--ia)">avec IA</b>':""}</div></div>
       <span class="timer" id="tkTimer">${fmtS(t.duree_s)}</span></div>
     ${stepper(t)}
     <div class="work"><div class="chat"><div class="msgs" id="msgs">${chat(t)}</div>
       <div class="comp"><div class="quick">${["Je regarde votre demande.","Pouvez-vous préciser ?","Merci de votre patience."].map(q=>`<button type="button" data-quick="${esc(q)}">${esc(q)}</button>`).join("")}</div>
       <div class="row"><textarea id="draft" placeholder="Répondre au client…" aria-label="Message au client" ${t.closed?"disabled":""}></textarea><button class="btn p" data-a="send" ${t.closed?"disabled":""}>Envoyer</button></div></div></div>
-      <div class="proc" id="proc">${procPanel(t)}${prompter(t)}</div></div>`;
+      <div class="proc" id="proc">${isOrange(t) ? orangePanel(t) + (t.closed ? procPanel(t) : "") : procPanel(t) + prompter(t)}</div></div>`;
   $("draft").value = draft;
   $("draft").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendDraft(); } };
   const m = $("msgs"); if (atBottom) m.scrollTop = m.scrollHeight;
@@ -480,6 +543,7 @@ $("ticket").addEventListener("click", async e => {
   if (a === "cadrage") { const tx = $("cdraft").value.trim(); if (!tx) { $("cdraft").focus(); return; } u.cdraft = ""; return A.cadrage(tx); }
   if (a === "question") { const tx = $("qdraft").value.trim(); if (!tx) { $("qdraft").focus(); return; } u.qdraft = ""; return A.question(tx); }
   if (a === "solution") return A.solution(u.choice);
+  if (a === "b2bApply") return applyB2B(t);
   if (a === "fillC" || a === "fillQ") { const x = expected(t), k = a === "fillC" ? "cdraft" : "qdraft";
     u[k] = x ? (a === "fillC" ? (x.c.final === "QUESTION" ? x.c.cadrage.options[x.c.cadrage.bonne] : x.pe.cadQ) : x.c.qt.options[x.c.qt.bonne]) : (a === "fillC" ? SCN.GEN_CADRAGE.options[0] : "Qu'est-ce qui a changé juste avant le problème ?");
     const f = $(k); if (f) { f.value = u[k]; f.focus(); } return; }

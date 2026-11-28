@@ -71,7 +71,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13.5px}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112601"></script>
+<script src="nav.js?v=2026112801"></script>
 <header><div class="in"><b>Novalia Assist · HACKATHON OBS Groupe 2</b></div></header>
 <main>
 <section class="hero">
@@ -187,25 +187,28 @@ const DATA = {
     {t:"Dossier jury Novalia Services (VF)", id:"1hWXa2B06k4uiPg-DOHCFneXCaN5haJ4s", p:"Le contexte client fictif Novalia Services."}
   ],
   evol: [
-    {t:"Base de connaissance B2B : contrats, procédures, référentiels, interventions, alarmes et tickets du cas", g:"Données métier du cas non branchées", o:"Agent, simulateur", s:"afaire"},
-    {t:"Étape « Droits et contrat » avant tout appel au modèle : formule du client, équipement couvert, intervention incluse, données transmises", g:"Droits et données utiles vérifiés avant l'IA", o:"Back-office, agent", s:"afaire"},
-    {t:"Cache des diagnostics validés, lu avant le modèle", g:"Règles et cache avant le modèle", o:"Agent", s:"afaire"},
-    {t:"Budget de tokens et d'appels par diagnostic, règle d'arrêt vers l'humain", g:"Qualité cible et arrêt prévu", o:"Agent", s:"afaire"},
-    {t:"Diagnostic sourcé : procédure, contrat ou intervention citée au technicien", g:"Diagnostic sourcé, contexte réduit", o:"Back-office", s:"afaire"},
-    {t:"Jeu de test tiré des tickets du cas ; verdict sur 3 critères (diagnostic, source, droits)", g:"Même jeu de cas, grille métier", o:"Simulateur", s:"afaire"},
-    {t:"Référence humaine recalée sur le journal du traitement manuel fourni", g:"Référence humaine mesurée", o:"Excellence opérationnelle", s:"afaire"},
-    {t:"CpBT unique (traitement, validation, reprises, tokens, socle) ; scénario ROI du cas (30 k€, 5 k€ par mois, gains 8 + 5 k€)", g:"Indicateur central, ROI documenté", o:"Excellence opérationnelle", s:"afaire"},
+    {t:"Banc d'essai humain / agent initial / agent optimisé sur les 248 tickets du cas, export CSV, seuil de rentabilité", g:"Preuve de valeur sur les données du cas", o:"Banc d'essai", s:"fait"},
+    {t:"Import des tickets du cas dans le back-office, panneau B2B (client, contrat, équipement, historique, télésurveillance, décision tracée)", g:"Diagnostic sourcé au poste du technicien", o:"Back-office", s:"fait"},
+    {t:"Base de connaissance B2B : contrats, procédures, référentiels, interventions, alarmes et tickets du cas", g:"Données métier du cas non branchées", o:"Agent, simulateur", s:"fait"},
+    {t:"Étape « Droits et contrat » avant tout appel au modèle : formule du client, équipement couvert, intervention incluse, données transmises", g:"Droits et données utiles vérifiés avant l'IA", o:"Back-office, agent", s:"fait"},
+    {t:"Cache des diagnostics validés, lu avant le modèle", g:"Règles et cache avant le modèle", o:"Agent", s:"fait"},
+    {t:"Budget de tokens et d'appels par diagnostic, règle d'arrêt vers l'humain", g:"Qualité cible et arrêt prévu", o:"Agent", s:"fait"},
+    {t:"Diagnostic sourcé : procédure, contrat ou intervention citée au technicien", g:"Diagnostic sourcé, contexte réduit", o:"Back-office", s:"fait"},
+    {t:"Jeu de test tiré des tickets du cas ; verdict sur 3 critères (diagnostic, source, droits)", g:"Même jeu de cas, grille métier", o:"Simulateur", s:"fait"},
+    {t:"Référence humaine recalée sur le journal du traitement manuel fourni", g:"Référence humaine mesurée", o:"Excellence opérationnelle", s:"fait"},
+    {t:"CpBT unique (traitement, validation, reprises, tokens, socle) ; scénario ROI du cas (30 k€, 5 k€ par mois, gains 8 + 5 k€)", g:"Indicateur central, ROI documenté", o:"Excellence opérationnelle", s:"fait"},
     {t:"Techniciens N1 / N2, file niveau 2, filtre par technicien, recherche plein texte", g:"Expert humain pour les cas critiques", o:"Back-office", s:"fait"},
     {t:"Relais IA de l'équipe (clé dans un coffre Cloudflare) et paramètres partagés dans Firebase", g:"Traçabilité et garde-fous", o:"Tout le site", s:"fait"}
   ],
   relais: [
-    {t:"Décompresser les archives du cas, choisir 10 à 15 tickets ou alarmes avec leurs contrats et procédures", u:"#folders", o:"Drive du cas", r:"ROI, KPI & Data Lead", q:"11 h 00", s:"afaire"},
-    {t:"Charger ces documents dans l'agent et rejouer ces tickets dans le simulateur", u:"simulateur.html", o:"Agent, simulateur", r:"Technical Build Lead", q:"13 h 30", s:"afaire"},
-    {t:"Étape « Droits et contrat » avant tout appel au modèle, tracée", u:"technicien.html", o:"Back-office", r:"AI & Prompting Lead", q:"14 h 00", s:"afaire"},
-    {t:"Cache des diagnostics validés, budget de tokens, règle d'arrêt vers l'humain", u:"technicien.html", o:"Agent", r:"AI & Prompting Lead", q:"15 h 00", s:"afaire"},
-    {t:"Remplacer les temps humains supposés par le journal du traitement manuel", u:"performance.html", o:"Excellence opérationnelle", r:"ROI, KPI & Data Lead", q:"15 h 00", s:"afaire"},
-    {t:"CpBT humain contre agent (initial, optimisé, échecs compris) et ROI aux hypothèses du cas", u:"performance.html", o:"Excellence opérationnelle", r:"ROI, KPI & Data Lead", q:"16 h 00", s:"afaire"},
+    {t:"Décompresser les archives du cas, choisir 10 à 15 tickets ou alarmes avec leurs contrats et procédures", u:"#folders", o:"Drive du cas", r:"ROI, KPI & Data Lead", q:"11 h 00", s:"fait"},
+    {t:"Charger ces documents dans l'agent et rejouer ces tickets dans le simulateur", u:"simulateur.html", o:"Agent, simulateur", r:"Technical Build Lead", q:"13 h 30", s:"fait"},
+    {t:"Étape « Droits et contrat » avant tout appel au modèle, tracée", u:"technicien.html", o:"Back-office", r:"AI & Prompting Lead", q:"14 h 00", s:"fait"},
+    {t:"Cache des diagnostics validés, budget de tokens, règle d'arrêt vers l'humain", u:"technicien.html", o:"Agent", r:"AI & Prompting Lead", q:"15 h 00", s:"fait"},
+    {t:"Remplacer les temps humains supposés par le journal du traitement manuel", u:"performance.html", o:"Excellence opérationnelle", r:"ROI, KPI & Data Lead", q:"15 h 00", s:"fait"},
+    {t:"CpBT humain contre agent (initial, optimisé, échecs compris) et ROI aux hypothèses du cas", u:"performance.html", o:"Excellence opérationnelle", r:"ROI, KPI & Data Lead", q:"16 h 00", s:"fait"},
     {t:"Recaler le pitch et la démo sur un ticket du cas, avec la GAP analysis", u:"#pitchT", o:"Drive · 6. Pitch", r:"Demo & Storytelling Lead", q:"16 h 45", s:"cours"},
+    {t:"Valider la publication des données du cas dans le dépôt public (sinon n'en garder qu'un échantillon)", u:"#folders", o:"Dépôt GitHub", r:"À confirmer avec l'équipe", q:"16 h 30", s:"afaire"},
     {t:"Décision de présenter et gel des livrables (décision d'équipe)", u:"#folders", o:"Drive · 0. Pilotage", r:"Project Leader", q:"17 h 00", s:"afaire"},
     {t:"Republier les règles Firestore ; clé de l'équipe dans le relais IA", u:"https://raw.githubusercontent.com/obs-groupe2-hackathon/agent-demo/main/firestore.rules", o:"Firebase, Cloudflare", r:"Integration, ALM & GitHub Lead", q:"25/11", s:"fait"}
   ],

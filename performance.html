@@ -90,7 +90,7 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112601"></script>
+<script src="nav.js?v=2026112801"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Pilotage de l'excellence opérationnelle</small></span>
   <span id="swHost"></span>
@@ -161,6 +161,21 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
     <p class="cs" style="margin:0"><b>Leviers appliqués :</b> historique limité aux 6 derniers messages (au lieu de 20), effort de raisonnement « faible », consigne stricte au format JSON, température 0,2, nouvel essai sans raisonnement si la réponse est vide, IA appelée seulement quand les règles ne suffisent pas.</p>
   </section>
 
+  <h2 class="sec">5 bis · Cas Orange Business : ROI et coût par diagnostic validé</h2>
+  <section class="card" aria-labelledby="o2"><h2 id="o2">Hypothèses du cas et résultats du banc d'essai</h2>
+    <p class="cs">Exemple de ROI fourni par le cas (modifiable), puis CpBT mesuré sur les tickets du cas par le <a href="banc.html">banc d'essai</a>.</p>
+    <div class="bar" id="roiIn" style="display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 0 10px;font-size:13px">
+      <label>Investissement (€)<br><input type="number" data-k="inv" value="30000" step="1000" style="width:96px"></label>
+      <label>Inférence (€ / mois)<br><input type="number" data-k="inf" value="2000" step="100" style="width:86px"></label>
+      <label>Plateforme et run (€ / mois)<br><input type="number" data-k="run" value="3000" step="100" style="width:86px"></label>
+      <label>Gain productivité (€ / mois)<br><input type="number" data-k="g1" value="8000" step="500" style="width:86px"></label>
+      <label>Gain qualité, SLA (€ / mois)<br><input type="number" data-k="g2" value="5000" step="500" style="width:86px"></label>
+    </div>
+    <div class="kpis" id="roiK" style="margin:0 0 10px"></div>
+    <div class="kpis" id="bancK" style="margin:0"></div>
+    <p class="cs" id="bancN" style="margin:6px 0 0"></p>
+  </section>
+
   <h2 class="sec">6 · Performance SLA de l'équipe support</h2>
   <section class="kpis" id="kpis" aria-label="Indicateurs clés"></section>
 
@@ -192,11 +207,11 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
 </main>
 <div id="tip" role="tooltip"></div>
 
-<script src="manuels.js?v=2026112601"></script>
+<script src="manuels.js?v=2026112801"></script>
 <script type="module">
-import { initBus, derive, STEPS } from "./tickets.js?v=2026112601";
-import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily, getDir, setDir, DIR_DEFAULT, normDir, finance } from "./perf.js?v=2026112601";
-import { mountSwitch } from "./mode-switch.js?v=2026112601";
+import { initBus, derive, STEPS } from "./tickets.js?v=2026112801";
+import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily, getDir, setDir, DIR_DEFAULT, normDir, finance } from "./perf.js?v=2026112801";
+import { mountSwitch } from "./mode-switch.js?v=2026112801";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TREES = window.TREES || {}, RUB = Object.keys(TREES), rubName = k => (TREES[k] || {}).t || k;
@@ -320,6 +335,21 @@ function dataTable(groups, head){
 
 /* ----- 1 · paramètres (formulaire rendu une fois, puis à chaque ajout ou suppression de ligne) ----- */
 let D = getDir();
+/* ----- 5 bis : ROI du cas Orange Business et résultats du banc d'essai ----- */
+function renderCas(){
+  const v = {}; document.querySelectorAll("#roiIn input").forEach(i => v[i.dataset.k] = Number(i.value) || 0);
+  const gains = (v.g1 + v.g2) * 12, couts = (v.inf + v.run) * 12 + v.inv, net = gains - couts, mens = v.g1 + v.g2 - v.inf - v.run;
+  const k = (b, sp, em = "", hero = false) => `<div class="kpi${hero ? " hero" : ""}"><b>${b}</b><span>${sp}</span>${em ? `<em>${em}</em>` : ""}</div>`;
+  document.getElementById("roiK").innerHTML = k(couts ? Math.round(net / couts * 100) + " %" : "–", "ROI sur 12 mois", `(gains − coûts) ÷ coûts, coûts = ${eur(couts)}`, true) + k(eur(gains), "gains sur 12 mois") + k(eur(net), "gain net sur 12 mois") + k(mens > 0 ? (v.inv / mens).toFixed(1).replace(".", ",") + " mois" : "jamais", "retour sur investissement", `gain net mensuel ${eur(mens)}`);
+  let B = null; try { B = JSON.parse(localStorage.getItem("novalia.banc") || "null"); } catch {}
+  if (!B) { document.getElementById("bancK").innerHTML = ""; document.getElementById("bancN").innerHTML = `Aucun résultat du banc d'essai dans ce navigateur : <a href="banc.html">lancer le banc d'essai</a>.`; return; }
+  const e2 = x => eur(x, 2), pc = x => x === null || !isFinite(x) ? "–" : (x * 100).toFixed(1).replace(".", ",") + " %";
+  document.getElementById("bancK").innerHTML = k(e2(B.h.cpbt), "CpBT humain", `${pc(B.h.taux)} d'actions conformes (journal)`) + k(e2(B.o.cpbt), "CpBT agent optimisé", `${pc(B.o.taux)} conformes · ${e2(B.o.cpbtVar)} hors socle`, true) + k(B.i.cpbt ? e2(B.i.cpbt) : "non mesuré", "CpBT agent initial", B.i.mesures ? `${B.i.mesures} tickets mesurés` : "tokens estimés seulement") + k(Math.round(B.o.tokParDec * 10) / 10 + " / " + Math.round(B.i.tokParDec), "tokens par décision", "agent optimisé / agent initial");
+  document.getElementById("bancN").textContent = `Banc d'essai du ${new Date(B.date).toLocaleString("fr-FR")} sur ${B.n} tickets (jeu ${B.jeu}), volume de ${B.vol} tickets par mois. Au volume du cas, le socle pèse plus que le coût humain par ticket : l'agent devient rentable au-delà du seuil affiché sur le banc d'essai.`;
+}
+document.querySelectorAll("#roiIn input").forEach(i => i.addEventListener("input", renderCas));
+addEventListener("storage", e => e.key === "novalia.banc" && renderCas());
+setTimeout(renderCas, 0);
 const eur = (v, d = 0) => v === null || v === undefined || !isFinite(v) ? "–" : v.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }) + " €";
 const LEV = [
   ["volume", "Volume de tickets par mois", 50, 5000, 50, v => v.toLocaleString("fr-FR")],
