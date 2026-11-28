@@ -3,8 +3,8 @@
    Compte (client) → contact → site → actif (équipement) → contrat et annexe (droits) → cas (ticket) → ordre de travail.
    Rien de nouveau dans Firestore : le canal, l'actif et la famille sont codés dans « rubrique » (b2b|canal|EQ|famille),
    l'ordre de travail dans des événements « etape » (ot_planifie, sur_site, cloture). Données du cas : fictives. */
-import { derive, clock } from "./tickets.js?v=2026112804";
-import { createEngine, LIB_ACTION, ACTIONS, norm } from "./agent-b2b.js?v=2026112804";
+import { derive, clock } from "./tickets.js?v=2026112805";
+import { createEngine, LIB_ACTION, ACTIONS, norm } from "./agent-b2b.js?v=2026112805";
 export { LIB_ACTION, ACTIONS, norm };
 
 const ICON = {
@@ -40,7 +40,7 @@ export const isoLocal = ms => { const d = new Date(ms), p = n => String(n).padSt
 
 let CASE = null;
 export function loadCase() {
-  if (!CASE) CASE = fetch("data/orange/orange.json?v=2026112804").then(r => r.json()).then(D => {
+  if (!CASE) CASE = fetch("data/orange/orange.json?v=2026112805").then(r => r.json()).then(D => {
     const E = createEngine(D);
     const contact = Object.fromEntries(D.contacts.map(c => [c.contact_id, c]));
     const interne = Object.fromEntries(D.internes.map(u => [u.user_id, u]));
@@ -148,7 +148,7 @@ export async function injectCase(bus, C, ct, opts = {}) {
   const who = c ? { p: c.prenom, n: c.nom, num: c.client_id, mail: c.email } : u ? { p: u.prenom, n: u.nom, num: u.user_id, mail: u.user_id.toLowerCase() + "@novalia.example" } : { p: "", n: "Demandeur non identifié", num: "–", mail: String(ct.emetteur).slice(0, 100) };
   const eq = cx.eq;
   const t = await bus.createTicket({ client_nom: who.n, client_prenom: who.p, client_numero: who.num, client_email: who.mail, rubrique: rubOf(ch, eq && eq.equipement_id, eq && eq.famille),
-    sujet: ct.objet || "Demande", contexte: `${cx.client ? cx.client.raison_sociale : "Compte à identifier"} · ${CHANNELS[ch].l} · cas ${ct.ticket_id} du jeu Orange`, cas_id: ct.ticket_id, canal: opts.sim ? "simulateur" : "portail", vitesse: 1 });
+    sujet: ct.objet || "Demande", contexte: `${cx.client ? cx.client.raison_sociale : "Compte à identifier"} · ${CHANNELS[ch].l}${ct.ticket_id ? " · cas " + ct.ticket_id + " du jeu Orange" : ""}`, cas_id: ct.ticket_id, canal: opts.sim ? "simulateur" : "portail", vitesse: 1 });
   await bus.addEvent({ ticket_id: t.ticket_id, type: "message", auteur: "client", valeur: ch, texte: (ch === "telephone" ? "Appel transcrit : " : "") + ct.message });
   return t;
 }
@@ -223,3 +223,34 @@ export function bpfWO(t, f) {
 }
 export function bpfMini(b) { return `<span class="bpfm" title="${b.stages.map(s => s.t + (s.state === "done" ? " ✓" : s.state === "cur" ? " (en cours)" : s.state === "skip" ? " (sans objet)" : "")).join(" → ")}">${b.stages.map(s => `<i class="${s.state}"></i>`).join("")}</span>`; }
 export const parseDuree = s => { const m = /([\d.,]+)\s*h/.exec(String(s || "")); return m ? Number(m[1].replace(",", ".")) : 2; };
+
+/* ----- Cas similaires, fusion et incident de masse ----- */
+const STOP = new Set("bonjour merci notre votre nous vous avec pour dans depuis cette sont plus est une des les sur pas que qui code site".split(" "));
+const words = s => new Set(norm(s).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length > 3 && !STOP.has(w)));
+const firstMsg = t => ((t.events || []).find(e => e.type === "message" && e.auteur === "client") || {}).texte || t.sujet || "";
+export function mergedInto(t) { const e = (t.events || []).filter(x => x.type === "etape" && x.valeur === "fusion").slice(-1)[0]; if (!e) return null; try { return JSON.parse(e.texte).parent; } catch { return null; } }
+/* Score de similarité entre deux cas (0 à 1) et raisons : même actif, même site, même famille, même code, même contact, mots communs, proximité dans le temps */
+export function similarity(C, a, b, da = {}, db = {}) {
+  const fa = fsState(a, da, C), fb = fsState(b, db, C), why = []; let s = 0;
+  const dt = Math.abs(a.t_ms - b.t_ms) * Math.max(a.vitesse || 1, b.vitesse || 1) / 3600000;
+  if (dt > 168) return { s: 0, why };
+  if (fa.eq && fb.eq && fa.eq.equipement_id === fb.eq.equipement_id) { s += 0.55; why.push("même équipement"); }
+  else if (fa.eq && fb.eq && fa.eq.site_id === fb.eq.site_id) { s += 0.3; why.push("même site"); if (fa.eq.famille === fb.eq.famille) { s += 0.1; why.push("même famille"); } }
+  if (da.code && da.code === db.code) { s += 0.2; why.push("même code " + da.code); }
+  if (a.client_email && a.client_email === b.client_email) { s += 0.1; why.push("même contact"); }
+  const wa = words(firstMsg(a)), wb = words(firstMsg(b)), inter = [...wa].filter(w => wb.has(w)).length, j = inter / Math.max(1, Math.min(wa.size, wb.size));
+  if (j > 0.25) { s += Math.min(0.25, j * 0.4); why.push(`${inter} mots communs`); }
+  if (dt <= 4) { s += 0.1; why.push("à moins de 4 h"); } else if (dt > 72) s -= 0.2;
+  return { s: Math.max(0, Math.min(1, s)), why, dt };
+}
+export function similarCases(C, t, list, DEC, min = 0.45) {
+  return list.filter(x => x.ticket_id !== t.ticket_id && !x.closed && !mergedInto(x)).map(x => ({ t: x, ...similarity(C, t, x, DEC[t.ticket_id] || {}, DEC[x.ticket_id] || {}) })).filter(x => x.s >= min).sort((a, b) => b.s - a.s).slice(0, 5);
+}
+/* Incident de masse : au moins 3 cas ouverts sur un même site en moins de 4 h */
+export function massIncidents(C, list, DEC, n = 3, hours = 4) {
+  const open = list.filter(t => !t.closed && !mergedInto(t)).map(t => ({ t, f: fsState(t, DEC[t.ticket_id] || {}, C) })).filter(x => x.f.eq);
+  const by = {}; open.forEach(x => (by[x.f.eq.site_id] = by[x.f.eq.site_id] || []).push(x));
+  return Object.entries(by).map(([site, L]) => { L.sort((a, b) => a.t.t_ms - b.t.t_ms); const span = (L[L.length - 1].t.t_ms - L[0].t.t_ms) * (L[0].t.vitesse || 1) / 3600000;
+    return { site, siteObj: C.E.sites[site], client: C.E.clients[L[0].f.eq.client_id], cases: L.map(x => x.t), fams: [...new Set(L.map(x => x.f.eq.famille))], span }; })
+    .filter(g => g.cases.length >= n && g.span <= hours);
+}
