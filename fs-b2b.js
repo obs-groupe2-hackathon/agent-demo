@@ -95,9 +95,11 @@ export const expertFor = (C, eq, charge = {}) => { const f = eq && eq.famille; r
 export function fsState(t, dec, C) {
   const r = parseRub(t.rubrique) || {}, v = t.vitesse || 1, simS = ms => ms * v / 1000;
   const ev = t.events || [];
-  let wo = null, onsite = null, woEnd = null, n2 = false, live = null, aff = null;
+  let wo = null, onsite = null, woEnd = null, n2 = false, live = null, aff = null, enRoute = null;
   ev.forEach(e => {
     if (e.type === "etape" && e.valeur === "ot_planifie") { try { wo = { ...JSON.parse(e.texte), t: e.t_ms }; } catch { wo = { t: e.t_ms }; } }
+    if (e.type === "etape" && e.valeur === "ot_planifie") { onsite = null; enRoute = null; woEnd = null; }
+    if (e.type === "etape" && e.valeur === "en_route") enRoute = e.t_ms;
     if (e.type === "etape" && e.valeur === "sur_site") onsite = e.t_ms;
     if (e.type === "etape" && e.valeur === "cloture") woEnd = e.t_ms;
     if (e.type === "statut" && e.valeur === "escalade") n2 = true;
@@ -124,11 +126,11 @@ export function fsState(t, dec, C) {
   if (ev.some(e => e.type === "etape" && e.valeur === "droits")) phase = "droits";
   if (ev.some(e => e.type === "etape" && e.valeur === "diagnostic")) phase = "diagnostic";
   if (wo) phase = "ot_planifie"; if (onsite) phase = "sur_site"; if (t.closed) phase = "cloture";
-  const label = t.closed ? (t.status === "resolu" ? "Résolu" : "Clos sans intervention") : t.status === "escalade" ? "Attente niveau 2" : t.status === "attente_client" ? "Attente client" : onsite ? "Technicien sur site" : wo ? "Intervention planifiée" : t.status === "nouveau" ? "Nouveau" : "En qualification";
+  const label = t.closed ? (t.status === "resolu" ? "Résolu" : "Clos sans intervention") : t.status === "escalade" ? "Attente niveau 2" : t.status === "attente_client" ? "Attente client" : onsite ? "Technicien sur site" : enRoute ? "Technicien en route" : wo ? "Intervention planifiée" : t.status === "nouveau" ? "Nouveau" : "En qualification";
   const owner = aff && aff.agent ? aff.agent : (() => { const m = ev.find(e => e.type === "message" && e.auteur === "technicien"); return m ? String(m.valeur).split("|")[0] : null; })();
   const base = { closed: t.closed, status: t.status, live, needsWO, wo, dec, eq, diag: ev.some(e => e.type === "etape" && e.valeur === "diagnostic") };
   const file = fileOf(base, aff);
-  return { live, liveS: live ? simS(now - live) : null, aff, owner, file, ch: r.ch, eqId, fam: r.fam || (eq && eq.famille), eq, wo, onsite, woEnd, n2, needsWO, kind, target, measure, done, ratio, state, remaining: target - measure, phase, label, age,
+  return { enRoute, live, liveS: live ? simS(now - live) : null, aff, owner, file, ch: r.ch, eqId, fam: r.fam || (eq && eq.famille), eq, wo, onsite, woEnd, n2, needsWO, kind, target, measure, done, ratio, state, remaining: target - measure, phase, label, age,
     ftf: t.closed && t.status === "resolu" && !n2 && ev.filter(e => e.type === "etape" && e.valeur === "ot_planifie").length <= 1, sim: t.canal === "simulateur" };
 }
 export const SLA_LBL = { ok: "Dans les délais", risque: "À risque", depasse: "Dépassé", respecte: "Respecté", non_respecte: "Non respecté" };
@@ -191,3 +193,32 @@ export function kbArticles(C, fam, code) {
 }
 export const piecesFam = (C, fam) => C.D.pieces.filter(p => String(p.familles).split(/[,; ]+/).includes(fam));
 export const pieceRefs = s => String(s || "").split(/[+,;]| et /).map(x => x.trim()).filter(x => /^[A-Z0-9][A-Z0-9-]+$/.test(x));
+
+/* ----- Processus métier (barre d'étapes) : où en est le cas, où en est l'ordre de travail ----- */
+const done = (t, k) => (t.events || []).some(e => e.type === "etape" && e.valeur === k);
+const firstT = (t, f) => { const e = (t.events || []).find(f); return e ? e.t_ms : null; };
+export function bpfCase(t, f, d = {}) {
+  const ev = t.events || [], techMsg = ev.some(e => e.type === "message" && (e.auteur === "technicien" || e.auteur === "ia"));
+  const decided = done(t, "diagnostic") || ["attente_client", "escalade", "qualifie", "resolu"].includes(t.status);
+  const interv = f.needsWO || !!f.wo;
+  const S = [
+    { k: "reception", t: "Réception", items: [{ t: "Canal identifié : " + ({ email: "e-mail", telephone: "téléphone", portail: "portail", appli: "appli technicien" }[f.ch] || "?"), ok: !!f.ch }, { t: "Rangé dans une file d'attente", ok: !!f.file || t.closed }, { t: "Pris en charge, 1re réponse au client", ok: techMsg }], ok: techMsg || t.status !== "nouveau" },
+    { k: "qualif", t: "Qualification", items: [{ t: "Sécurité des personnes vérifiée", ok: done(t, "droits") }, { t: "Droits du demandeur contrôlés", ok: done(t, "droits") }, { t: "Doublon recherché", ok: done(t, "droits") }, { t: "Actif identifié", ok: !!f.eq }, { t: "Contrat et couverture vérifiés", ok: done(t, "droits") }], ok: done(t, "droits") || decided },
+    { k: "decision", t: "Décision", items: [{ t: "Action retenue" + (d.action ? " : " + ({ DIAGNOSTIC: "diagnostic", DEMANDE_PRECISION: "demande de précision", ESCALADE_EXPERT: "escalade expert", HORS_CONTRAT: "hors contrat", DOUBLON: "doublon", REFUS_DROITS: "refus (droits)" }[d.action]) : ""), ok: decided }, { t: "Priorité et délai contractuel" + (d.criticite ? ` : ${d.criticite}${d.sla_h ? ", " + d.sla_h + " h" : ""}` : ""), ok: decided && !!d.criticite }, { t: "Client informé de la décision", ok: decided && techMsg }], ok: decided },
+    { k: "interv", t: "Intervention", skip: decided && !interv, items: [{ t: "Ordre de travail planifié", ok: !!f.wo }, { t: "Technicien en route", ok: !!f.enRoute || !!f.onsite || !!f.woEnd }, { t: "Technicien sur site", ok: !!f.onsite || !!f.woEnd }, { t: "Intervention terminée, compte rendu", ok: !!f.woEnd }], ok: !!f.woEnd },
+    { k: "cloture", t: "Clôture", items: [{ t: "Cas clos", ok: t.closed }, { t: "Satisfaction du client", ok: !!t.csat }], ok: t.closed }
+  ];
+  let cur = S.findIndex(x => !x.ok && !x.skip); if (cur < 0) cur = S.length - 1;
+  const stamps = { reception: t.t_ms, qualif: firstT(t, e => e.type === "etape" && e.valeur === "qualification") || firstT(t, e => e.type === "message" && e.auteur === "technicien"), decision: firstT(t, e => e.type === "etape" && e.valeur === "droits"), interv: firstT(t, e => e.type === "etape" && e.valeur === "ot_planifie") || firstT(t, e => e.type === "etape" && e.valeur === "diagnostic"), cloture: firstT(t, e => e.type === "etape" && e.valeur === "cloture") };
+  S.forEach((x, i) => { x.state = x.skip ? "skip" : x.ok && i !== cur ? "done" : i === cur ? (t.closed ? "done" : "cur") : "todo"; x.since = stamps[x.k] || null; });
+  const next = t.closed ? (t.csat ? "Terminé" : "En attente de la note du client") : ({ reception: "Prendre en charge et répondre au client", qualif: "Vérifier sécurité, droits, doublon et contrat", decision: t.status === "attente_client" ? "Attendre la réponse du client" : t.status === "escalade" ? "Validation par le niveau 2" : "Appliquer la décision (copilote ou manuelle)", interv: !f.wo ? "Planifier l'intervention" : !f.enRoute && !f.onsite ? "Technicien : partir en intervention" : !f.onsite ? "Technicien : arrivée sur site" : "Technicien : terminer et rédiger le compte rendu", cloture: "Clore le cas" })[S[cur].k];
+  return { stages: S, cur, next, pct: Math.round(S.filter(x => x.state === "done" || x.state === "skip").length / S.length * 100) };
+}
+export function bpfWO(t, f) {
+  const S = [["nonplan", "Non planifié", !!f.wo], ["plan", "Planifié", !!f.enRoute || !!f.onsite || !!f.woEnd], ["route", "En route", !!f.onsite || !!f.woEnd], ["site", "Sur site", !!f.woEnd], ["fin", "Terminé", !!f.woEnd]].map(([k, l, ok]) => ({ k, t: l, ok }));
+  let cur = S.findIndex(x => !x.ok); if (cur < 0) cur = S.length - 1;
+  S.forEach((x, i) => x.state = i < cur ? "done" : i === cur ? (f.woEnd ? "done" : "cur") : "todo");
+  return { stages: S, cur, label: f.woEnd ? "Terminé" : S[cur].t };
+}
+export function bpfMini(b) { return `<span class="bpfm" title="${b.stages.map(s => s.t + (s.state === "done" ? " ✓" : s.state === "cur" ? " (en cours)" : s.state === "skip" ? " (sans objet)" : "")).join(" → ")}">${b.stages.map(s => `<i class="${s.state}"></i>`).join("")}</span>`; }
+export const parseDuree = s => { const m = /([\d.,]+)\s*h/.exec(String(s || "")); return m ? Number(m[1].replace(",", ".")) : 2; };

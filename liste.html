@@ -46,6 +46,7 @@ td a,td button.l{color:var(--link);text-decoration:none;border:0;background:none
 .st{display:inline-block;border-radius:3px;padding:1px 7px;font-size:12px}
 .st.y{background:#FFF4CE;color:#6B4F00}.st.g{background:#DFF6DD;color:#0B5A0B}.st.b{background:#DEECF9;color:#004578}.st.r{background:#FDE7E9;color:#A4262C}.st.n{background:#EDEBE9;color:#323130}.st.p{background:#ECE7F8;color:#4A2E99}
 .pr{display:inline-block;border-radius:3px;padding:1px 7px;font-size:12px;font-weight:600;background:#EDEBE9}.pr.P1{background:#A4262C;color:#fff}.pr.P2{background:#D9730D;color:#fff}.pr.P3{background:#FFF100}
+.bpfm{display:inline-flex;gap:2px;vertical-align:middle;margin-right:6px}.bpfm i{width:14px;height:6px;border-radius:2px;background:#E1DFDD}.bpfm i.done{background:#0F6CBD}.bpfm i.cur{background:#FF7900}.bpfm i.skip{background:#C8C6C4;opacity:.5}
 .foot{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mut)}.foot .sp{flex:1}.foot button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:2px 10px;cursor:pointer}
 .charts{border-left:1px solid var(--line);padding:10px 12px;overflow:auto;max-height:calc(100vh - 230px)}
 .charts h4{margin:8px 0 4px;font-size:13px}.charts .hint{font-size:12px;color:var(--mut);margin:0 0 8px}
@@ -105,7 +106,7 @@ td a,td button.l{color:var(--link);text-decoration:none;border:0;background:none
 
 <script type="module">
 import { initBus } from "./tickets.js?v=2026112802";
-import { loadCase, b2bList, decideAll, fsState, CHANNELS, FAM, QLBL, SLA_LBL, LIB_ACTION, esc, fmtH, droits } from "./fs-b2b.js?v=2026112802";
+import { loadCase, bpfCase, bpfWO, bpfMini, b2bList, decideAll, fsState, CHANNELS, FAM, QLBL, SLA_LBL, LIB_ACTION, esc, fmtH, droits } from "./fs-b2b.js?v=2026112802";
 const $ = id => document.getElementById(id);
 let C = null, bus = null, DEC = {}, decKey = "", V = "cas", ROWS = [], sortK = null, sortD = -1, page = 0, kw = "";
 const F = {}; // filtres par vue : { col: {type, vals:Set} | {type:'txt', q} | {type:'date', a, b} }
@@ -119,10 +120,10 @@ const STC = l => /Résolu|Terminé|Respecté|Actif|EN_SERVICE|Couvert/.test(l) ?
 /* ----- définitions des vues ----- */
 const VIEWS = {
   cas: { t: "Tous les cas", sub: [["actifs", "Cas actifs"], ["tous", "Tous les cas"], ["moi", "Cas à risque SLA"]], rows: () => casRows(), open: r => `console.html?case=${r.id}`,
-    cols: [["id", "Numéro de cas", "txt"], ["titre", "Titre", "txt"], ["compte", "Compte", "cat"], ["contact", "Contact", "cat"], ["canal", "Canal d'origine", "cat"], ["actif", "Actif", "txt"], ["famille", "Famille", "cat"], ["prio", "Priorité", "cat"], ["statut", "Statut", "cat"], ["file", "File d'attente", "cat"], ["agent", "Attribué à", "cat"], ["sla", "SLA", "cat"], ["reco", "Recommandation du copilote", "cat"], ["cree", "Date de création", "date"]],
-    charts: [["statut", "Cas par statut"], ["prio", "Cas par priorité"], ["canal", "Cas par canal"], ["file", "Cas par file"]] },
+    cols: [["id", "Numéro de cas", "txt"], ["titre", "Titre", "txt"], ["compte", "Compte", "cat"], ["contact", "Contact", "cat"], ["canal", "Canal d'origine", "cat"], ["actif", "Actif", "txt"], ["famille", "Famille", "cat"], ["prio", "Priorité", "cat"], ["statut", "Statut", "cat"], ["phase", "Phase du processus", "cat"], ["next", "Étape suivante", "cat"], ["file", "File d'attente", "cat"], ["agent", "Attribué à", "cat"], ["sla", "SLA", "cat"], ["reco", "Recommandation du copilote", "cat"], ["cree", "Date de création", "date"]],
+    charts: [["phase", "Cas par phase du processus"], ["statut", "Cas par statut"], ["prio", "Cas par priorité"], ["canal", "Cas par canal"], ["file", "Cas par file"]] },
   ot: { t: "Ordres de travail", rows: () => otRows(), open: r => `console.html?case=${r.cas}`,
-    cols: [["id", "Numéro d'ordre de travail", "txt"], ["incident", "Type d'incident principal", "cat"], ["compte", "Compte de service", "cat"], ["etat", "État du système", "cat"], ["prio", "Priorité", "cat"], ["ressource", "Ressources réservées", "cat"], ["arrivee", "Arrivée prévue", "txt"], ["sla", "SLA d'intervention", "cat"], ["pieces", "Pièces", "txt"], ["cout", "Coût pièces (€ HT)", "num"], ["cas", "Cas", "txt"], ["cree", "Date de création", "date"]],
+    cols: [["id", "Numéro d'ordre de travail", "txt"], ["incident", "Type d'incident principal", "cat"], ["compte", "Compte de service", "cat"], ["etat", "État du système", "cat"], ["avance", "Avancement", "cat"], ["prio", "Priorité", "cat"], ["ressource", "Ressources réservées", "cat"], ["arrivee", "Arrivée prévue", "txt"], ["sla", "SLA d'intervention", "cat"], ["pieces", "Pièces", "txt"], ["cout", "Coût pièces (€ HT)", "num"], ["cas", "Cas", "txt"], ["cree", "Date de création", "date"]],
     charts: [["etat", "Ordres de travail par état"], ["ressource", "Par ressource réservée"], ["prio", "Par priorité"]] },
   resa: { t: "Réservations des techniciens", rows: () => otRows().filter(r => r.etat !== "Non planifié"), open: r => `console.html?case=${r.cas}`,
     cols: [["ressource", "Ressource", "cat"], ["specialite", "Spécialité", "cat"], ["region", "Région", "cat"], ["id", "Ordre de travail", "txt"], ["compte", "Compte", "cat"], ["site", "Site", "cat"], ["arrivee", "Arrivée prévue", "txt"], ["etat", "État", "cat"]],
@@ -152,14 +153,16 @@ const SUBVIEW = { cas: "actifs" };
 function casList(){ return bus ? b2bList(bus, { sim: $("scope").value === "tous" ? "tous" : "reel" }) : []; }
 function casRows(){
   return casList().map(t => { const d = DEC[t.ticket_id] || {}, f = fsState(t, d, C), u = f.owner && C.interne[f.owner];
-    return { id: t.ticket_id, titre: t.sujet, compte: (t.contexte || "").split(" · ")[0], contact: (t.client_prenom + " " + t.client_nom).trim(), canal: CHANNELS[f.ch] ? CHANNELS[f.ch].l : "", chIcon: CHANNELS[f.ch] ? CHANNELS[f.ch].i : "", actif: f.eq ? `${f.eq.equipement_id} · ${f.eq.libelle_local}` : "", famille: f.eq ? FAM[f.eq.famille] : "", prio: d.criticite || "", statut: f.live ? "En ligne" : f.label, file: f.file ? QLBL[f.file] : t.closed ? "Clos (hors file)" : "", agent: u ? u.prenom + " " + u.nom : "", sla: SLA_LBL[f.state], reco: LIB_ACTION[d.action] || "", cree: t.t_ms, closed: t.closed, risk: ["risque", "depasse"].includes(f.state) && !t.closed };
+    const B = bpfCase(t, f, d);
+    return { phase: B.stages[B.cur].t + (t.closed ? " (terminé)" : ""), phaseB: B, next: B.next, id: t.ticket_id, titre: t.sujet, compte: (t.contexte || "").split(" · ")[0], contact: (t.client_prenom + " " + t.client_nom).trim(), canal: CHANNELS[f.ch] ? CHANNELS[f.ch].l : "", chIcon: CHANNELS[f.ch] ? CHANNELS[f.ch].i : "", actif: f.eq ? `${f.eq.equipement_id} · ${f.eq.libelle_local}` : "", famille: f.eq ? FAM[f.eq.famille] : "", prio: d.criticite || "", statut: f.live ? "En ligne" : f.label, file: f.file ? QLBL[f.file] : t.closed ? "Clos (hors file)" : "", agent: u ? u.prenom + " " + u.nom : "", sla: SLA_LBL[f.state], reco: LIB_ACTION[d.action] || "", cree: t.t_ms, closed: t.closed, risk: ["risque", "depasse"].includes(f.state) && !t.closed };
   }).filter(r => SUBVIEW.cas === "tous" || (SUBVIEW.cas === "actifs" ? !r.closed : r.risk));
 }
 function otRows(){
   return casList().map(t => { const d = DEC[t.ticket_id] || {}, f = fsState(t, d, C); if (!f.wo && !(f.needsWO && !t.closed)) return null;
     const u = f.wo ? C.interne[f.wo.tech] : null, s = f.eq ? C.E.sites[f.eq.site_id] : null;
     const etat = t.closed ? "Terminé" : f.onsite ? "En cours" : f.wo ? "Planifié" : "Non planifié";
-    return { id: "OT-" + t.ticket_id.slice(2), cas: t.ticket_id, incident: d.cause || LIB_ACTION[d.action] || "", compte: (t.contexte || "").split(" · ")[0], etat, prio: d.criticite || "", ressource: u ? u.prenom + " " + u.nom : "", specialite: u ? u.specialite : "", region: u ? u.region : "", site: s ? s.ville : "",
+    const W = bpfWO(t, f);
+    return { avance: W.label, avanceB: W, id: "OT-" + t.ticket_id.slice(2), cas: t.ticket_id, incident: d.cause || LIB_ACTION[d.action] || "", compte: (t.contexte || "").split(" · ")[0], etat, prio: d.criticite || "", ressource: u ? u.prenom + " " + u.nom : "", specialite: u ? u.specialite : "", region: u ? u.region : "", site: s ? s.ville : "",
       arrivee: f.wo ? new Date(t.t_ms + f.wo.debut_min * 60000 / (t.vitesse || 1)).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "", sla: f.done && f.kind === "intervention" ? SLA_LBL[f.state] : f.wo ? "" : SLA_LBL[f.state], pieces: f.wo ? f.wo.pieces || "" : d.pieces && d.pieces !== "—" ? d.pieces : "", cout: f.wo ? Number(f.wo.cout_pieces || 0) : null, cree: f.wo ? f.wo.t : t.t_ms };
   }).filter(Boolean);
 }
@@ -193,6 +196,8 @@ function cell(r, k){
   const v = val(r, k);
   if (k === "id" && VIEWS[V].open) return `<a href="${VIEWS[V].open(r)}">${esc(v)}</a>`;
   if (k === "cas" && v) return `<a href="console.html?case=${esc(v)}">${esc(v)}</a>`;
+  if (k === "phase" && r.phaseB) return bpfMini(r.phaseB) + esc(v);
+  if (k === "avance" && r.avanceB) return bpfMini(r.avanceB) + esc(v);
   if (k === "prio") return v ? `<span class="pr ${v}">${esc(v)}</span>` : "";
   if (["statut", "etat", "sla", "couv", "evt"].includes(k)) return v ? st(v, STC(v)) : "";
   if (k === "canal") return `${r.chIcon || ""} ${esc(v)}`;
