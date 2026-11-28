@@ -91,6 +91,16 @@ dialog.qc::backdrop{background:rgba(0,0,0,.35)}
 .qc .pill{display:inline-flex;align-items:center;gap:6px;color:#0F6CBD;text-decoration:underline;padding:5px 2px}.qc .av2{width:22px;height:22px;border-radius:50%;background:#C7E0F4;color:#004578;font-size:11px;display:grid;place-items:center;text-decoration:none;font-weight:700}
 .qc .err{color:var(--bad);font-size:12.5px;grid-column:2;margin-top:-2px}.qc h3{font-size:13px;margin:16px 0 4px;text-transform:uppercase}
 .qc .qf{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.files{margin:4px 0 8px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.files button{display:grid;grid-template-columns:1fr auto auto;gap:6px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:#fff;padding:4px 8px;font-size:12.5px;cursor:pointer;align-items:center}
+.files button:first-child{border-top:0}.files button[aria-pressed=true]{background:var(--sel);font-weight:700}.files .c{font-weight:700;font-variant-numeric:tabular-nums}.files .o{color:var(--mut);font-size:11.5px}.files .r{color:var(--bad)}
+.files button.dim{color:#A19F9D}
+.live{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:5px;background:var(--bad);color:#fff;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:pl 1s infinite}@keyframes pl{50%{opacity:.2}}
+.callbar{display:flex;align-items:center;gap:10px;background:#FDE7E9;border-bottom:1px solid #F1BBBC;padding:6px 16px;font-size:13px}
+.qsel{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;margin-top:6px}.qsel select{border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:#fff}
+.kb{border:1px solid #D6CCF2;border-radius:6px;padding:6px 8px;margin:6px 0;background:#FBFAFE;font-size:12.5px}.kb summary{cursor:pointer;font-weight:600}.kb table{width:100%;border-collapse:collapse;margin-top:4px}.kb td,.kb th{border-top:1px solid var(--line);padding:3px 4px;text-align:left;vertical-align:top}.kb ol{margin:4px 0;padding-left:18px}
+.pcs label{display:flex!important;gap:6px;align-items:flex-start;color:var(--tx)!important;font-size:12.5px;margin:3px 0!important}.pcs input{width:auto!important;margin-top:3px}.pcs .tot{font-weight:700;text-align:right;font-size:13px}
 .banner{padding:6px 16px;font-size:13px;background:var(--acc);color:#000}
 @media(max-width:1250px){.wrap{grid-template-columns:280px minmax(0,1fr)}.side{grid-column:1 / -1;position:static;max-height:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.kstrip{grid-template-columns:repeat(4,1fr)}}
 </style>
@@ -112,6 +122,8 @@ dialog.qc::backdrop{background:rgba(0,0,0,.35)}
 <div class="wrap">
   <aside class="panel queue" aria-label="File des cas">
     <div class="qh"><h2>File des cas</h2>
+      <div class="row" style="margin:0 0 6px"><button class="btn p" type="button" id="nextBtn" style="flex:1">Prendre le cas suivant</button></div>
+      <details open><summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--mut)">Files d'attente (routage automatique)</summary><div class="files" id="files"></div></details>
       <div class="views" id="views"></div>
       <div class="chips" id="chips"></div>
       <input id="q" type="search" placeholder="Rechercher : compte, actif, n° de cas, texte…" aria-label="Recherche plein texte">
@@ -146,13 +158,14 @@ dialog.qc::backdrop{background:rgba(0,0,0,.35)}
 
 <script type="module">
 import { initBus, clock } from "./tickets.js?v=2026112802";
-import { loadCase, rubOf, CHANNELS, CASE_CANAL, FAM, PROCESS, REPONSE_H, PLAGE, SLA_LBL, LIB_ACTION, ACTIONS, parseRub, esc, fmtH, droits, decideAll, fsState, b2bList, injectCase, proposeTech, expertFor, caseInput } from "./fs-b2b.js?v=2026112802";
+import { loadCase, rubOf, QUEUES, QLBL, kbArticles, piecesFam, pieceRefs, CHANNELS, CASE_CANAL, FAM, PROCESS, REPONSE_H, PLAGE, SLA_LBL, LIB_ACTION, ACTIONS, parseRub, esc, fmtH, droits, decideAll, fsState, b2bList, injectCase, proposeTech, expertFor, caseInput } from "./fs-b2b.js?v=2026112802";
 import { callModel } from "./llm.js?v=2026112802";
 import { RELAY_URL } from "./relay-config.js?v=2026112802";
 import { pseudonymiser } from "./agent-b2b.js?v=2026112802";
 const $ = id => document.getElementById(id);
+const fmtMS = s => s === null || s === undefined ? "–" : Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 const P = new URLSearchParams(location.search), SIM = P.has("sim");
-let C = null, bus = null, LIST = [], DEC = {}, cur = null, view = "actifs", chF = new Set(), compCh = null, decKey = "", relayOK = false;
+let C = null, bus = null, LIST = [], DEC = {}, cur = null, view = "actifs", qF = null, chF = new Set(), compCh = null, decKey = "", relayOK = false;
 const UI = {}; // brouillons par cas
 const safe = f => { try { return f(); } catch (e) { console.error(e); const b = $("banner"); b.hidden = false; b.textContent = "Erreur d'affichage : " + e.message; } };
 
@@ -166,11 +179,13 @@ const safe = f => { try { return f(); } catch (e) { console.error(e); const b = 
   ag.onchange = () => { try { localStorage.setItem("novalia.fs.agent", ag.value); } catch {} render(); };
   if (SIM) $("scope").value = "simulateur";
   document.querySelectorAll("[data-inj]").forEach(b => { const ch = b.dataset.inj; b.innerHTML = CHANNELS[ch].i + { telephone: "Appel entrant", email: "E-mail entrant", portail: "Demande portail", appli: "Appli technicien" }[ch]; b.onclick = () => ch === "telephone" ? openCall(null) : injectNext(ch); });
+  $("nextBtn").onclick = () => takeNext();
   bus = await initBus(); bus.onChange(() => refresh());
   fetch(RELAY_URL.replace(/\/+$/, "") + "/v1/sante").then(r => r.json()).then(j => relayOK = !!j.cle_configuree).catch(() => {});
   ["q", "scope"].forEach(id => $(id).addEventListener("input", () => render()));
   $("iaOn").onchange = () => render();
   await refresh(); setInterval(() => render(), 15000);
+  setInterval(() => { const el = $("liveT"); if (el) el.textContent = fmtMS((clock() - Number(el.dataset.t0)) * Number(el.dataset.v) / 1000); }, 1000);
 })();
 const agent = () => $("agent").value, agentU = () => C.interne[agent()], isN2 = () => ["RESPONSABLE_N2", "EXPERT"].includes((agentU() || {}).profil);
 
@@ -189,6 +204,18 @@ async function injectNext(ch, opts = {}){
   const ct = pool.find(t => t.jeu === "validation") || pool[0]; if (!ct) return null;
   const t = await injectCase(bus, C, ct, opts); cur = t.ticket_id; await refresh(); return t.ticket_id;
 }
+
+/* ----- files : prendre le suivant, attribuer, transférer ----- */
+async function takeNext(){
+  const n2 = isN2(), myQ = QUEUES.filter(q => (n2 ? q.lv === 2 : q.lv === 1) && !["attente", "terrain", "devis"].includes(q.k)).map(q => q.k);
+  const Y = scoped().filter(t => !t.closed).map(t => ({ t, f: fsState(t, DEC[t.ticket_id], C), d: DEC[t.ticket_id] || {} }))
+    .filter(x => myQ.includes(x.f.file) && (!x.f.owner || x.f.owner === agent()))
+    .sort((a, b) => (b.f.live ? 1 : 0) - (a.f.live ? 1 : 0) || (a.d.criticite || "P9").localeCompare(b.d.criticite || "P9") || a.f.remaining - b.f.remaining);
+  const x = Y[0]; if (!x) { const b = $("banner"); b.hidden = false; b.textContent = n2 ? "Aucun cas en attente au niveau 2." : "Aucun cas en attente dans les files du niveau 1."; setTimeout(() => b.hidden = true, 4000); return; }
+  await ev(x.t, "etape", { auteur: "systeme", valeur: "affectation", texte: JSON.stringify({ agent: agent(), file: null }) });
+  cur = x.t.ticket_id; compCh = null; await refresh();
+}
+async function assign(t, file){ await ev(t, "etape", { auteur: "systeme", valeur: "affectation", texte: JSON.stringify({ agent: file ? null : agent(), file: file || null }) }); if (file) await note(t, `Transféré vers la file « ${QLBL[file]} ».`); }
 
 /* ----- événements ----- */
 const ev = (t, type, v) => bus.addEvent({ ticket_id: t.ticket_id, type, ...v });
@@ -228,7 +255,7 @@ async function planWO(t, o){
   const fs = fsState(t, DEC[t.ticket_id], C), u = C.interne[o.tech];
   const nowMin = (clock() - t.t_ms) * (t.vitesse || 1) / 60000, debut = Math.round(nowMin + o.dansH * 60);
   if (t.status === "escalade") await status(t, "en_cours", `Repris au niveau 2 par ${agentU().prenom} ${agentU().nom}.`);
-  await step(t, "ot_planifie", JSON.stringify({ tech: o.tech, debut_min: debut, duree: o.duree || "", pieces: o.pieces || "", type: "CORRECTIF" }));
+  await step(t, "ot_planifie", JSON.stringify({ tech: o.tech, debut_min: debut, duree: o.duree || "", pieces: o.pieces || "", cout_pieces: o.cout || 0, type: "CORRECTIF" }));
   const at = new Date(t.t_ms + debut * 60000 / (t.vitesse || 1));
   await say(t, `Intervention planifiée le ${at.toLocaleDateString("fr-FR")} à ${at.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} : ${u.prenom} ${u.nom} (${u.specialite}).${o.pieces && o.pieces !== "—" ? " Pièces prévues : " + o.pieces + "." : ""}`, fs.ch);
 }
@@ -256,6 +283,10 @@ function renderKpis(){
 }
 const VIEWS = [["actifs", "Actifs"], ["nouveaux", "Nouveaux"], ["risque", "SLA à risque"], ["n2", "Niveau 2"], ["ot", "Interventions"], ["clos", "Clos"]];
 function renderQueue(){
+  const QX = scoped().filter(t => !t.closed).map(t => ({ t, f: fsState(t, DEC[t.ticket_id], C) }));
+  $("files").innerHTML = QUEUES.map(q => { const Y = QX.filter(x => x.f.file === q.k), old = Y.length ? Math.max(...Y.map(x => x.f.age)) : 0, risk = Y.filter(x => ["risque", "depasse"].includes(x.f.state)).length;
+    return `<button type="button" data-q="${q.k}" aria-pressed="${qF === q.k}" class="${Y.length ? "" : "dim"}" title="${esc(q.d)}"><span>${esc(q.t)}${q.lv === 2 ? " · N2" : ""}</span><span class="o">${Y.length ? "plus ancien " + fmtH(old / 3600) : ""}${risk ? ` · <span class="r">${risk} à risque</span>` : ""}</span><span class="c">${Y.length}</span></button>`; }).join("");
+  $("files").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { qF = qF === b.dataset.q ? null : b.dataset.q; render(); });
   $("views").innerHTML = VIEWS.map(([k, l]) => `<button type="button" aria-pressed="${view === k}" data-v="${k}">${l}</button>`).join("");
   $("views").querySelectorAll("button").forEach(b => b.onclick = () => { view = b.dataset.v; render(); });
   $("chips").innerHTML = Object.entries(CHANNELS).map(([k, c]) => `<button type="button" aria-pressed="${chF.has(k)}" data-c="${k}" title="${c.l}">${c.i}${c.l}</button>`).join("");
@@ -264,14 +295,15 @@ function renderQueue(){
   let L = scoped().map(t => ({ t, f: fsState(t, DEC[t.ticket_id], C), d: DEC[t.ticket_id] || {} }));
   L = L.filter(({ t, f }) => view === "actifs" ? !t.closed : view === "nouveaux" ? t.status === "nouveau" : view === "risque" ? !t.closed && ["risque", "depasse"].includes(f.state) : view === "n2" ? !t.closed && (t.status === "escalade" || f.n2) : view === "ot" ? !!f.wo : t.closed);
   if (chF.size) L = L.filter(x => chF.has(x.f.ch));
+  if (qF) L = L.filter(x => x.f.file === qF);
   if (q) L = L.filter(({ t, f }) => [t.ticket_id, t.cas_id, t.client_prenom, t.client_nom, t.contexte, t.sujet, f.eqId, f.eq && f.eq.libelle_local, f.eq && f.eq.modele, ...t.events.filter(e => e.type === "message").map(e => e.texte)].join(" ").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().includes(q));
-  const rank = x => x.t.closed ? 9 : { depasse: 0, risque: 1, ok: 2 }[x.f.state] ?? 3;
+  const rank = x => x.t.closed ? 9 : x.f.live ? -1 : { depasse: 0, risque: 1, ok: 2 }[x.f.state] ?? 3;
   L.sort((a, b) => rank(a) - rank(b) || (a.d.criticite || "P9").localeCompare(b.d.criticite || "P9") || a.f.remaining - b.f.remaining);
   $("qCount").textContent = `${L.length} cas`;
   $("ql").innerHTML = L.length ? L.map(({ t, f, d }) => `<button type="button" class="qi ${(d.criticite || "").toLowerCase()}" data-id="${t.ticket_id}" aria-current="${cur === t.ticket_id}">
       <span class="l1"><span class="ch" title="${esc(CHANNELS[f.ch] ? CHANNELS[f.ch].l : "")}">${CHANNELS[f.ch] ? CHANNELS[f.ch].i : ""}</span>${d.criticite ? `<span class="pr ${d.criticite}">${d.criticite}</span>` : ""}<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((t.contexte || "").split(" · ")[0])}</span></span>
       <span class="l2">${esc(CHANNELS[f.ch] ? CHANNELS[f.ch].l : "")} · ${esc(t.ticket_id)} · ${f.eq ? esc(FAM[f.eq.famille] + " · " + f.eq.libelle_local) : "actif à identifier"}</span>
-      <span class="l3"><span class="st ${t.status === "escalade" ? "n2" : ""}">${esc(f.label)}</span><span class="sla ${f.state}">${f.done ? SLA_LBL[f.state] : (f.remaining >= 0 ? fmtH(f.remaining / 3600) + " restantes" : "dépassé de " + fmtH(-f.remaining / 3600))}</span></span></button>`).join("")
+      <span class="l3">${f.live ? '<span class="live">En ligne</span>' : ""}<span class="st ${t.status === "escalade" ? "n2" : ""}">${esc(f.label)}</span>${f.file ? `<span class="st">${esc(QLBL[f.file])}</span>` : ""}${f.owner && C.interne[f.owner] ? `<span>· ${esc(C.interne[f.owner].prenom)}</span>` : ""}<span class="sla ${f.state}">${f.done ? SLA_LBL[f.state] : (f.remaining >= 0 ? fmtH(f.remaining / 3600) + " restantes" : "dépassé de " + fmtH(-f.remaining / 3600))}</span></span></button>`).join("")
     : `<p class="empty">Aucun cas dans cette vue.<br>Simulez un appel, un e-mail ou une demande portail (en haut à droite).</p>`;
   $("ql").querySelectorAll(".qi").forEach(b => b.onclick = () => { cur = b.dataset.id; compCh = null; render(); });
 }
@@ -287,8 +319,11 @@ function renderCase(){
   const slaTxt = f.done ? `${SLA_LBL[f.state]} · ${fmtH(f.measure / 3600)} pour ${fmtH(f.target / 3600)}` : f.remaining >= 0 ? fmtH(f.remaining / 3600) + " restantes" : "dépassé de " + fmtH(-f.remaining / 3600);
   host.innerHTML = `<div class="ch1"><div style="flex:1"><h1>${CHANNELS[f.ch] ? `<span style="color:var(--mut)" title="${CHANNELS[f.ch].l}">${CHANNELS[f.ch].i}</span> ` : ""}${esc(t.sujet)} ${d.criticite ? `<span class="pr ${d.criticite}">${d.criticite}</span>` : ""}</h1>
       <div class="who">${esc(t.ticket_id)}${t.cas_id ? " · cas " + esc(t.cas_id) + " du jeu Orange" : ""} · ${esc(CHANNELS[f.ch] ? CHANNELS[f.ch].l : "")} · ouvert le ${new Date(t.t_ms).toLocaleString("fr-FR")} · <span class="st ${t.status === "escalade" ? "n2" : ""}">${esc(f.label)}</span></div>
+      <div class="qsel">${f.file ? `File : <b>${esc(QLBL[f.file])}</b>` : "Hors file (clos)"} · Attribué à : <b>${f.owner && C.interne[f.owner] ? esc(C.interne[f.owner].prenom + " " + C.interne[f.owner].nom) : "personne"}</b>
+        ${t.closed ? "" : `${f.owner === agent() ? "" : `<button type="button" class="btn" id="meBtn" style="padding:2px 10px">M'attribuer</button>`}<label>Transférer vers <select id="trSel"><option value="">—</option>${QUEUES.filter(q => ["accueil", "froid", "cvc", "energie", "meca", "devis"].includes(q.k) && q.k !== f.file).map(q => `<option value="${q.k}">${esc(q.t)}</option>`).join("")}</select></label>`}</div>
       ${CHANNELS[f.ch] ? `<button type="button" class="orig" id="origBtn" title="Répondre sur le canal d'origine">${CHANNELS[f.ch].i} Canal d'origine : ${esc(CHANNELS[f.ch].l)} <small>${t.closed ? "" : "· répondre sur ce canal"}</small></button>` : ""}</div>
     <div class="slabig"><span>${f.kind === "intervention" ? "SLA d'intervention" : "SLA de première réponse"}</span><b class="sla ${f.state}" style="display:inline-block;font-size:15px;margin-top:2px">${esc(slaTxt)}</b><span>${f.kind === "intervention" ? `contrat ${esc(fm)} · ${esc(d.criticite)}` : `objectif ${fmtH(f.target / 3600)} (hypothèse)`}</span></div></div>
+    ${f.live ? `<div class="callbar"><span class="live">En ligne</span><span><b>Appel en cours</b> depuis <span id="liveT" data-t0="${f.live}" data-v="${t.vitesse || 1}">${fmtMS(f.liveS)}</span> avec ${esc(t.client_prenom + " " + t.client_nom)} · ce que vous écrivez dans « Parler » est dit au client</span></div>` : ""}
     <div class="proc" aria-label="Processus">${PROCESS.map((p, i) => `<span class="${i < curIdx ? "done" : i === curIdx ? "cur" : ""}">${p.t}</span>`).join("")}</div>
     <div class="cards">
       <div class="cd"><h3>Compte</h3>${cx.client ? `<b>${esc(cx.client.raison_sociale)}</b><span class="m">${esc(cx.client.client_id)} · ${esc(cx.client.secteur)}</span>${cx.client.activite_critique ? `<br><span>Activité critique : ${esc(cx.client.activite_critique)}</span>` : ""}${cx.client.niveau_confidentialite === "sensible" ? `<br><span class="badmsg">Client sensible : données pseudonymisées vers l'IA</span>` : ""}` : `<b>À identifier</b>`}</div>
@@ -302,7 +337,9 @@ function renderCase(){
     <div class="tl" id="tl">${timeline(t)}</div>
     ${t.closed ? "" : composer(t, f)}`;
   const tl = $("tl"); tl.scrollTop = tl.scrollHeight;
-  const ob = $("origBtn"); if (ob) ob.onclick = () => { if (t.closed) return; if (f.ch === "telephone") return openCall(t); UI[t.ticket_id] = $("draft") ? $("draft").value : ""; compCh = f.ch; render(); const d = $("draft"); if (d) d.focus(); };
+  if ($("meBtn")) $("meBtn").onclick = () => assign(t, null);
+  if ($("trSel")) $("trSel").onchange = e => e.target.value && assign(t, e.target.value);
+  const ob = $("origBtn"); if (ob) ob.onclick = () => { if (t.closed) return; if (f.ch === "telephone" && !f.live) return openCall(t); UI[t.ticket_id] = $("draft") ? $("draft").value : ""; compCh = f.ch; render(); const d = $("draft"); if (d) d.focus(); };
   bindComposer(t, f);
 }
 function timeline(t){
@@ -311,12 +348,16 @@ function timeline(t){
     if (e.type === "message") {
       const [a, b] = String(e.valeur || "").split("|");
       if (e.auteur === "client") { const ch = CHANNELS[a] || CHANNELS.portail; return `<div class="msg"><span class="av">${ch.i}</span><div class="bd"><div class="h"><b>${esc(t.client_prenom + " " + t.client_nom)}</b>${ch.l} · ${when}</div>${esc(e.texte)}</div></div>`; }
+      if (e.auteur === "ia") return `<div class="msg out"><span class="av">${(CHANNELS[a] || CHANNELS.telephone).i}</span><div class="bd" style="background:var(--ia-l);border-color:#D6CCF2"><div class="h"><b>Agent virtuel</b>${(CHANNELS[a] || CHANNELS.telephone).l} · ${when}</div>${esc(e.texte)}</div></div>`;
+      if (e.type === "message" && false) return "";
       if (e.auteur === "systeme" && a === "note") return `<div class="msg note"><span class="av">✎</span><div class="bd"><div class="h"><b>Note interne</b>${esc((C.interne[b] || {}).prenom || "")} · ${when}</div>${esc(e.texte)}</div></div>`;
       const u = C.interne[a] || {}, ch = CHANNELS[b] || CHANNELS.email;
       return `<div class="msg out"><span class="av">${ch.i}</span><div class="bd"><div class="h"><b>${esc((u.prenom || "") + " " + (u.nom || ""))}</b>${ch.l} · ${when}</div>${esc(e.texte)}</div></div>`;
     }
     if (e.type === "statut" && e.texte) return `<p class="sys">${when} · ${esc(e.texte)}</p>`;
     if (e.type === "etape" && e.valeur === "ot_planifie") { let o = {}; try { o = JSON.parse(e.texte); } catch {} const u = C.interne[o.tech] || {}; return `<div class="woc"><b>Ordre de travail planifié</b> · ${esc(u.prenom || "")} ${esc(u.nom || "")} · arrivée prévue ${fmtH((o.debut_min || 0) / 60)} après l'ouverture${o.pieces && o.pieces !== "—" ? " · pièces : " + esc(o.pieces) : ""}${o.duree ? " · durée " + esc(o.duree) : ""}</div>`; }
+    if (e.type === "etape" && e.valeur === "appel_en_cours") return `<p class="sys">${when} · 📞 Appel décroché, conversation transcrite en direct (${esc(e.texte)})</p>`;
+    if (e.type === "etape" && e.valeur === "appel_termine") return `<p class="sys">${when} · Appel terminé, ${esc(e.texte)}</p>`;
     if (e.type === "etape" && e.valeur === "cloture") return `<div class="woc"><b>Ordre de travail clôturé</b>${e.texte ? " · " + esc(e.texte) : ""}</div>`;
     if (e.type === "ia") return `<p class="sys">${when} · ${esc(e.texte)}${e.tokens ? " · " + e.tokens + " tokens" : " · 0 token"}</p>`;
     if (e.type === "avis") return `<p class="sys">Satisfaction du client : ${"★".repeat(Number(e.valeur))}${"☆".repeat(5 - Number(e.valeur))}${e.texte ? " · « " + esc(e.texte) + " »" : ""}</p>`;
@@ -325,10 +366,10 @@ function timeline(t){
 }
 function composer(t, f){
   compCh = compCh || (f.ch === "appli" ? "appli" : f.ch);
-  const tabs = [["email", "Répondre par e-mail"], ["telephone", "Journaliser un appel"], ["portail", "Message portail"], ["appli", "Appli technicien"], ["note", "Note interne"]];
+  const tabs = [["email", "Répondre par e-mail"], ["telephone", f.live ? "Parler (appel en cours)" : "Journaliser un appel"], ["portail", "Message portail"], ["appli", "Appli technicien"], ["note", "Note interne"]];
   return `<div class="comp"><div class="tabs" role="group" aria-label="Canal de réponse">${tabs.map(([k, l]) => `<button type="button" data-ch="${k}" aria-pressed="${compCh === k}">${k === "note" ? "✎" : CHANNELS[k].i}${l}</button>`).join("")}</div>
     <textarea id="draft" aria-label="Message" placeholder="${compCh === "telephone" ? "Résumé de l'appel…" : compCh === "note" ? "Note visible des seuls agents…" : "Votre message…"}">${esc(UI[t.ticket_id] || "")}</textarea>
-    <div class="row"><button class="btn p" data-a="send">${compCh === "telephone" ? "Enregistrer l'appel" : compCh === "note" ? "Ajouter la note" : "Envoyer"}</button>
+    <div class="row"><button class="btn p" data-a="send">${compCh === "telephone" ? (f.live ? "Dire au client" : "Enregistrer l'appel") : compCh === "note" ? "Ajouter la note" : "Envoyer"}</button>
       ${t.status === "nouveau" ? `<button class="btn" data-a="take">Prendre en charge</button>` : ""}
       ${t.status === "escalade" && isN2() ? `<button class="btn n2" data-a="takeN2">Reprendre au niveau 2</button>` : ""}
       ${t.status === "attente_client" ? `<button class="btn" data-a="simReply">Simuler la réponse du client</button>` : ""}
@@ -337,7 +378,7 @@ function composer(t, f){
 }
 function bindComposer(t, f){
   const host = $("case");
-  host.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { UI[t.ticket_id] = $("draft").value; if (b.dataset.ch === "telephone") return openCall(t); compCh = b.dataset.ch; render(); });
+  host.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { UI[t.ticket_id] = $("draft").value; if (b.dataset.ch === "telephone" && !f.live) return openCall(t); compCh = b.dataset.ch; render(); });
   const dr = $("draft"); if (dr) dr.oninput = () => UI[t.ticket_id] = dr.value;
   host.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
     const a = b.dataset.a; b.disabled = true;
@@ -359,6 +400,7 @@ function renderSide(){
       <div class="dec">Recommandation : <b>${esc(LIB_ACTION[d.action] || "–")}</b>${d.criticite ? ` · ${d.criticite}, intervention sous ${d.sla_h} h` : ""}${d.validation_n2 ? " · validation N2" : ""}</div>
       <dl class="kv">${d.cause ? `<dt>Cause</dt><dd>${esc(d.cause)}</dd>` : ""}${d.action_tech ? `<dt>Action</dt><dd>${esc(d.action_tech)}</dd>` : ""}${d.pieces && d.pieces !== "—" ? `<dt>Pièces</dt><dd>${esc(d.pieces)}</dd>` : ""}${d.duree ? `<dt>Durée</dt><dd>${esc(d.duree)}</dd>` : ""}${d.question ? `<dt>Question</dt><dd>« ${esc(d.question)} »</dd>` : ""}${d.consignes ? `<dt>Consignes</dt><dd>${esc(d.consignes)}</dd>` : ""}${d.couverture === "CAUSE_HORS_CONTRAT" ? `<dt>Couverture</dt><dd class="badmsg">Cause exclue du contrat (devis)</dd>` : ""}${d.doublon_de ? `<dt>Doublon de</dt><dd>${esc(d.doublon_de)}</dd>` : ""}</dl>
       <details><summary>Traçabilité : ${(d.trace || []).length} étapes</summary><ol class="trace">${(d.trace || []).map(s => `<li class="${s.ok ? "" : "no"}"><b>${esc(s.k)}</b> ${esc(s.txt)}</li>`).join("")}</ol><p class="hint">Sources : ${[...new Set(d.sources || [])].map(esc).join(" · ")}</p></details>
+      ${f.eq && d.code ? (() => { const a = kbArticles(C, f.eq.famille, d.code)[0]; return a ? `<p class="hint" style="margin:6px 0">Article de connaissance : <b>${esc(a.id)}</b> · ${esc(a.titre)} (détail dans l'ordre de travail)</p>` : ""; })() : ""}
       ${t.closed || decided ? `<p class="hint">Décision déjà appliquée.</p>` : `<div class="row"><button class="btn ia" data-s="apply">Appliquer la recommandation</button>${relayOK ? `<button class="btn" data-s="draft">Rédiger la réponse avec l'IA</button>` : ""}</div>`}
       <p class="hint" id="draftState"></p></section>`;
   } else if (!t.closed && !decided) {
@@ -380,29 +422,51 @@ function renderSide(){
     h += `<section class="panel" aria-labelledby="woT"><h2 id="woT">Ordre de travail</h2>`;
     if (wo) {
       const u = C.interne[wo.tech] || {};
-      h += `<dl class="kv"><dt>Type</dt><dd>Correctif</dd><dt>Technicien</dt><dd>${esc(u.prenom + " " + u.nom)} · ${esc(u.specialite)}</dd><dt>Arrivée prévue</dt><dd>${fmtH(wo.debut_min / 60)} après l'ouverture</dd><dt>SLA</dt><dd><span class="sla ${f.state}">${SLA_LBL[f.state]}</span> objectif ${fmtH(f.target / 3600)}</dd>${wo.pieces && wo.pieces !== "—" ? `<dt>Pièces</dt><dd>${esc(wo.pieces)}</dd>` : ""}</dl>
+      h += `<dl class="kv"><dt>Type</dt><dd>Correctif</dd><dt>Technicien</dt><dd>${esc(u.prenom + " " + u.nom)} · ${esc(u.specialite)}</dd><dt>Arrivée prévue</dt><dd>${fmtH(wo.debut_min / 60)} après l'ouverture</dd><dt>SLA</dt><dd><span class="sla ${f.state}">${SLA_LBL[f.state]}</span> objectif ${fmtH(f.target / 3600)}</dd>${wo.pieces && wo.pieces !== "—" ? `<dt>Pièces</dt><dd>${esc(wo.pieces)}</dd>` : ""}${wo.cout_pieces ? `<dt>Coût pièces</dt><dd>${Number(wo.cout_pieces).toLocaleString("fr-FR")} € HT</dd>` : ""}</dl>${kbHtml(f, d, false)}
         ${t.closed ? "" : `<div class="row">${f.onsite ? "" : `<button class="btn" data-s="onsite">Technicien sur site</button>`}</div><label>Compte rendu<textarea id="cr" rows="2">${esc(d.action_tech || "")}</textarea></label><div class="row"><button class="btn p" data-s="closeWO">Clôturer l'intervention</button></div>`}`;
     } else {
       h += `<p class="hint">${f.eq ? `Actif ${esc(f.eq.equipement_id)} à ${esc((C.E.sites[f.eq.site_id] || {}).ville || "")}` : "Actif non identifié"} · échéance SLA : ${fmtH(dueH)} après l'ouverture (déjà ${fmtH(ageH)} écoulées).</p>
         <label>Technicien${d.action === "ESCALADE_EXPERT" ? " (expert proposé)" : " (spécialité et région)"}<select id="woTech">${techs.map(u => `<option value="${u.user_id}" ${u.user_id === def.user_id ? "selected" : ""}>${esc(u.prenom + " " + u.nom)} · ${esc(u.specialite)} · ${esc(u.region)}${charge[u.user_id] ? ` · ${charge[u.user_id]} OT` : ""}</option>`).join("")}</select></label>
         <label>Arrivée sur site dans<select id="woIn">${slots.map(s => { const ok = ageH + s <= dueH; return `<option value="${s}" ${s === slots.find(x => ageH + x <= dueH * 0.8) ? "selected" : ""}>${s} h ${ok ? "· dans le SLA" : "· hors SLA"}</option>`; }).join("")}</select></label>
-        <label>Pièces<input id="woP" value="${esc(d.pieces && d.pieces !== "—" ? d.pieces : "")}"></label>
-        <div class="row"><button class="btn p" data-s="plan">Planifier l'intervention</button></div>`;
+        ${piecesHtml(t, f, d)}
+        <div class="row"><button class="btn p" data-s="plan">Planifier l'intervention</button></div>${kbHtml(f, d, true)}`;
     }
     h += `</section>`;
   }
   host.innerHTML = h;
+  host.querySelectorAll("[data-pc]").forEach(c => c.onchange = () => { const S = PSEL[t.ticket_id]; c.checked ? S.add(c.dataset.pc) : S.delete(c.dataset.pc); render(); });
   host.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => {
     const s = b.dataset.s; b.disabled = true;
     if (s === "apply") await applyDecision(t, d);
     if (s === "manual") await applyDecision(t, { ...d, action: $("mAct").value, cause: $("mCause").value || d.cause, tokensIn: 0, tokensOut: 0 }, "agent");
-    if (s === "plan") await planWO(t, { tech: $("woTech").value, dansH: Number($("woIn").value), pieces: $("woP").value, duree: d.duree });
+    if (s === "plan") { const cat = f.eq ? piecesFam(C, f.eq.famille) : [], sel = [...(PSEL[t.ticket_id] || [])]; await planWO(t, { tech: $("woTech").value, dansH: Number($("woIn").value), pieces: sel.join(" + "), cout: cat.filter(p => sel.includes(p.reference)).reduce((a, p) => a + Number(p.prix_unitaire_ht_eur), 0), duree: d.duree }); }
     if (s === "onsite") await onsite(t);
     if (s === "closeWO") await closeWO(t, $("cr").value);
     if (s === "draft") await draftIA(t, d);
     b.disabled = false;
   });
 }
+/* Articles de base de connaissance et pièces de rechange (ordre de travail) */
+function kbHtml(f, d, open1 = true){
+  if (!f.eq) return `<p class="hint">Actif non identifié : pas d'article de connaissance associé.</p>`;
+  const A = kbArticles(C, f.eq.famille, d.code); if (!A.length) return "";
+  const art = (a, op) => `<details class="kb" ${op ? "open" : ""}><summary>${esc(a.id)} · ${esc(a.titre)}${a.code === d.code ? " · article recommandé" : ""}</summary>
+    <p style="margin:4px 0"><b>Symptômes :</b> ${esc(a.symptomes || "–")}<br><b>Criticité :</b> ${esc(a.crit)}${a.critAct ? ", " + esc(a.critAct) + " si activité critique" : ""}</p>
+    ${a.verifs.length ? `<b>Vérifications</b><ol>${a.verifs.map(v => `<li>${esc(v)}</li>`).join("")}</ol>` : ""}
+    <table><thead><tr><th>Cause</th><th>Action</th><th>Pièces</th><th>Durée</th></tr></thead><tbody>${a.regles.map(r => `<tr${r.id === d.regle ? ' style="background:#FFF4E5;font-weight:600"' : ""}><td>${esc(r.cause)}</td><td>${esc(r.action)}</td><td>${esc(r.pieces)}</td><td>${esc(r.duree)}</td></tr>`).join("")}</tbody></table>
+    ${a.question ? `<p style="margin:4px 0"><b>Question qui tranche :</b> « ${esc(a.question)} »</p>` : ""}</details>`;
+  return `<h3 style="font-size:12.5px;margin:10px 0 2px;color:var(--ia)">Base de connaissance · ${esc(FAM[f.eq.famille])} (${A.length} articles)</h3>` + art(A[0], open1) + `<details class="kb"><summary>Autres articles de la famille</summary>${A.slice(1).map(a => art(a, false)).join("")}</details>`;
+}
+const PSEL = {};
+function piecesHtml(t, f, d){
+  if (!f.eq) return "";
+  const cat = piecesFam(C, f.eq.famille), reco = pieceRefs(d.pieces);
+  if (!PSEL[t.ticket_id]) PSEL[t.ticket_id] = new Set(reco);
+  const sel = PSEL[t.ticket_id], tot = cat.filter(p => sel.has(p.reference)).reduce((a, p) => a + Number(p.prix_unitaire_ht_eur), 0);
+  return `<div class="pcs"><h3 style="font-size:12.5px;margin:10px 0 2px">Pièces de rechange · catalogue ${esc(FAM[f.eq.famille])}</h3>${cat.map(p => `<label><input type="checkbox" data-pc="${esc(p.reference)}" ${sel.has(p.reference) ? "checked" : ""}><span><b>${esc(p.reference)}</b> ${esc(p.libelle)} · ${Number(p.prix_unitaire_ht_eur).toLocaleString("fr-FR")} € HT${reco.includes(p.reference) ? ' · <span class="okmsg">recommandée par la procédure</span>' : ""}</span></label>`).join("") || '<p class="hint">Aucune pièce au catalogue pour cette famille.</p>'}
+    <p class="tot">Total pièces : ${tot.toLocaleString("fr-FR")} € HT${d.couverture === "CAUSE_HORS_CONTRAT" ? " (facturable)" : f.wo || d.contrat ? " · couvert selon les conditions du contrat" : ""}</p></div>`;
+}
+
 /* Rédaction d'une réponse par le modèle (relais de l'équipe), extrait pseudonymisé pour les clients sensibles */
 async function draftIA(t, d){
   const inp = caseInput(C, t), cx = C.E.contexte(inp), st = $("draftState"); st.textContent = "Rédaction en cours…";

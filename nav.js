@@ -3,6 +3,7 @@
   if (window.self !== window.top) return; // pas de barre dans les écrans du simulateur
   var PAGES = [
     ["index.html", "Portail client"],
+    ["telephone.html", "Téléphone client"],
     ["console.html", "Centre de service"],
     ["simulateur.html", "Simulateur"],
     ["performance.html", "Excellence opérationnelle"],

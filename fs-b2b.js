@@ -62,9 +62,10 @@ export function droits(C, eqId, ms = Date.now()) {
 export function caseInput(C, t) {
   if (t.cas_id) { const ct = C.D.tickets.find(x => x.ticket_id === t.cas_id); if (ct) return ct; }
   const r = parseRub(t.rubrique) || {}, eq = r.eq && C.E.eqs[r.eq];
-  const first = (t.events || []).find(e => e.type === "message" && e.auteur === "client");
+  // tous les messages du demandeur (un appel en ligne se précise au fil de la conversation)
+  const said = (t.events || []).filter(e => e.type === "message" && e.auteur === "client").map(e => e.texte).join("\n");
   return { ticket_id: t.ticket_id, date_creation: isoLocal(t.t_ms), usage: String(t.client_numero).startsWith("CLI") ? "CLIENT" : "INTERNE", canal: CANAL_CASE[r.ch] || "PORTAIL_CLIENT",
-    emetteur: t.client_email, objet: t.sujet, champs_formulaire: eq ? { site_selectionne: eq.site_id, equipement_selectionne: eq.equipement_id } : {}, message: first ? first.texte : t.sujet };
+    emetteur: t.client_email, objet: t.sujet, champs_formulaire: eq ? { site_selectionne: eq.site_id, equipement_selectionne: eq.equipement_id } : {}, message: said || t.sujet };
 }
 
 /* Décisions de l'agent pour une liste de cas (ordre chronologique : doublons) */
@@ -94,14 +95,17 @@ export const expertFor = (C, eq, charge = {}) => { const f = eq && eq.famille; r
 export function fsState(t, dec, C) {
   const r = parseRub(t.rubrique) || {}, v = t.vitesse || 1, simS = ms => ms * v / 1000;
   const ev = t.events || [];
-  let wo = null, onsite = null, woEnd = null, n2 = false;
+  let wo = null, onsite = null, woEnd = null, n2 = false, live = null, aff = null;
   ev.forEach(e => {
     if (e.type === "etape" && e.valeur === "ot_planifie") { try { wo = { ...JSON.parse(e.texte), t: e.t_ms }; } catch { wo = { t: e.t_ms }; } }
     if (e.type === "etape" && e.valeur === "sur_site") onsite = e.t_ms;
     if (e.type === "etape" && e.valeur === "cloture") woEnd = e.t_ms;
     if (e.type === "statut" && e.valeur === "escalade") n2 = true;
+    if (e.type === "etape" && e.valeur === "appel_en_cours") live = e.t_ms;
+    if (e.type === "etape" && e.valeur === "appel_termine") live = null;
+    if (e.type === "etape" && e.valeur === "affectation") { try { aff = { ...JSON.parse(e.texte), t: e.t_ms }; } catch {} }
   });
-  const eq = r.eq && C ? C.E.eqs[r.eq] : null;
+  const eqId = r.eq || (dec && dec.equipement) || null, eq = eqId && C ? C.E.eqs[eqId] : null;
   const formule = dec && dec.contrat ? (C ? (C.D.contrats.find(k => k.contrat_id === dec.contrat) || {}).formule : null) : null;
   const needsWO = !!dec && ["DIAGNOSTIC", "ESCALADE_EXPERT"].includes(dec.action) && !!dec.sla_h && dec.couverture !== "CAUSE_HORS_CONTRAT";
   const now = clock(), age = simS(((t.closed ? (t.events.filter(e => e.type === "statut").slice(-1)[0] || {}).t_ms : null) || now) - t.t_ms);
@@ -121,7 +125,10 @@ export function fsState(t, dec, C) {
   if (ev.some(e => e.type === "etape" && e.valeur === "diagnostic")) phase = "diagnostic";
   if (wo) phase = "ot_planifie"; if (onsite) phase = "sur_site"; if (t.closed) phase = "cloture";
   const label = t.closed ? (t.status === "resolu" ? "Résolu" : "Clos sans intervention") : t.status === "escalade" ? "Attente niveau 2" : t.status === "attente_client" ? "Attente client" : onsite ? "Technicien sur site" : wo ? "Intervention planifiée" : t.status === "nouveau" ? "Nouveau" : "En qualification";
-  return { ch: r.ch, eqId: r.eq, fam: r.fam, eq, wo, onsite, woEnd, n2, needsWO, kind, target, measure, done, ratio, state, remaining: target - measure, phase, label, age,
+  const owner = aff && aff.agent ? aff.agent : (() => { const m = ev.find(e => e.type === "message" && e.auteur === "technicien"); return m ? String(m.valeur).split("|")[0] : null; })();
+  const base = { closed: t.closed, status: t.status, live, needsWO, wo, dec, eq, diag: ev.some(e => e.type === "etape" && e.valeur === "diagnostic") };
+  const file = fileOf(base, aff);
+  return { live, liveS: live ? simS(now - live) : null, aff, owner, file, ch: r.ch, eqId, fam: r.fam || (eq && eq.famille), eq, wo, onsite, woEnd, n2, needsWO, kind, target, measure, done, ratio, state, remaining: target - measure, phase, label, age,
     ftf: t.closed && t.status === "resolu" && !n2 && ev.filter(e => e.type === "etape" && e.valeur === "ot_planifie").length <= 1, sim: t.canal === "simulateur" };
 }
 export const SLA_LBL = { ok: "Dans les délais", risque: "À risque", depasse: "Dépassé", respecte: "Respecté", non_respecte: "Non respecté" };
@@ -143,3 +150,44 @@ export async function injectCase(bus, C, ct, opts = {}) {
   await bus.addEvent({ ticket_id: t.ticket_id, type: "message", auteur: "client", valeur: ch, texte: (ch === "telephone" ? "Appel transcrit : " : "") + ct.message });
   return t;
 }
+
+/* ----- Files d'attente : routage automatique (ordre des règles), transfert manuel possible avant diagnostic ----- */
+export const QUEUES = [
+  { k: "en_ligne", t: "Appels en ligne", d: "Conversation téléphonique en cours", lv: 1 },
+  { k: "accueil", t: "Accueil · à qualifier", d: "Actif non identifié ou demande à préciser", lv: 1 },
+  { k: "froid", t: "Froid", d: "Chambres froides", lv: 1, fam: ["CF"] },
+  { k: "cvc", t: "CVC · chauffage", d: "Chaudières, centrales de traitement d'air", lv: 1, fam: ["CHD", "CTA"] },
+  { k: "energie", t: "Énergie", d: "Groupes électrogènes, onduleurs", lv: 1, fam: ["GE", "OND"] },
+  { k: "meca", t: "Mécanique · fermetures", d: "Compresseurs, pompes, portes", lv: 1, fam: ["CMP", "PMP", "PA"] },
+  { k: "n2", t: "Niveau 2 · experts", d: "Escalades, cas critiques à valider", lv: 2 },
+  { k: "planif", t: "Planification", d: "Diagnostic posé, intervention à planifier", lv: 1 },
+  { k: "terrain", t: "Interventions en cours", d: "Ordre de travail planifié ou technicien sur site", lv: 1 },
+  { k: "attente", t: "Attente client", d: "Précision demandée au client", lv: 1 },
+  { k: "devis", t: "Devis · commercial", d: "Hors contrat ou cause exclue", lv: 1 }
+];
+export const QLBL = Object.fromEntries(QUEUES.map(q => [q.k, q.t]));
+export function fileOf(b, aff) {
+  if (b.closed) return null;
+  if (b.live) return "en_ligne";
+  if (b.status === "escalade") return "n2";
+  if (b.status === "attente_client") return "attente";
+  if (b.wo) return "terrain";
+  if (b.dec && (b.dec.action === "HORS_CONTRAT" || b.dec.couverture === "CAUSE_HORS_CONTRAT") && !b.diag) return aff && aff.file ? aff.file : "devis";
+  if (b.diag && b.needsWO) return "planif";
+  if (aff && aff.file) return aff.file;
+  if (!b.eq) return "accueil";
+  const q = QUEUES.find(x => x.fam && x.fam.includes(b.eq.famille)); return q ? q.k : "accueil";
+}
+
+/* ----- Base de connaissance : articles des procédures (section par code défaut) ----- */
+export function kbArticles(C, fam, code) {
+  const list = C.D.codes.filter(c => c.famille === fam).map(c => {
+    const [pid, k] = c.procedure.split("§"), sec = (C.D.procedures[pid] || {}).sections ? C.D.procedures[pid].sections[k] : null; if (!sec) return null;
+    const ver = /\*\*Vérifications\*\*\s*\n\n([\s\S]*?)\n\n/.exec(sec.texte || "");
+    return { id: c.procedure, code: c.code, titre: sec.titre, crit: c.criticite_base, critAct: c.criticite_activite_critique, symptomes: sec.symptomes, question: sec.question,
+      verifs: ver ? ver[1].split("\n").map(l => l.replace(/^\d+\.\s*/, "").trim()).filter(Boolean) : [], regles: sec.regles || [] };
+  }).filter(Boolean);
+  return list.sort((a, b) => (b.code === code) - (a.code === code));
+}
+export const piecesFam = (C, fam) => C.D.pieces.filter(p => String(p.familles).split(/[,; ]+/).includes(fam));
+export const pieceRefs = s => String(s || "").split(/[+,;]| et /).map(x => x.trim()).filter(x => /^[A-Z0-9][A-Z0-9-]+$/.test(x));
