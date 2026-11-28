@@ -1,6 +1,6 @@
 // llm.js — appel aux LLM (clé fournie par l'utilisateur), partagé par le portail et le labo.
 // Aucune clé n'est écrite dans ce fichier. « equipe » passe par le relais Cloudflare de l'équipe (worker/), sans clé côté navigateur.
-import { RELAY_URL } from "./relay-config.js?v=2026112804";
+import { RELAY_URL } from "./relay-config.js?v=2026112805";
 export const PROVIDERS = {
   equipe:    { label: "IA de l'équipe (sans clé)", kind: "openai", base: (RELAY_URL || "").replace(/\/+$/, "") + "/v1", model: "openai/gpt-oss-20b", keyUrl: "", relay: true },
   groq:      { label: "Groq", kind: "openai", base: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-20b", keyUrl: "https://console.groq.com/keys" },

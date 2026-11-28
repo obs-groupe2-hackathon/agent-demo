@@ -2,9 +2,9 @@
 // Principe : les règles du portail répondent d'abord (0 token). L'IA n'intervient que si elles
 // ne trouvent rien, et elle choisit une fiche des manuels Novalia au lieu d'inventer une procédure.
 // La clé est saisie par l'utilisateur et reste dans son navigateur : aucune clé dans ce fichier.
-import { PROVIDERS, callModel, isFirebaseConfigured } from "./llm.js?v=2026112804";
-import { RELAY_URL } from "./relay-config.js?v=2026112804";
-import { firebaseConfig } from "./firebase-config.js?v=2026112804";
+import { PROVIDERS, callModel, isFirebaseConfigured } from "./llm.js?v=2026112805";
+import { RELAY_URL } from "./relay-config.js?v=2026112805";
+import { firebaseConfig } from "./firebase-config.js?v=2026112805";
 
 const FIREBASE_VERSION = "12.0.0";
 const STORE_KEY = "novalia.agent.connexion"; // partagé avec le labo : une seule connexion

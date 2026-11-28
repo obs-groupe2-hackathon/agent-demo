@@ -63,7 +63,7 @@ td a,td button.l{color:var(--link);text-decoration:none;border:0;background:none
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112804"></script>
+<script src="nav.js?v=2026112805"></script>
 <header class="top"><b>Novalia Field Service</b><span class="app">Centre de service · vues</span><span class="sp"></span><input id="gq" type="search" placeholder="Rechercher dans la vue" aria-label="Recherche globale"></header>
 <div class="shell">
   <nav class="site" aria-label="Plan du site">
@@ -105,8 +105,8 @@ td a,td button.l{color:var(--link);text-decoration:none;border:0;background:none
 <div class="pop" id="pop" hidden></div>
 
 <script type="module">
-import { initBus } from "./tickets.js?v=2026112804";
-import { loadCase, bpfCase, bpfWO, bpfMini, b2bList, decideAll, fsState, CHANNELS, FAM, QLBL, SLA_LBL, LIB_ACTION, esc, fmtH, droits } from "./fs-b2b.js?v=2026112804";
+import { initBus } from "./tickets.js?v=2026112805";
+import { loadCase, bpfCase, bpfWO, bpfMini, b2bList, decideAll, fsState, CHANNELS, FAM, QLBL, SLA_LBL, LIB_ACTION, esc, fmtH, droits } from "./fs-b2b.js?v=2026112805";
 const $ = id => document.getElementById(id);
 let C = null, bus = null, DEC = {}, decKey = "", V = "cas", ROWS = [], sortK = null, sortD = -1, page = 0, kw = "";
 const F = {}; // filtres par vue : { col: {type, vals:Set} | {type:'txt', q} | {type:'date', a, b} }
