@@ -46,6 +46,7 @@ header.app{background:#1B1A19;color:#fff;border-bottom:3px solid var(--acc)}
 .case{padding:0}
 .ch1{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
 .ch1 h1{font-size:17px;margin:0;flex:1}.ch1 .who{font-size:13px;color:var(--mut)}
+.orig{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--acc);background:var(--sel);color:var(--acc-d);border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px;cursor:pointer;margin-top:6px;white-space:nowrap}.orig small{font-weight:400;color:var(--mut)}
 .slabig{min-width:190px;text-align:right}.slabig b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.slabig span{font-size:12px;color:var(--mut)}
 .proc{display:flex;padding:8px 16px;gap:4px;border-bottom:1px solid var(--line);overflow:auto}
 .proc span{flex:1;min-width:92px;font-size:12px;text-align:center;padding:5px 4px;background:#F3F2F1;color:var(--mut);clip-path:polygon(0 0,92% 0,100% 50%,92% 100%,0 100%,8% 50%)}
@@ -269,7 +270,7 @@ function renderQueue(){
   $("qCount").textContent = `${L.length} cas`;
   $("ql").innerHTML = L.length ? L.map(({ t, f, d }) => `<button type="button" class="qi ${(d.criticite || "").toLowerCase()}" data-id="${t.ticket_id}" aria-current="${cur === t.ticket_id}">
       <span class="l1"><span class="ch" title="${esc(CHANNELS[f.ch] ? CHANNELS[f.ch].l : "")}">${CHANNELS[f.ch] ? CHANNELS[f.ch].i : ""}</span>${d.criticite ? `<span class="pr ${d.criticite}">${d.criticite}</span>` : ""}<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((t.contexte || "").split(" · ")[0])}</span></span>
-      <span class="l2">${esc(t.ticket_id)} · ${f.eq ? esc(FAM[f.eq.famille] + " · " + f.eq.libelle_local) : "actif à identifier"}</span>
+      <span class="l2">${esc(CHANNELS[f.ch] ? CHANNELS[f.ch].l : "")} · ${esc(t.ticket_id)} · ${f.eq ? esc(FAM[f.eq.famille] + " · " + f.eq.libelle_local) : "actif à identifier"}</span>
       <span class="l3"><span class="st ${t.status === "escalade" ? "n2" : ""}">${esc(f.label)}</span><span class="sla ${f.state}">${f.done ? SLA_LBL[f.state] : (f.remaining >= 0 ? fmtH(f.remaining / 3600) + " restantes" : "dépassé de " + fmtH(-f.remaining / 3600))}</span></span></button>`).join("")
     : `<p class="empty">Aucun cas dans cette vue.<br>Simulez un appel, un e-mail ou une demande portail (en haut à droite).</p>`;
   $("ql").querySelectorAll(".qi").forEach(b => b.onclick = () => { cur = b.dataset.id; compCh = null; render(); });
@@ -285,7 +286,8 @@ function renderCase(){
   const ctc = cx.contact, hab = ctc ? ctc.habilite_demande_intervention === "True" : null;
   const slaTxt = f.done ? `${SLA_LBL[f.state]} · ${fmtH(f.measure / 3600)} pour ${fmtH(f.target / 3600)}` : f.remaining >= 0 ? fmtH(f.remaining / 3600) + " restantes" : "dépassé de " + fmtH(-f.remaining / 3600);
   host.innerHTML = `<div class="ch1"><div style="flex:1"><h1>${CHANNELS[f.ch] ? `<span style="color:var(--mut)" title="${CHANNELS[f.ch].l}">${CHANNELS[f.ch].i}</span> ` : ""}${esc(t.sujet)} ${d.criticite ? `<span class="pr ${d.criticite}">${d.criticite}</span>` : ""}</h1>
-      <div class="who">${esc(t.ticket_id)}${t.cas_id ? " · cas " + esc(t.cas_id) + " du jeu Orange" : ""} · ${esc(CHANNELS[f.ch] ? CHANNELS[f.ch].l : "")} · ouvert le ${new Date(t.t_ms).toLocaleString("fr-FR")} · <span class="st ${t.status === "escalade" ? "n2" : ""}">${esc(f.label)}</span></div></div>
+      <div class="who">${esc(t.ticket_id)}${t.cas_id ? " · cas " + esc(t.cas_id) + " du jeu Orange" : ""} · ${esc(CHANNELS[f.ch] ? CHANNELS[f.ch].l : "")} · ouvert le ${new Date(t.t_ms).toLocaleString("fr-FR")} · <span class="st ${t.status === "escalade" ? "n2" : ""}">${esc(f.label)}</span></div>
+      ${CHANNELS[f.ch] ? `<button type="button" class="orig" id="origBtn" title="Répondre sur le canal d'origine">${CHANNELS[f.ch].i} Canal d'origine : ${esc(CHANNELS[f.ch].l)} <small>${t.closed ? "" : "· répondre sur ce canal"}</small></button>` : ""}</div>
     <div class="slabig"><span>${f.kind === "intervention" ? "SLA d'intervention" : "SLA de première réponse"}</span><b class="sla ${f.state}" style="display:inline-block;font-size:15px;margin-top:2px">${esc(slaTxt)}</b><span>${f.kind === "intervention" ? `contrat ${esc(fm)} · ${esc(d.criticite)}` : `objectif ${fmtH(f.target / 3600)} (hypothèse)`}</span></div></div>
     <div class="proc" aria-label="Processus">${PROCESS.map((p, i) => `<span class="${i < curIdx ? "done" : i === curIdx ? "cur" : ""}">${p.t}</span>`).join("")}</div>
     <div class="cards">
@@ -300,6 +302,7 @@ function renderCase(){
     <div class="tl" id="tl">${timeline(t)}</div>
     ${t.closed ? "" : composer(t, f)}`;
   const tl = $("tl"); tl.scrollTop = tl.scrollHeight;
+  const ob = $("origBtn"); if (ob) ob.onclick = () => { if (t.closed) return; if (f.ch === "telephone") return openCall(t); UI[t.ticket_id] = $("draft") ? $("draft").value : ""; compCh = f.ch; render(); const d = $("draft"); if (d) d.focus(); };
   bindComposer(t, f);
 }
 function timeline(t){
