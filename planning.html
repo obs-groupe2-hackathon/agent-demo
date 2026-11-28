@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tableau de planification des interventions · Novalia Field Service</title>
+<meta property="og:title" content="Novalia : tableau de planification des interventions (techniciens, réservations, exigences non planifiées, SLA)">
+<style>
+/* Tableau de planification, dans l'esprit du Schedule Board de Field Service : ressources en lignes, heures en colonnes,
+   réservations colorées par état, exigences non planifiées à glisser sur un technicien et un créneau, contrôle du SLA,
+   ligne de l'heure courante. Chaque planification met à jour le cas, l'appli technicien et le portail. Données fictives. */
+:root{--nav:#0E1A33;--acc:#FF7900;--acc-d:#A33D00;--line:#E1DFDD;--grid:#EDEBE9;--tx:#201F1E;--mut:#605E5C;--blue:#0F6CBD;--ok:#107C10;--bad:#A4262C;--rh:52px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#F3F2F1;color:var(--tx);font:13px/1.35 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}:focus-visible{outline:2px solid #1F6FEB;outline-offset:1px}
+.top{background:var(--nav);color:#fff;display:flex;align-items:center;gap:14px;padding:0 14px;height:44px}.top b{font-size:14.5px}.top span{border-left:1px solid #3B4A6B;padding-left:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:8px 14px}
+.bar h1{font-size:17px;margin:0 10px 0 0;font-weight:600}.bar select,.bar input{border:1px solid #8A8886;border-radius:4px;padding:3px 6px;background:#fff}
+.bar button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:3px 10px;cursor:pointer}.bar button[aria-pressed=true]{background:#DEECF9;border-color:#9DC3E6}
+.bar .sp{flex:1}.leg{display:flex;gap:10px;font-size:12px;color:var(--mut)}.leg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:4px}
+.msg{padding:6px 14px;font-size:13px}.msg.w{background:#FFF4CE}.msg.e{background:#FDE7E9}.msg.o{background:#DFF6DD}
+.board{display:grid;grid-template-columns:230px minmax(0,1fr);background:#fff;margin:10px 14px 0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.rh{border-right:1px solid var(--line)}.rh .hd,.tl .hd{height:44px;border-bottom:1px solid var(--line);background:#FAF9F8;font-weight:600;display:flex;align-items:center;padding:0 10px}
+.res{height:var(--rh);border-bottom:1px solid var(--grid);display:flex;align-items:center;gap:8px;padding:0 10px}
+.res .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:#DEECF9;color:#004578;flex:none}.res .av.x{background:#ECE7F8;color:#4A2E99}
+.res b{display:block;font-size:13px}.res small{display:block;color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res.hi{background:#FFF8EC}
+.tl{overflow-x:auto}.tl .inner{position:relative}
+.tl .hd{padding:0;position:relative}.tl .hd span{position:absolute;top:0;height:44px;border-left:1px solid var(--line);font-size:11.5px;color:var(--mut);padding:4px 4px;white-space:nowrap}
+.tl .hd span b{display:block;color:var(--tx);font-size:12px}
+.row{height:var(--rh);border-bottom:1px solid var(--grid);position:relative}
+.row.hi{background:#FFF8EC}.row.drop{background:#E8F3FC}
+.row .gl{position:absolute;top:0;bottom:0;border-left:1px solid var(--grid)}.row .gl.d{border-left:2px solid #C8C6C4}
+.now{position:absolute;top:0;bottom:0;border-left:2px solid #D13438;z-index:3;pointer-events:none}
+.bk{position:absolute;top:5px;height:calc(var(--rh) - 10px);border-radius:4px;padding:3px 6px;font-size:11.5px;overflow:hidden;cursor:grab;z-index:2;border-left:4px solid #8A8886;color:#1B1A19;line-height:1.25;white-space:nowrap}
+.bk b{display:block;overflow:hidden;text-overflow:ellipsis}.bk span{display:block;overflow:hidden;text-overflow:ellipsis;color:#323130}
+.bk.plan{background:#DEECF9}.bk.route{background:#FFF4CE}.bk.site{background:#FCE4CF}.bk.fin{background:#DFF6DD;opacity:.85}
+.bk.P1{border-left-color:#A4262C}.bk.P2{border-left-color:#D9730D}.bk.P3{border-left-color:#C8A600}
+.bk.late{outline:2px solid #D13438;outline-offset:-2px}
+.ghost{position:absolute;top:5px;height:calc(var(--rh) - 10px);border:2px dashed var(--blue);border-radius:4px;pointer-events:none;z-index:4;background:rgba(15,108,189,.08);font-size:11.5px;padding:2px 6px;color:#004578}
+.req{background:#fff;margin:10px 14px 30px;border:1px solid var(--line);border-radius:6px}
+.req .hd{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}.req h2{font-size:15px;margin:0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}th{font-size:12px;color:var(--mut);font-weight:600}
+tr.dr{cursor:grab}tr.dr:hover td{background:#F5F5F5}
+.pr{display:inline-block;border-radius:3px;padding:1px 6px;font-size:11.5px;font-weight:700;background:#EDEBE9}.pr.P1{background:#A4262C;color:#fff}.pr.P2{background:#D9730D;color:#fff}.pr.P3{background:#FFF100}
+.sla{font-weight:700}.sla.r{color:var(--bad)}.sla.o{color:var(--ok)}
+.btn{border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:4px;padding:3px 10px;cursor:pointer;font-size:12.5px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.empty{padding:16px;color:var(--mut)}
+</style>
+</head>
+<body>
+<script src="nav.js?v=2026112802"></script>
+<header class="top"><b>Novalia Field Service</b><span>Planification des ressources</span></header>
+<div class="bar">
+  <h1>Tableau de planification</h1>
+  <button type="button" id="prev" aria-label="Période précédente">‹</button><button type="button" id="today">Aujourd'hui</button><button type="button" id="next" aria-label="Période suivante">›</button>
+  <input type="date" id="date" aria-label="Date">
+  <button type="button" data-days="1" aria-pressed="true">Jour</button><button type="button" data-days="3" aria-pressed="false">3 jours</button>
+  <select id="fReg" aria-label="Région"><option value="">Toutes les régions</option></select>
+  <select id="fSpec" aria-label="Spécialité"><option value="">Toutes les spécialités</option></select>
+  <select id="scope" aria-label="Périmètre"><option value="reel">Démo réelle</option><option value="tous">Avec simulations</option></select>
+  <label>Planificateur <select id="planner"></select></label>
+  <span class="sp"></span>
+  <span class="leg"><span><i style="background:#DEECF9"></i>Planifié</span><span><i style="background:#FFF4CE"></i>En route</span><span><i style="background:#FCE4CF"></i>Sur site</span><span><i style="background:#DFF6DD"></i>Terminé</span><span><i style="background:#fff;outline:2px solid #D13438;outline-offset:-2px"></i>Hors SLA</span></span>
+</div>
+<p class="msg" id="msg" hidden></p>
+<div class="board"><div class="rh" id="rh"></div><div class="tl" id="tl"></div></div>
+<section class="req" aria-labelledby="rqT"><div class="hd"><h2 id="rqT">Exigences non planifiées</h2><span class="mut" id="rqN" style="color:var(--mut)"></span><span style="flex:1"></span><button type="button" class="btn" id="autoAll">Planifier tout automatiquement</button></div><div id="rq"></div></section>
+
+<script type="module">
+import { initBus, clock } from "./tickets.js?v=2026112802";
+import { loadCase, b2bList, decideAll, fsState, bpfWO, proposeTech, expertFor, esc, fmtH, FAM, LIB_ACTION, parseDuree } from "./fs-b2b.js?v=2026112802";
+const $ = id => document.getElementById(id);
+const H0 = 6, H1 = 22, HPX = 64; // plage horaire affichée, pixels par heure
+let C = null, bus = null, DEC = {}, key = "", days = 1, base = new Date(), drag = null, X = [];
+base.setHours(0, 0, 0, 0);
+const isoD = d => d.toISOString().slice(0, 10);
+const msg = (t, c = "o") => { const m = $("msg"); m.textContent = t; m.className = "msg " + c; m.hidden = false; clearTimeout(msg.tm); msg.tm = setTimeout(() => m.hidden = true, 7000); };
+
+(async () => {
+  C = await loadCase();
+  const R = C.D.internes.filter(u => ["TECHNICIEN", "EXPERT"].includes(u.profil));
+  $("fReg").innerHTML += [...new Set(R.map(u => u.region))].map(r => `<option>${esc(r)}</option>`).join("");
+  $("fSpec").innerHTML += [...new Set(R.map(u => u.specialite))].map(r => `<option>${esc(r)}</option>`).join("");
+  $("planner").innerHTML = C.D.internes.filter(u => ["SUPPORT", "RESPONSABLE_N2"].includes(u.profil)).map(u => `<option value="${u.user_id}">${esc(u.prenom + " " + u.nom)}${u.profil === "RESPONSABLE_N2" ? " · N2" : ""}</option>`).join("");
+  $("planner").value = "RESP-N2";
+  $("date").value = isoD(new Date(base.getTime() - base.getTimezoneOffset() * 60000));
+  ["fReg", "fSpec"].forEach(id => $(id).onchange = render); $("scope").onchange = () => refresh(true);
+  $("date").onchange = () => { base = new Date($("date").value + "T00:00"); render(); };
+  $("today").onclick = () => { base = new Date(); base.setHours(0, 0, 0, 0); syncDate(); render(); };
+  $("prev").onclick = () => { base = new Date(base.getTime() - days * 864e5); syncDate(); render(); };
+  $("next").onclick = () => { base = new Date(base.getTime() + days * 864e5); syncDate(); render(); };
+  document.querySelectorAll("[data-days]").forEach(b => b.onclick = () => { days = Number(b.dataset.days); document.querySelectorAll("[data-days]").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); });
+  $("autoAll").onclick = autoAll;
+  render();
+  bus = await initBus(); bus.onChange(() => refresh()); refresh(); setInterval(render, 60000);
+})();
+const syncDate = () => { $("date").value = isoD(new Date(base.getTime() - base.getTimezoneOffset() * 60000)); };
+async function refresh(force){
+  if (!bus) return; const L = b2bList(bus, { sim: $("scope").value === "tous" ? "tous" : "reel" }), k = L.map(t => t.ticket_id).join();
+  if (force || k !== key) { key = k; DEC = await decideAll(C, L); }
+  render();
+}
+const resources = () => C.D.internes.filter(u => ["TECHNICIEN", "EXPERT"].includes(u.profil) && (!$("fReg").value || u.region === $("fReg").value) && (!$("fSpec").value || u.specialite === $("fSpec").value));
+const W = () => days * (H1 - H0) * HPX;
+const xOf = ms => { const d = Math.floor((ms - base.getTime()) / 864e5), dt = new Date(ms), h = dt.getHours() + dt.getMinutes() / 60; return d * (H1 - H0) * HPX + (Math.min(Math.max(h, H0), H1) - H0) * HPX; };
+const msOf = (x) => { const per = (H1 - H0) * HPX, d = Math.floor(x / per), h = H0 + (x - d * per) / HPX, snap = Math.round(h * 2) / 2; return base.getTime() + d * 864e5 + snap * 3600000; };
+const hm = ms => new Date(ms).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const dlab = ms => new Date(ms).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+
+function model(){
+  if (!bus) return [];
+  return b2bList(bus, { sim: $("scope").value === "tous" ? "tous" : "reel" }).map(t => { const d = DEC[t.ticket_id] || {}, f = fsState(t, d, C); const v = t.vitesse || 1;
+    const due = d.sla_h ? t.t_ms + d.sla_h * 3600000 / v : null, start = f.wo ? t.t_ms + f.wo.debut_min * 60000 / v : null, dur = parseDuree((f.wo && f.wo.duree) || d.duree);
+    return { t, d, f, due, start, end: start ? start + dur * 3600000 : null, dur }; });
+}
+function render(){
+  if (!C) return;
+  X = model();
+  const R = resources(), w = W(), now = clock(), from = base.getTime(), to = from + days * 864e5;
+  const load = {}; X.forEach(x => { if (x.f.wo && !x.f.woEnd) load[x.f.wo.tech] = (load[x.f.wo.tech] || 0) + 1; });
+  const hi = drag && drag.need ? new Set(R.filter(u => u.user_id === drag.need.prop || u.user_id === drag.need.exp).map(u => u.user_id)) : new Set();
+  $("rh").innerHTML = `<div class="hd">Ressources (${R.length})</div>` + R.map(u => `<div class="res ${hi.has(u.user_id) ? "hi" : ""}"><span class="av ${u.profil === "EXPERT" ? "x" : ""}">${esc(u.prenom[0] + u.nom[0])}</span><span><b>${esc(u.prenom + " " + u.nom)}</b><small>${esc(u.specialite)} · ${esc(u.region)}${load[u.user_id] ? ` · ${load[u.user_id]} OT` : ""}</small></span></div>`).join("");
+  let hd = ""; for (let d = 0; d < days; d++) for (let h = H0; h < H1; h++) { const ms = from + d * 864e5 + h * 3600000; hd += `<span style="left:${xOf(ms)}px;width:${HPX}px">${h === H0 ? `<b>${dlab(ms)}</b>` : "<b>&nbsp;</b>"}${h} h</span>`; }
+  const lines = (() => { let s = ""; for (let d = 0; d < days; d++) for (let h = H0; h < H1; h++) s += `<i class="gl ${h === H0 && d ? "d" : ""}" style="left:${(d * (H1 - H0) + h - H0) * HPX}px"></i>`; return s; })();
+  const nowX = now >= from && now < to && new Date(now).getHours() >= H0 && new Date(now).getHours() < H1 ? xOf(now) : null;
+  $("tl").innerHTML = `<div class="inner" style="width:${w}px"><div class="hd">${hd}</div>${R.map(u => `<div class="row ${hi.has(u.user_id) ? "hi" : ""}" data-res="${u.user_id}">${lines}${X.filter(x => x.f.wo && x.f.wo.tech === u.user_id && x.end > from && x.start < to).map(x => { const W2 = bpfWO(x.t, x.f), cls = x.f.woEnd ? "fin" : x.f.onsite ? "site" : x.f.enRoute ? "route" : "plan", late = x.due && x.start > x.due && !x.f.woEnd;
+      const l = xOf(Math.max(x.start, from)), r = xOf(Math.min(x.end, to - 1));
+      return `<div class="bk ${cls} ${x.d.criticite || ""} ${late ? "late" : ""}" draggable="${!x.f.woEnd}" data-bk="${x.t.ticket_id}" style="left:${l}px;width:${Math.max(28, r - l - 2)}px" title="${esc(`OT-${x.t.ticket_id.slice(2)} · ${(x.t.contexte || "").split(" · ")[0]} · ${hm(x.start)}–${hm(x.end)} · ${W2.label}${x.due ? " · échéance SLA " + dlab(x.due) + " " + hm(x.due) : ""}${late ? " · HORS SLA" : ""}`)}"><b>${esc((x.t.contexte || "").split(" · ")[0])}</b><span>${x.d.criticite ? x.d.criticite + " · " : ""}${x.f.eq ? esc(FAM[x.f.eq.famille]) : ""} · ${hm(x.start)}</span></div>`; }).join("")}${nowX !== null ? `<i class="now" style="left:${nowX}px"></i>` : ""}</div>`).join("")}</div>`;
+  if (nowX !== null && !render.scrolled) { $("tl").scrollLeft = Math.max(0, nowX - 200); render.scrolled = true; }
+  // exigences non planifiées
+  const need = X.filter(x => !x.t.closed && !x.f.wo && x.f.needsWO && x.t.status !== "attente_client").sort((a, b) => (a.due || 9e15) - (b.due || 9e15));
+  $("rqN").textContent = `${need.length} intervention${need.length > 1 ? "s" : ""} à planifier · glissez une ligne sur un technicien et une heure`;
+  $("rq").innerHTML = need.length ? `<table><thead><tr><th>Ordre de travail</th><th>Compte</th><th>Priorité</th><th>Actif</th><th>Ville</th><th>Durée</th><th>Échéance SLA</th><th>Spécialité requise</th><th>Proposé</th><th></th></tr></thead><tbody>${need.map(x => { const prop = x.d.action === "ESCALADE_EXPERT" ? expertFor(C, x.f.eq, load) : proposeTech(C, x.f.eq, load), s = x.f.eq ? C.E.sites[x.f.eq.site_id] : null, rem = x.due ? (x.due - now) / 3600000 : null;
+    return `<tr class="dr" draggable="true" data-need="${x.t.ticket_id}" data-prop="${prop ? prop.user_id : ""}"><td><b>OT-${esc(x.t.ticket_id.slice(2))}</b>${x.t.status === "escalade" ? ' <span class="pr">validation N2</span>' : ""}</td><td>${esc((x.t.contexte || "").split(" · ")[0])}</td><td>${x.d.criticite ? `<span class="pr ${x.d.criticite}">${x.d.criticite}</span>` : ""}</td><td>${x.f.eq ? esc(x.f.eq.famille_libelle + " · " + x.f.eq.libelle_local) : "à identifier"}</td><td>${esc(s ? s.ville : "")}</td><td>${x.dur} h</td>
+      <td>${x.due ? `${dlab(x.due)} ${hm(x.due)} <span class="sla ${rem < 2 ? "r" : "o"}">(${rem >= 0 ? fmtH(rem) + " restantes" : "dépassé"})</span>` : "–"}</td><td>${x.f.eq ? esc({ CF: "Froid", CHD: "CVC / chauffage", CTA: "CVC / chauffage", GE: "Électricité / énergie", OND: "Électricité / énergie", CMP: "Air comprimé / mécanique", PMP: "Air comprimé / mécanique", PA: "Portes / fermetures" }[x.f.eq.famille]) : ""}</td><td>${prop ? esc(prop.prenom + " " + prop.nom) : "–"}</td><td><button type="button" class="btn" data-auto="${x.t.ticket_id}">Planifier sur le proposé</button></td></tr>`; }).join("")}</tbody></table>` : `<p class="empty">Aucune intervention à planifier. Elles apparaissent ici quand le diagnostic d'un cas demande une intervention (centre de service).</p>`;
+  bindDnD();
+}
+
+/* ----- planification ----- */
+async function schedule(id, techId, startMs, auto = false){
+  const x = X.find(y => y.t.ticket_id === id); if (!x) return;
+  const t = x.t, planner = $("planner").value, P = C.interne[planner], u = C.interne[techId];
+  if (t.status === "escalade" && P.profil !== "RESPONSABLE_N2") { msg("Cas escaladé : la planification revient au niveau 2. Choisissez Nadia Arnaud (N2) comme planificateur.", "e"); return; }
+  const v = t.vitesse || 1, debut = Math.round((startMs - t.t_ms) * v / 60000);
+  if (debut < 0) { msg("Créneau dans le passé : choisissez une heure à venir.", "e"); return; }
+  const ev = (type, o) => bus.addEvent({ ticket_id: id, type, ...o });
+  if (t.status === "escalade") await ev("statut", { auteur: "systeme", valeur: "en_cours", texte: `Repris au niveau 2 par ${P.prenom} ${P.nom}.` });
+  const replan = !!x.f.wo;
+  await ev("etape", { auteur: "systeme", valeur: "ot_planifie", texte: JSON.stringify({ tech: techId, debut_min: debut, duree: (x.f.wo && x.f.wo.duree) || x.d.duree || "", pieces: (x.f.wo && x.f.wo.pieces) || (x.d.pieces && x.d.pieces !== "—" ? x.d.pieces : ""), cout_pieces: (x.f.wo && x.f.wo.cout_pieces) || 0, type: "CORRECTIF" }) });
+  await ev("message", { auteur: "technicien", valeur: planner + "|" + (x.f.ch || "portail"), texte: `Intervention ${replan ? "replanifiée" : "planifiée"} le ${new Date(startMs).toLocaleDateString("fr-FR")} à ${hm(startMs)} : ${u.prenom} ${u.nom} (${u.specialite}).` });
+  const late = x.due && startMs > x.due;
+  msg(`OT-${id.slice(2)} ${replan ? "replanifié" : "planifié"} : ${u.prenom} ${u.nom}, ${dlab(startMs)} ${hm(startMs)}${late ? " · attention, arrivée après l'échéance du SLA" : " · dans le SLA"}.`, late ? "w" : "o");
+}
+function freeSlot(techId, dur, from){
+  const busy = X.filter(x => x.f.wo && x.f.wo.tech === techId && !x.f.woEnd).map(x => [x.start, x.end]).sort((a, b) => a[0] - b[0]);
+  let s = Math.ceil(Math.max(from, clock() + 3600000) / 1800000) * 1800000; // au plus tôt dans 1 h (déplacement), créneaux de 30 min
+  for (let i = 0; i < 200; i++) {
+    const h = new Date(s).getHours() + new Date(s).getMinutes() / 60;
+    if (h < 7) { const d = new Date(s); d.setHours(7, 0, 0, 0); s = d.getTime(); continue; }
+    if (h + dur > 20) { const d = new Date(s + 864e5); d.setHours(7, 0, 0, 0); s = d.getTime(); continue; }
+    const clash = busy.find(([a, b]) => s < b && s + dur * 3600000 > a); if (!clash) return s; s = clash[1];
+  }
+  return s;
+}
+async function autoOne(id){
+  const x = X.find(y => y.t.ticket_id === id); if (!x) return;
+  const load = {}; X.forEach(y => { if (y.f.wo && !y.f.woEnd) load[y.f.wo.tech] = (load[y.f.wo.tech] || 0) + 1; });
+  const u = x.d.action === "ESCALADE_EXPERT" ? expertFor(C, x.f.eq, load) : proposeTech(C, x.f.eq, load);
+  const s = freeSlot(u.user_id, x.dur, x.t.t_ms); await schedule(id, u.user_id, s, true);
+  const d = new Date(s); base = new Date(d); base.setHours(0, 0, 0, 0); syncDate();
+}
+async function autoAll(){ const ids = X.filter(x => !x.t.closed && !x.f.wo && x.f.needsWO && x.t.status !== "attente_client").sort((a, b) => (a.due || 9e15) - (b.due || 9e15)).map(x => x.t.ticket_id); for (const id of ids) { await autoOne(id); await new Promise(r => setTimeout(r, 150)); X = model(); } }
+
+/* ----- glisser-déposer ----- */
+function bindDnD(){
+  document.querySelectorAll("[data-auto]").forEach(b => b.onclick = () => autoOne(b.dataset.auto));
+  document.querySelectorAll("[data-need]").forEach(r => { r.ondragstart = e => { const x = X.find(y => y.t.ticket_id === r.dataset.need); drag = { id: r.dataset.need, dur: x.dur, need: { prop: r.dataset.prop, exp: null } }; e.dataTransfer.setData("text/plain", r.dataset.need); e.dataTransfer.effectAllowed = "move"; markHi(); }; r.ondragend = endDrag; });
+  document.querySelectorAll("[data-bk]").forEach(b => { b.onclick = () => { location.href = "console.html?case=" + b.dataset.bk; }; b.ondragstart = e => { const x = X.find(y => y.t.ticket_id === b.dataset.bk); drag = { id: b.dataset.bk, dur: x.dur }; e.dataTransfer.setData("text/plain", b.dataset.bk); e.dataTransfer.effectAllowed = "move"; }; b.ondragend = endDrag; });
+  document.querySelectorAll("[data-res]").forEach(row => {
+    row.ondragover = e => { if (!drag) return; e.preventDefault(); row.classList.add("drop"); const x = e.clientX - row.getBoundingClientRect().left, s = msOf(x); let g = row.querySelector(".ghost"); if (!g) { g = document.createElement("div"); g.className = "ghost"; row.appendChild(g); } g.style.left = xOf(s) + "px"; g.style.width = drag.dur * HPX + "px"; g.textContent = hm(s); };
+    row.ondragleave = () => { row.classList.remove("drop"); const g = row.querySelector(".ghost"); if (g) g.remove(); };
+    row.ondrop = async e => { e.preventDefault(); if (!drag) return; const s = msOf(e.clientX - row.getBoundingClientRect().left), id = drag.id; endDrag(); await schedule(id, row.dataset.res, s); };
+  });
+}
+function markHi(){ document.querySelectorAll("[data-res]").forEach(r => r.classList.toggle("hi", drag && drag.need && r.dataset.res === drag.need.prop)); }
+function endDrag(){ drag = null; document.querySelectorAll(".ghost").forEach(g => g.remove()); document.querySelectorAll(".row.drop,.row.hi").forEach(r => r.classList.remove("drop", "hi")); }
+window.PlanAPI = { schedule, autoOne, model: () => X };
+</script>
+</body>
+</html>

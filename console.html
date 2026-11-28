@@ -51,6 +51,14 @@ header.app{background:#1B1A19;color:#fff;border-bottom:3px solid var(--acc)}
 .proc{display:flex;padding:8px 16px;gap:4px;border-bottom:1px solid var(--line);overflow:auto}
 .proc span{flex:1;min-width:92px;font-size:12px;text-align:center;padding:5px 4px;background:#F3F2F1;color:var(--mut);clip-path:polygon(0 0,92% 0,100% 50%,92% 100%,0 100%,8% 50%)}
 .proc span.done{background:#C7E0F4;color:#004578}.proc span.cur{background:var(--acc);color:#000;font-weight:700}
+.bpf{border-bottom:1px solid var(--line);padding:8px 16px}.bpf .bar{display:flex;gap:4px;align-items:stretch}
+.bpf .bar button{flex:1;min-width:96px;border:0;cursor:pointer;font-size:12.5px;padding:5px 14px;background:#F3F2F1;color:var(--mut);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%);display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.bpf .bar button:first-child{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%)}
+.bpf .bar button small{font-size:11px;font-weight:400;opacity:.85}
+.bpf .bar button.done{background:#C7E0F4;color:#004578}.bpf .bar button.cur{background:var(--acc);color:#000;font-weight:700}.bpf .bar button.skip{background:#F3F2F1;color:#A19F9D;text-decoration:line-through}.bpf .bar button[aria-expanded=true]{outline:2px solid #0F6CBD;outline-offset:-2px}
+.bpf .nx{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px;margin-top:6px;color:var(--mut)}.bpf .nx b{color:var(--tx)}
+.bpf .fly{border:1px solid var(--line);border-radius:6px;background:#FAF9F8;padding:8px 12px;margin-top:6px;font-size:13px}.bpf .fly ul{margin:4px 0 0;padding:0;list-style:none}.bpf .fly li{padding:2px 0}.bpf .fly li::before{content:"○ ";color:var(--mut)}.bpf .fly li.ok::before{content:"✓ ";color:var(--ok);font-weight:700}
+.wob{display:flex;gap:3px;align-items:center;font-size:12px}.wob span{padding:2px 10px;border-radius:999px;background:#F3F2F1;color:var(--mut)}.wob span.done{background:#DFF6DD;color:var(--ok)}.wob span.cur{background:#0F6CBD;color:#fff;font-weight:700}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px 16px}
 .cd{border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13px;overflow-wrap:anywhere}.cd h3{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
 .cd b{display:block;font-size:14px}.cd .m{color:var(--mut)}.cd.bad{border-color:var(--bad);background:var(--bad-l)}.cd.okb{border-color:#9FD89F}
@@ -158,7 +166,7 @@ dialog.qc::backdrop{background:rgba(0,0,0,.35)}
 
 <script type="module">
 import { initBus, clock } from "./tickets.js?v=2026112802";
-import { loadCase, rubOf, QUEUES, QLBL, kbArticles, piecesFam, pieceRefs, CHANNELS, CASE_CANAL, FAM, PROCESS, REPONSE_H, PLAGE, SLA_LBL, LIB_ACTION, ACTIONS, parseRub, esc, fmtH, droits, decideAll, fsState, b2bList, injectCase, proposeTech, expertFor, caseInput } from "./fs-b2b.js?v=2026112802";
+import { loadCase, bpfCase, bpfWO, rubOf, QUEUES, QLBL, kbArticles, piecesFam, pieceRefs, CHANNELS, CASE_CANAL, FAM, PROCESS, REPONSE_H, PLAGE, SLA_LBL, LIB_ACTION, ACTIONS, parseRub, esc, fmtH, droits, decideAll, fsState, b2bList, injectCase, proposeTech, expertFor, caseInput } from "./fs-b2b.js?v=2026112802";
 import { callModel } from "./llm.js?v=2026112802";
 import { RELAY_URL } from "./relay-config.js?v=2026112802";
 import { pseudonymiser } from "./agent-b2b.js?v=2026112802";
@@ -329,7 +337,7 @@ function renderCase(){
       ${CHANNELS[f.ch] ? `<button type="button" class="orig" id="origBtn" title="Répondre sur le canal d'origine">${CHANNELS[f.ch].i} Canal d'origine : ${esc(CHANNELS[f.ch].l)} <small>${t.closed ? "" : "· répondre sur ce canal"}</small></button>` : ""}</div>
     <div class="slabig"><span>${f.kind === "intervention" ? "SLA d'intervention" : "SLA de première réponse"}</span><b class="sla ${f.state}" style="display:inline-block;font-size:15px;margin-top:2px">${esc(slaTxt)}</b><span>${f.kind === "intervention" ? `contrat ${esc(fm)} · ${esc(d.criticite)}` : `objectif ${fmtH(f.target / 3600)} (hypothèse)`}</span></div></div>
     ${f.live ? `<div class="callbar"><span class="live">En ligne</span><span><b>Appel en cours</b> depuis <span id="liveT" data-t0="${f.live}" data-v="${t.vitesse || 1}">${fmtMS(f.liveS)}</span> avec ${esc(t.client_prenom + " " + t.client_nom)} · ce que vous écrivez dans « Parler » est dit au client</span></div>` : ""}
-    <div class="proc" aria-label="Processus">${PROCESS.map((p, i) => `<span class="${i < curIdx ? "done" : i === curIdx ? "cur" : ""}">${p.t}</span>`).join("")}</div>
+    ${bpfHtml(t, f, d)}
     <div class="cards">
       <div class="cd"><h3>Compte</h3>${cx.client ? `<b>${esc(cx.client.raison_sociale)}</b><span class="m">${esc(cx.client.client_id)} · ${esc(cx.client.secteur)}</span>${cx.client.activite_critique ? `<br><span>Activité critique : ${esc(cx.client.activite_critique)}</span>` : ""}${cx.client.niveau_confidentialite === "sensible" ? `<br><span class="badmsg">Client sensible : données pseudonymisées vers l'IA</span>` : ""}` : `<b>À identifier</b>`}</div>
       <div class="cd ${hab === false ? "bad" : ""}"><h3>Contact</h3>${ctc ? `<b>${esc(ctc.prenom + " " + ctc.nom)}</b><span class="m">${esc(ctc.fonction)}</span><br>${esc(ctc.email)}<br>${esc(ctc.telephone)}<br>${hab ? `<span class="okmsg">Habilité aux demandes d'intervention</span>` : `<span class="badmsg">Non habilité</span>`} · sites : ${esc(ctc.perimetre_sites)}` : cx.interne ? `<b>${esc(cx.interne.prenom + " " + cx.interne.nom)}</b><span class="m">Technicien Novalia · ${esc(cx.interne.specialite)}</span>` : `<b>Inconnu</b><span class="m">${esc(t.client_email)}</span>`}</div>
@@ -342,11 +350,23 @@ function renderCase(){
     <div class="tl" id="tl">${timeline(t)}</div>
     ${t.closed ? "" : composer(t, f)}`;
   const tl = $("tl"); tl.scrollTop = tl.scrollHeight;
+  host.querySelectorAll("[data-bpf]").forEach(b => b.onclick = () => { FLY = FLY && FLY.id === t.ticket_id && FLY.k === b.dataset.bpf ? null : { id: t.ticket_id, k: b.dataset.bpf }; render(); });
   if ($("meBtn")) $("meBtn").onclick = () => assign(t, null);
   if ($("trSel")) $("trSel").onchange = e => e.target.value && assign(t, e.target.value);
   const ob = $("origBtn"); if (ob) ob.onclick = () => { if (t.closed) return; if (f.ch === "telephone" && !f.live) return openCall(t); UI[t.ticket_id] = $("draft") ? $("draft").value : ""; compCh = f.ch; render(); const d = $("draft"); if (d) d.focus(); };
   bindComposer(t, f);
 }
+/* Barre de processus métier : étapes du cas, étape active, liste de contrôle, ordre de travail */
+let FLY = null;
+function bpfHtml(t, f, d){
+  const B = bpfCase(t, f, d), W = (f.wo || f.needsWO) ? bpfWO(t, f) : null, open = FLY && FLY.id === t.ticket_id ? FLY.k : null;
+  const ago = ms => ms ? fmtH(Math.max(0, (clock() - ms) * (t.vitesse || 1) / 3600000)) : "";
+  const st = open ? B.stages.find(x => x.k === open) : null;
+  return `<div class="bpf" aria-label="Processus du cas"><div class="bar">${B.stages.map((x, i) => `<button type="button" class="${x.state}" data-bpf="${x.k}" aria-expanded="${open === x.k}" title="Voir la liste de contrôle">${esc(x.t)}<small>${x.state === "cur" ? "en cours" + (x.since ? " · " + ago(x.since) : "") : x.state === "done" ? "terminé" : x.state === "skip" ? "sans objet" : "à venir"}</small></button>`).join("")}</div>
+    <div class="nx"><span>Étape ${B.cur + 1} sur ${B.stages.length} · ${B.pct} %</span><span>Étape suivante : <b>${esc(B.next)}</b></span>${W ? `<span class="wob" aria-label="Ordre de travail">OT-${esc(t.ticket_id.slice(2))} : ${W.stages.map(x => `<span class="${x.state}">${esc(x.t)}</span>`).join("")}</span>` : ""}</div>
+    ${st ? `<div class="fly"><b>${esc(st.t)}</b> · liste de contrôle<ul>${st.items.map(i => `<li class="${i.ok ? "ok" : ""}">${esc(i.t)}</li>`).join("")}</ul></div>` : ""}</div>`;
+}
+
 function timeline(t){
   return t.events.map(e => {
     const when = new Date(e.t_ms).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -361,6 +381,7 @@ function timeline(t){
     }
     if (e.type === "statut" && e.texte) return `<p class="sys">${when} · ${esc(e.texte)}</p>`;
     if (e.type === "etape" && e.valeur === "ot_planifie") { let o = {}; try { o = JSON.parse(e.texte); } catch {} const u = C.interne[o.tech] || {}; return `<div class="woc"><b>Ordre de travail planifié</b> · ${esc(u.prenom || "")} ${esc(u.nom || "")} · arrivée prévue ${fmtH((o.debut_min || 0) / 60)} après l'ouverture${o.pieces && o.pieces !== "—" ? " · pièces : " + esc(o.pieces) : ""}${o.duree ? " · durée " + esc(o.duree) : ""}</div>`; }
+    if (e.type === "etape" && e.valeur === "en_route") return `<p class="sys">${when} · Technicien en route (appli technicien)</p>`;
     if (e.type === "etape" && e.valeur === "appel_en_cours") return `<p class="sys">${when} · 📞 Appel décroché, conversation transcrite en direct (${esc(e.texte)})</p>`;
     if (e.type === "etape" && e.valeur === "appel_termine") return `<p class="sys">${when} · Appel terminé, ${esc(e.texte)}</p>`;
     if (e.type === "etape" && e.valeur === "cloture") return `<div class="woc"><b>Ordre de travail clôturé</b>${e.texte ? " · " + esc(e.texte) : ""}</div>`;
@@ -428,7 +449,7 @@ function renderSide(){
     if (wo) {
       const u = C.interne[wo.tech] || {};
       h += `<dl class="kv"><dt>Type</dt><dd>Correctif</dd><dt>Technicien</dt><dd>${esc(u.prenom + " " + u.nom)} · ${esc(u.specialite)}</dd><dt>Arrivée prévue</dt><dd>${fmtH(wo.debut_min / 60)} après l'ouverture</dd><dt>SLA</dt><dd><span class="sla ${f.state}">${SLA_LBL[f.state]}</span> objectif ${fmtH(f.target / 3600)}</dd>${wo.pieces && wo.pieces !== "—" ? `<dt>Pièces</dt><dd>${esc(wo.pieces)}</dd>` : ""}${wo.cout_pieces ? `<dt>Coût pièces</dt><dd>${Number(wo.cout_pieces).toLocaleString("fr-FR")} € HT</dd>` : ""}</dl>${kbHtml(f, d, false)}
-        ${t.closed ? "" : `<div class="row">${f.onsite ? "" : `<button class="btn" data-s="onsite">Technicien sur site</button>`}</div><label>Compte rendu<textarea id="cr" rows="2">${esc(d.action_tech || "")}</textarea></label><div class="row"><button class="btn p" data-s="closeWO">Clôturer l'intervention</button></div>`}`;
+        ${t.closed ? "" : `<div class="row">${f.onsite || f.enRoute ? "" : `<button class="btn" data-s="route">Technicien en route</button>`}${f.onsite ? "" : `<button class="btn" data-s="onsite">Technicien sur site</button>`}</div><label>Compte rendu<textarea id="cr" rows="2">${esc(d.action_tech || "")}</textarea></label><div class="row"><button class="btn p" data-s="closeWO">Clôturer l'intervention</button></div>`}`;
     } else {
       h += `<p class="hint">${f.eq ? `Actif ${esc(f.eq.equipement_id)} à ${esc((C.E.sites[f.eq.site_id] || {}).ville || "")}` : "Actif non identifié"} · échéance SLA : ${fmtH(dueH)} après l'ouverture (déjà ${fmtH(ageH)} écoulées).</p>
         <label>Technicien${d.action === "ESCALADE_EXPERT" ? " (expert proposé)" : " (spécialité et région)"}<select id="woTech">${techs.map(u => `<option value="${u.user_id}" ${u.user_id === def.user_id ? "selected" : ""}>${esc(u.prenom + " " + u.nom)} · ${esc(u.specialite)} · ${esc(u.region)}${charge[u.user_id] ? ` · ${charge[u.user_id]} OT` : ""}</option>`).join("")}</select></label>
@@ -446,6 +467,7 @@ function renderSide(){
     if (s === "manual") await applyDecision(t, { ...d, action: $("mAct").value, cause: $("mCause").value || d.cause, tokensIn: 0, tokensOut: 0 }, "agent");
     if (s === "plan") { const cat = f.eq ? piecesFam(C, f.eq.famille) : [], sel = [...(PSEL[t.ticket_id] || [])]; await planWO(t, { tech: $("woTech").value, dansH: Number($("woIn").value), pieces: sel.join(" + "), cout: cat.filter(p => sel.includes(p.reference)).reduce((a, p) => a + Number(p.prix_unitaire_ht_eur), 0), duree: d.duree }); }
     if (s === "onsite") await onsite(t);
+    if (s === "route") await step(t, "en_route", agent());
     if (s === "closeWO") await closeWO(t, $("cr").value);
     if (s === "draft") await draftIA(t, d);
     b.disabled = false;

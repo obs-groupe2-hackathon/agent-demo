@@ -6,6 +6,8 @@
     ["telephone.html", "Téléphone client"],
     ["console.html", "Centre de service"],
     ["liste.html", "Cas et ordres de travail"],
+    ["planning.html", "Planning"],
+    ["appli.html", "Appli technicien"],
     ["simulateur.html", "Simulateur"],
     ["performance.html", "Excellence opérationnelle"],
     ["banc.html", "Banc d'essai du cas"],
