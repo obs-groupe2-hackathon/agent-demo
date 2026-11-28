@@ -3,13 +3,11 @@
   if (window.self !== window.top) return; // pas de barre dans les écrans du simulateur
   var PAGES = [
     ["index.html", "Portail client"],
-    ["mes-demandes.html", "Mes demandes"],
-    ["technicien.html", "Back-office technicien"],
+    ["console.html", "Centre de service"],
+    ["simulateur.html", "Simulateur"],
     ["performance.html", "Excellence opérationnelle"],
     ["banc.html", "Banc d'essai du cas"],
-    ["simulateur.html", "Simulateur"],
-    ["projet.html", "Espace projet"],
-    ["pilotage.html", "Tableau de bord"]
+    ["projet.html", "Espace projet"]
   ];
   var here = location.pathname.split("/").pop() || "index.html";
   var css = "#teambar{background:#000;color:#bbb;font:13px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}" +

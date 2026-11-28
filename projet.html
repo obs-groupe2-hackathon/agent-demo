@@ -71,7 +71,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13.5px}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112801"></script>
+<script src="nav.js?v=2026112802"></script>
 <header><div class="in"><b>Novalia Assist · HACKATHON OBS Groupe 2</b></div></header>
 <main>
 <section class="hero">
@@ -144,7 +144,7 @@ const DATA = {
   quick: [
     {t:"Lancer la démo", s:"Portail Novalia Assist en ligne", u:"index.html", main:true},
     {t:"Simulateur", s:"Client et technicien côte à côte, avec ou sans IA ; mesure humaine", u:"simulateur.html"},
-    {t:"Back-office technicien", s:"Tickets, processus en 7 étapes, tableau opérationnel", u:"technicien.html"},
+    {t:"Centre de service omnicanal", s:"E-mail, téléphone, portail, appli technicien ; compte, actif, contrat, SLA, ordre de travail", u:"console.html"},
     {t:"Excellence opérationnelle", s:"Coûts, ROI, DMAIC, satisfaction, SLA", u:"performance.html"},
     {t:"Tableau de bord", s:"KPI du portail et de l'agent, depuis Firestore", u:"pilotage.html"},
     {t:"Drive de l'équipe", s:"Tous les documents", u:"https://drive.google.com/drive/folders/0ABgTJ7Gs0eVjUk9PVA"}
@@ -164,7 +164,7 @@ const DATA = {
      next:"Jouer les 15 scénarios avec et sans IA, puis exporter le CSV."},
     {n:"3", t:"Agents IA", id:"1OdE9r9KEZTvppZ4iG_T5a1bE2W8i8hiX", statut:"fait", livrable:true,
      p:"Agent initial et agent optimisé, portail avec les 7 manuels (86 fiches), schéma d'architecture, copie du code.",
-     ext:[{t:"Portail client", u:"index.html"},{t:"Back-office technicien", u:"technicien.html"},{t:"Code sur GitHub", u:"https://github.com/obs-groupe2-hackathon/agent-demo"}],
+     ext:[{t:"Portail client", u:"index.html"},{t:"Centre de service", u:"console.html"},{t:"Code sur GitHub", u:"https://github.com/obs-groupe2-hackathon/agent-demo"}],
      next:"Recette sur deux postes par un testeur extérieur au BUILD."},
     {n:"4", t:"Optimisation des tokens", id:"1sv08dBo7uNtAooCxY0wDnPWn9z3n5tBj", statut:"fait", livrable:true,
      p:"Mesures : −35 % de tokens, −45 % de latence, coût par diagnostic validé divisé par 4,5 (petit échantillon).",
@@ -187,6 +187,11 @@ const DATA = {
     {t:"Dossier jury Novalia Services (VF)", id:"1hWXa2B06k4uiPg-DOHCFneXCaN5haJ4s", p:"Le contexte client fictif Novalia Services."}
   ],
   evol: [
+    {t:"Refonte 100 % B2B industriel : portail client entreprises (connexion du contact, contrat, équipements couverts, demande d'intervention qualifiée, suivi, satisfaction)", g:"Solution orientée clients industriels", o:"Portail client", s:"fait"},
+    {t:"Centre de service omnicanal façon Field Service : e-mail, téléphone (création rapide d'appel), portail, appli technicien ; compte, contact, actif, contrat et droits ; chronologie unique", g:"Multicanal CRM, une seule fiche par cas", o:"Centre de service", s:"fait"},
+    {t:"Ordre de travail : technicien proposé (spécialité, région, charge), créneau dans le SLA, arrivée sur site, clôture avec compte rendu", g:"Planification et suivi d'intervention", o:"Centre de service", s:"fait"},
+    {t:"SLA contractuels suivis en continu (P1 à P4 par formule, 1re réponse) ; indicateurs : respect SLA, 1re intervention réussie, escalade N2, backlog à risque, opportunités de devis", g:"Pilotage par les SLA", o:"Excellence opérationnelle", s:"fait"},
+    {t:"Simulateur B2B : tickets du cas rejoués dans le portail et la console, sans IA (journal) puis avec copilote, SLA et coût par ticket", g:"Démonstration de la valeur", o:"Simulateur", s:"fait"},
     {t:"Banc d'essai humain / agent initial / agent optimisé sur les 248 tickets du cas, export CSV, seuil de rentabilité", g:"Preuve de valeur sur les données du cas", o:"Banc d'essai", s:"fait"},
     {t:"Import des tickets du cas dans le back-office, panneau B2B (client, contrat, équipement, historique, télésurveillance, décision tracée)", g:"Diagnostic sourcé au poste du technicien", o:"Back-office", s:"fait"},
     {t:"Base de connaissance B2B : contrats, procédures, référentiels, interventions, alarmes et tickets du cas", g:"Données métier du cas non branchées", o:"Agent, simulateur", s:"fait"},
@@ -203,8 +208,8 @@ const DATA = {
   relais: [
     {t:"Décompresser les archives du cas, choisir 10 à 15 tickets ou alarmes avec leurs contrats et procédures", u:"#folders", o:"Drive du cas", r:"ROI, KPI & Data Lead", q:"11 h 00", s:"fait"},
     {t:"Charger ces documents dans l'agent et rejouer ces tickets dans le simulateur", u:"simulateur.html", o:"Agent, simulateur", r:"Technical Build Lead", q:"13 h 30", s:"fait"},
-    {t:"Étape « Droits et contrat » avant tout appel au modèle, tracée", u:"technicien.html", o:"Back-office", r:"AI & Prompting Lead", q:"14 h 00", s:"fait"},
-    {t:"Cache des diagnostics validés, budget de tokens, règle d'arrêt vers l'humain", u:"technicien.html", o:"Agent", r:"AI & Prompting Lead", q:"15 h 00", s:"fait"},
+    {t:"Étape « Droits et contrat » avant tout appel au modèle, tracée", u:"console.html", o:"Back-office", r:"AI & Prompting Lead", q:"14 h 00", s:"fait"},
+    {t:"Cache des diagnostics validés, budget de tokens, règle d'arrêt vers l'humain", u:"console.html", o:"Agent", r:"AI & Prompting Lead", q:"15 h 00", s:"fait"},
     {t:"Remplacer les temps humains supposés par le journal du traitement manuel", u:"performance.html", o:"Excellence opérationnelle", r:"ROI, KPI & Data Lead", q:"15 h 00", s:"fait"},
     {t:"CpBT humain contre agent (initial, optimisé, échecs compris) et ROI aux hypothèses du cas", u:"performance.html", o:"Excellence opérationnelle", r:"ROI, KPI & Data Lead", q:"16 h 00", s:"fait"},
     {t:"Recaler le pitch et la démo sur un ticket du cas, avec la GAP analysis", u:"#pitchT", o:"Drive · 6. Pitch", r:"Demo & Storytelling Lead", q:"16 h 45", s:"cours"},

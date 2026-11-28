@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Back-office technicien · Novalia Assist</title>
+<style>
+/* Back-office technicien : file des tickets, chat en direct avec le client, processus de diagnostic guidé (avec ou sans IA),
+   tableau opérationnel (tickets, délais, temps par phase). Mode démo (prompteur, réponses du client simulées, tickets de démo) ou Cas réel.
+   Même page, même version dans le simulateur et en usage réel. Données SYNTHETIC. */
+:root{--navy:#111;--acc:#FF7900;--acc-d:#A33D00;--dk:#E56E00;--acc-l:#FFF1E6;--bg:#F4F2EF;--card:#fff;--line:#DAD5CF;--tx:#161616;--mut:#575350;--ok:#1B7F4B;--ok-l:#E8F5EE;--bad:#B42318;--bad-l:#FDECEA;--ia:#5B3FB0;--ia-l:#F1ECFB;--cl:#2F5D8A;--cl-l:#EEF6FF}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #1F6FEB;outline-offset:2px}
+header.top{background:var(--navy);color:#fff;border-bottom:4px solid var(--acc)}
+.top .in{padding:10px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.05rem}.brand small{font-weight:500;opacity:.8;margin-left:6px}
+.top select{background:#222;color:#fff;border:1px solid #555;border-radius:8px;padding:6px 8px;min-height:38px}
+.top label{font-size:13px;color:#ccc}
+.chip{display:inline-block;font-size:12px;border-radius:999px;padding:3px 10px;border:1px solid #666;color:#ddd}
+.chip.on{border-color:#4CC38A;color:#4CC38A}.chip.off{border-color:#FFB070;color:#FFB070}
+.help{background:transparent;border:1.5px solid rgba(255,255,255,.7);color:#fff;border-radius:999px;padding:7px 14px;font-weight:600;min-height:40px}
+.iasw{display:flex;align-items:center;gap:6px;background:#222;border:1px solid #555;border-radius:999px;padding:4px 6px 4px 12px}
+.iasw button{border:0;border-radius:999px;padding:5px 12px;font-weight:700;background:transparent;color:#ccc}
+.iasw button[aria-pressed=true]{background:var(--ia);color:#fff}
+.demo{background:var(--acc);color:#000;font-size:.85rem}.demo p{margin:0;padding:6px 18px}
+.btn{font-weight:700;border-radius:999px;padding:9px 18px;border:2px solid var(--acc);min-height:42px}
+.btn.p{background:var(--acc);color:#111}.btn.p:hover{background:#FF9533;border-color:#FF9533}
+.btn.s{background:#fff;color:var(--acc-d)}.btn.s:hover{background:var(--acc-l)}
+.btn.d{background:#fff;color:var(--bad);border-color:var(--bad)}
+.btn.i{background:var(--ia);color:#fff;border-color:var(--ia)}
+.btn.g{background:transparent;border-color:transparent;color:var(--mut);font-weight:600;padding:6px 10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.app{display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;padding:0 14px 14px;align-items:start}
+.strip{margin:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.strip-hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:8px}.strip-hd h2{margin:0}
+.strip .inc{font-size:12.5px;display:flex;gap:6px;align-items:center;color:var(--mut)}
+.strip .more{text-decoration:none;min-height:36px;padding:6px 16px;font-size:14px;display:inline-flex;align-items:center}
+.sk{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr) minmax(0,2fr) minmax(0,2fr);gap:8px}
+.sg{display:flex;gap:5px;background:#FAF8F5;border-radius:12px;padding:5px}
+@media(max-width:1100px){.sk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}@media(max-width:700px){.sk{grid-template-columns:minmax(0,1fr)}.sg{flex-wrap:wrap}}
+.sg > i{font-style:normal;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;padding:0 1px}
+.st2{background:#fff;border-radius:9px;padding:5px 8px;min-width:0;flex:1 1 0}
+.st2 b{display:block;white-space:nowrap;font-size:19px;line-height:1.15;font-variant-numeric:tabular-nums}.st2 span{display:block;font-size:11.5px;color:var(--mut);line-height:1.25}
+.st2.dark{background:#111;color:#fff}.st2.dark b{color:var(--acc)}.st2.dark span{color:#bbb}
+.st2 .star{color:#B07A00}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+h2{font-size:15px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut)}
+/* file */
+.filters{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.qtools{display:grid;gap:6px;margin-bottom:8px}.qtools input,.qtools select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;min-height:38px;font:inherit;font-size:14px;background:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.qcount{font-size:12px;color:var(--mut);margin:-2px 0 6px}
+.lv{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:middle;background:#EEF2FF;color:#3B3B98}.lv.n2{background:#F1ECFF;color:var(--ia)}
+.lvhd{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:#333;color:#fff}.lvhd.n2{background:#5B3FB0}
+mark{background:#FFE7A3;color:inherit;border-radius:3px;padding:0 1px}
+.filters button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:13px}
+.filters button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+.q{max-height:calc(100vh - 330px);min-height:240px;overflow:auto}
+.tk{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.tk:hover{border-color:var(--dk)}.tk[aria-current]{border-color:var(--acc);background:var(--acc-l)}
+.tk b{display:block;font-size:14px}.tk small{display:block;color:var(--mut);font-size:12.5px}
+.tk .row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:3px}
+.st{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;border:1px solid currentColor}
+.st.nouveau{color:#B42318;background:#FDECEA}.st.en_cours{color:#2F5D8A}.st.attente_client{color:#8A4B00}.st.resolu,.st.qualifie{color:var(--ok)}.st.escalade{color:var(--ia)}
+.age{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.empty{color:var(--mut);text-align:center;padding:24px 8px}
+/* ticket */
+.tkhd{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+.tkhd h3{margin:0;font-size:18px}
+.who{color:var(--mut);font-size:13.5px}
+.timer{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc-d)}
+.steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0;padding:0;list-style:none}
+.steps li{border-radius:9px;padding:5px 6px;background:#F1EEEA;border:1.5px solid transparent;font-size:11.5px;line-height:1.2;color:var(--mut)}
+.steps li b{display:block;font-size:12px;color:var(--tx)}.steps li .tm{font-weight:700;font-variant-numeric:tabular-nums}
+.steps li.cur{background:var(--acc-l);border-color:var(--acc)}.steps li.done{background:var(--ok-l)}.steps li.done .tm{color:var(--ok)}
+.work{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}
+.chat{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:#FAF8F5;min-height:440px}
+.msgs{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:7px;max-height:56vh}
+.m{max-width:85%;border-radius:13px;padding:7px 11px;font-size:14.5px}
+.m .w{display:block;font-size:11.5px;font-weight:700;margin-bottom:1px}.m .w span{font-weight:500;color:var(--mut);margin-left:6px}
+.m.client{align-self:flex-start;background:var(--cl-l);border:1px solid #CFE2F7;border-bottom-left-radius:4px}.m.client .w{color:var(--cl)}
+.m.technicien{align-self:flex-end;background:var(--acc-l);border:1px solid #F0C9A6;border-bottom-right-radius:4px}.m.technicien .w{color:var(--acc-d)}
+.m.sys{align-self:center;background:transparent;color:var(--mut);font-size:12.5px;font-style:italic;text-align:center}
+.m.ia{align-self:stretch;max-width:none;background:var(--ia-l);border:1px dashed #B9A7EA;font-size:13px}.m.ia .w{color:var(--ia)}
+.comp{border-top:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:6px}
+.quick{display:flex;flex-wrap:wrap;gap:4px}.quick button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 9px;font-size:12.5px}
+.comp .row{display:flex;gap:6px}.comp textarea{flex:1;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;min-height:44px;max-height:110px;resize:vertical}
+.proc{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+.phase{font-size:12px;font-weight:700;color:var(--acc-d);text-transform:uppercase;letter-spacing:.4px;margin:0}
+.qq{font-size:17px;font-weight:700;margin:2px 0 4px}
+.qh{color:var(--mut);font-size:13.5px;margin:0 0 10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.aibox{background:var(--ia-l);border:1px solid #D6CBF2;border-radius:10px;padding:8px 10px;margin:0 0 10px;font-size:13.5px}
+.aibox b{color:var(--ia)}.aibox .m2{font-size:12px;color:var(--mut)}
+.fi-tools{display:flex;gap:6px;margin-bottom:6px}.fi-tools input{flex:1;padding:6px 10px;border:1.5px solid var(--line);border-radius:9px;min-height:38px}
+.fiches{display:grid;gap:6px;max-height:300px;overflow:auto}
+.ch{border:2px solid var(--line);border-radius:10px;padding:7px 10px;background:#fff;text-align:left}
+.ch:hover{border-color:var(--dk)}.ch[aria-pressed=true]{border-color:var(--acc);background:var(--acc-l)}
+.ch.ai{box-shadow:inset 0 0 0 2px var(--ia)}
+.ch b{display:block;font-size:13.5px}.ch small{display:block;color:var(--mut);font-size:12px}.ch .code{font-size:11.5px;font-weight:700;color:var(--acc-d)}
+.ai-tag{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:var(--ia);border-radius:999px;padding:0 7px;margin-left:5px;vertical-align:middle}
+textarea.big{width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;min-height:70px;resize:vertical}
+.ctx{font-size:12.5px;color:var(--mut);background:#FAF8F5;border-radius:8px;padding:6px 8px;margin:6px 0 0}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kpi{background:#FAF8F5;border-radius:10px;padding:8px 10px}
+.kpi b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--mut)}
+.kpi.dark{background:#111;color:#fff}.kpi.dark span{color:#bbb}.kpi.dark b{color:var(--acc)}
+.bars{display:grid;gap:7px;margin-top:6px}
+.bar-row{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px;align-items:center;font-size:12.5px}
+.bar-row .b{display:grid;gap:2px}.bar-row i{display:block;height:8px;border-radius:0 4px 4px 0;background:#D9730D}.bar-row i.a{background:var(--ia)}
+.bar-row em{font-style:normal;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:5px 4px;border-top:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
+thead th{border-top:0;color:var(--mut);font-weight:600}
+.tw{max-height:260px;overflow:auto}
+.b2b{background:#F6F3FF;border:1px solid #D9CFF7;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13.5px}
+.b2b h4{margin:0 0 4px;font-size:14px;color:var(--ia)}.b2b .dec{background:#111;color:#fff;border-radius:10px;padding:8px 10px;margin:6px 0}.b2b .dec b{color:var(--acc)}
+.b2b dl{display:grid;grid-template-columns:110px 1fr;gap:3px 8px;margin:6px 0}.b2b dt{color:var(--mut)}.b2b dd{margin:0}
+.b2b details{margin-top:6px}.b2b ol{margin:4px 0;padding-left:18px}.b2b li{margin:2px 0}.b2b .no{color:#8A5A00}
+.prompt{background:#FFF8E6;border:1px dashed #E0B252;border-radius:10px;padding:8px 10px;margin:10px 0 0;font-size:13.5px}
+.prompt .pt{font-size:11.5px;font-weight:700;color:#8A5A00;text-transform:uppercase;letter-spacing:.4px}
+.prompt q{display:block;font-style:italic;margin:3px 0 6px}.prompt .acts{margin-top:4px;gap:6px}.prompt .btn{min-height:34px;padding:5px 12px;font-size:13px}
+.exp{display:inline-block;font-size:10.5px;font-weight:700;color:#8A5A00;background:#FFF1CC;border-radius:999px;padding:0 7px;margin-left:5px;vertical-align:middle}
+.top a.lnk{color:#fff;border:1.5px solid rgba(255,255,255,.7);border-radius:999px;padding:7px 14px;font-weight:600;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+body.reel .demo{background:#2B2B2B;color:#fff}
+.slab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+.leg{display:flex;gap:12px;font-size:12px;color:var(--mut);margin:4px 0}.leg span::before{content:"";display:inline-block;width:10px;height:8px;border-radius:3px;margin-right:4px;background:var(--c)}
+@media(max-width:1300px){.app{grid-template-columns:250px minmax(0,1fr)}}
+@media(max-width:1050px){.work{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.q{max-height:220px}.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<script src="nav.js?v=2026112802"></script>
+<header class="top"><div class="in">
+  <span class="brand">Novalia <small>Back-office technicien</small></span>
+  <label for="tech">Technicien</label><select id="tech"></select><span class="lvhd" id="techLv" aria-live="polite"></span>
+  <span class="iasw" role="group" aria-label="Assistance IA"><span style="font-size:13px;color:#ccc">Assistance IA</span><button type="button" data-ia="sans_ia" aria-pressed="true">Non</button><button type="button" data-ia="avec_ia" aria-pressed="false">Oui</button></span>
+  <span id="swHost"></span>
+  <span id="busState" class="chip">Connexion…</span>
+  <span style="flex:1"></span>
+  <a class="lnk" href="performance.html" id="perfLink">Excellence opérationnelle</a>
+  <button class="help" type="button" id="helpBtn">Mode d'emploi</button>
+</div></header>
+<div class="demo"><p role="note" id="demoNote"></p></div>
+<div id="jsErr" hidden role="alert" style="background:#FDECEA;color:#B42318;border:1px solid #B42318;border-radius:12px;padding:10px 14px;margin:12px 14px;font-weight:600">La page n'a pas pu se charger complètement, sans doute à cause d'une ancienne version gardée en mémoire par le navigateur. Rechargez-la avec Ctrl+F5 (ou Cmd+Maj+R sur Mac).</div>
+<script>addEventListener("error", function (e) { var m = String(e.message || ""); if (/export|import|module|Unexpected/i.test(m)) { var d = document.getElementById("jsErr"); if (d) d.hidden = false; } }, true);</script>
+
+<section class="strip" aria-labelledby="kT">
+  <div class="strip-hd"><h2 id="kT">Tableau opérationnel</h2>
+    <label class="inc"><input type="checkbox" id="incSim" checked> Inclure les tickets du simulateur</label>
+    <span style="flex:1"></span>
+    <a class="btn p more" href="performance.html">Plus de détails sur les indicateurs →</a></div>
+  <div class="sk" id="kpis"></div>
+</section>
+<div class="app">
+  <section class="panel q-col" aria-labelledby="qT">
+    <h2 id="qT">File des tickets</h2>
+    <div class="filters" role="group" aria-label="Filtrer les tickets">
+      <button type="button" data-f="active" aria-pressed="true">Actifs</button><button type="button" data-f="todo" aria-pressed="false">À traiter</button><button type="button" data-f="n2" aria-pressed="false">Niveau 2</button><button type="button" data-f="closed" aria-pressed="false">Clôturés</button><button type="button" data-f="all" aria-pressed="false">Tous</button>
+    </div>
+    <div class="qtools">
+      <label class="sr" for="qSearch">Rechercher dans les tickets</label><input type="search" id="qSearch" placeholder="Rechercher : client, n° de ticket, mot du chat…" autocomplete="off">
+      <label class="sr" for="qTech">Filtrer par technicien</label><select id="qTech"></select>
+    </div>
+    <p class="qcount" id="qCount" aria-live="polite"></p>
+    <button type="button" class="btn s" id="importOrange" style="width:100%;margin-bottom:6px;min-height:36px;padding:5px 12px;font-size:13.5px">+ Tickets du cas Orange (B2B)</button>
+    <button type="button" class="btn s demo-only" id="newDemo" style="width:100%;margin-bottom:8px;min-height:36px;padding:5px 12px;font-size:13.5px">+ Ticket de démo (client fictif)</button>
+    <div class="q" id="queue"></div>
+  </section>
+
+  <section class="panel" id="ticket" aria-live="polite"></section>
+
+</div>
+
+<script src="manuels.js?v=2026112802"></script>
+<script src="scenarios.js?v=2026112802"></script>
+<script type="module" src="ia.js?v=2026112802"></script>
+<script type="module">
+import { initBus, derive, kpis, STEPS, STATUS, fmtS, clock } from "./tickets.js?v=2026112802";
+import { isDemo, getSLA, techLevels, normDir, setDir } from "./perf.js?v=2026112802";
+import { mountSwitch } from "./mode-switch.js?v=2026112802";
+const L = window.L, TREES = window.TREES, SCN = window.SCN;
+const LID = {}; Object.keys(L).forEach((k,i)=>{ LID[k] = "PT-" + String(i+1).padStart(3,"0"); });
+const leaf = {}; Object.keys(TREES).forEach(t=>Object.values(TREES[t].n).forEach(n=>n.o.forEach(o=>{ if (L[o[1]]) leaf[o[1]] = t; })));
+const SENSIBLE_RX = /(br[uû]l|fum[ée]e|[ée]tincel|chauffe [ée]norm|d[ée]form|t[ée]l[ée]assistance|pacemaker|vol[ée] (ma|de)|pirat|fraude|usurp|codes? de validation)/i;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safe = (f,d) => { try { return f(); } catch { return d; } };
+const label = c => LID[c] ? LID[c] + " · " + L[c][0] : c;
+const CONF = { elevee:"élevée", moyenne:"moyenne", faible:"faible" };
+const params = new URLSearchParams(location.search);
+mountSwitch($("swHost"), d => {
+  $("demoNote").innerHTML = d ? `<strong>Mode démo (cas fictif Novalia Services).</strong> Prompteur des répliques, réponses du client simulées et tickets de démo. Clients et messages fictifs.`
+    : `<strong>Cas réel.</strong> Aucune aide de démonstration : vous traitez les demandes envoyées depuis le portail. N'utilisez pas de vraies informations personnelles.`;
+  if (typeof render === "function") safe(render);
+}, "Mode démo : prompteur, réponses du client simulées, tickets de démo. Cas réel : aucune aide. Même réglage que le portail.");
+
+let bus = null, cur = params.get("ticket") || null, filter = "active";
+/* ----- technicien et mode IA ----- */
+/* Techniciens et niveaux : définis dans les paramètres du tableau de l'excellence opérationnelle (Firebase), copie locale en secours.
+   N1 : premier niveau (nouveaux tickets). N2 : experts qui reprennent les tickets escaladés. */
+let techs = safe(()=>JSON.parse(localStorage.getItem("novalia.jeu.techniciens")), null) || ["Camille","Yanis","Léa"];
+let levels = techLevels();
+if (!techs.some(n => levels[n])) levels = Object.fromEntries(techs.map((n, i) => [n, i === techs.length - 1 && techs.length > 1 ? 2 : 1])); // même règle par défaut que les paramètres
+const techSel = $("tech");
+const lvOf = n => levels[n] === 2 ? 2 : 1;
+const n2Names = () => techs.filter(n => lvOf(n) === 2);
+function fillTechs(){
+  const keep = techSel.value || safe(()=>localStorage.getItem("novalia.jeu.technicien"), null);
+  const grp = lv => techs.filter(n => lvOf(n) === lv).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  techSel.innerHTML = `<optgroup label="Niveau 1">${grp(1)}</optgroup>` + (n2Names().length ? `<optgroup label="Niveau 2">${grp(2)}</optgroup>` : "");
+  techSel.value = techs.includes(keep) ? keep : techs[0];
+  const q = $("qTech"), qv = q.value;
+  q.innerHTML = `<option value="">Tous les techniciens</option><option value="__moi">Mes tickets</option><option value="__aucun">Non attribués</option>` + techs.map(n => `<option value="${esc(n)}">${esc(n)} (N${lvOf(n)})</option>`).join("");
+  q.value = [...q.options].some(o => o.value === qv) ? qv : "";
+  showLv();
+}
+function showLv(){ const lv = lvOf(techSel.value), el = $("techLv"); el.textContent = "Niveau " + lv; el.className = "lvhd" + (lv === 2 ? " n2" : ""); }
+techSel.addEventListener("change", () => { safe(() => localStorage.setItem("novalia.jeu.technicien", techSel.value)); showLv(); safe(render); });
+fillTechs();
+const techName = () => techSel.value;
+const myLevel = () => lvOf(techSel.value);
+let iaMode = params.get("ia") === "1" ? "avec_ia" : "sans_ia";
+function setIA(m){ iaMode = m; document.querySelectorAll("[data-ia]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.ia === m)); render(); }
+document.querySelectorAll("[data-ia]").forEach(b=>b.onclick=()=>setIA(b.dataset.ia)); setIA(iaMode);
+$("helpBtn").onclick = () => alert("1. Le client ouvre une demande depuis le portail (Se connecter, puis Nouvelle demande).\n2. Ici, choisissez le ticket et cliquez « Prendre en charge ».\n3. Suivez les étapes : sécurité, cadrage, causes, question qui tranche, diagnostic, clôture.\n4. Avec l'assistance IA, chaque étape est pré-remplie : vous validez ou corrigez.\n5. Le tableau opérationnel se met à jour en direct.");
+
+/* ----- état ----- */
+const ui = {}; // état local par ticket : causes, résultat IA, brouillons
+const U = id => ui[id] || (ui[id] = { causes:[], ia:null, ia2:null, iaBusy:false, iaErr:"", q:"", all:false, choice:null, draft:"", qdraft:"", cdraft:"" });
+initBus().then(b => {
+  bus = b;
+  const s = $("busState"); s.textContent = b.mode === "firestore" ? "Temps réel : Firebase" : "Temps réel : local (ce navigateur)"; s.className = "chip " + (b.mode === "firestore" ? "on" : "off");
+  if (b.mode !== "firestore") s.title = "Firestore indisponible ou règles non publiées : le client et le technicien doivent être dans le même navigateur (ex. le simulateur).";
+  b.onChange(render); render();
+  b.loadParams().then(r => { if (!r) return; try { const d = normDir(JSON.parse(r.contenu)); if (d.techs.length) { techs = d.techs.map(t => t.nom); levels = Object.fromEntries(d.techs.map(t => [t.nom, t.niveau])); safe(() => { localStorage.setItem("novalia.jeu.techniciens", JSON.stringify(techs)); localStorage.setItem("novalia.techniciens.niveaux", JSON.stringify(levels)); }); fillTechs(); render(); } } catch {} }).catch(() => {});
+});
+setInterval(() => { if (bus) { tickTimers(); } }, 1000);
+
+function all(){ if (!bus) return []; const ev = bus.events(); return bus.tickets().map(t => derive(t, ev)).sort((a,b)=>b.t_ms-a.t_ms); }
+const current = () => all().find(t => t.ticket_id === cur);
+
+/* ----- file ----- */
+document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed", x===b)); renderQueue(); });
+const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const hayOf = t => norm([t.ticket_id, t.client_prenom, t.client_nom, t.client_email, t.client_numero, (TREES[t.rubrique]||{}).t, t.rubrique, t.sujet, t.contexte, STATUS[t.status], t.technicien_n1, t.technicien_n2, "niveau " + t.niveau, "N" + t.niveau, ...t.events.filter(e => e.type === "message" || e.type === "avis" || (e.type === "statut" && e.texte)).map(e => e.texte)].join(" "));
+const hl = (txt, terms) => { let h = esc(txt); terms.forEach(w => { if (w.length < 2) return; const re = new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").split("").map(c => c === "e" ? "[eéèêë]" : c === "a" ? "[aàâä]" : c === "i" ? "[iîï]" : c === "o" ? "[oôö]" : c === "u" ? "[uùûü]" : c === "c" ? "[cç]" : c).join("") + ")", "gi"); h = h.replace(re, "<mark>$1</mark>"); }); return h; };
+$("qSearch").addEventListener("input", () => renderQueue());
+$("qTech").addEventListener("change", () => renderQueue());
+function renderQueue(){
+  const terms = norm($("qSearch").value).split(/\s+/).filter(Boolean), qt = $("qTech").value, me = techName();
+  const inView = t => filter === "all" ? true : filter === "todo" ? (myLevel() === 2 ? t.status === "escalade" : t.status === "nouveau") : filter === "n2" ? t.niveau === 2 && !t.closed : filter === "active" ? !t.closed : t.closed;
+  const techOk = t => !qt ? true : qt === "__aucun" ? !t.technicien_n1 : (qt === "__moi" ? [t.technicien_n1, t.technicien_n2].includes(me) : [t.technicien_n1, t.technicien_n2].includes(qt));
+  const L2 = all().filter(t => inView(t) && techOk(t) && (!terms.length || (h => terms.every(w => h.includes(w)))(hayOf(t))));
+  $("qCount").textContent = `${L2.length} ticket${L2.length > 1 ? "s" : ""}${terms.length || qt ? " trouvé" + (L2.length > 1 ? "s" : "") : ""}`;
+  const who = t => [t.technicien_n1, t.technicien_n2].filter(Boolean).join(" → ");
+  const hit = t => { if (!terms.length) return ""; const m = t.events.find(e => e.type === "message" && terms.every(w => norm(e.texte).includes(w))); return m ? `<small style="font-style:italic">« ${hl(m.texte.slice(0, 90), terms)} »</small>` : ""; };
+  $("queue").innerHTML = L2.map(t => `<button type="button" class="tk" data-id="${esc(t.ticket_id)}"${t.ticket_id===cur?' aria-current="true"':""}>
+    <b>${hl(t.ticket_id + " · " + t.client_prenom + " " + t.client_nom, terms)}${t.niveau === 2 ? '<span class="lv n2">N2</span>' : ""}</b><small>${hl(rubL(t.rubrique) + " · " + t.sujet.slice(0,60), terms)}</small>${who(t) ? `<small>Technicien : ${hl(who(t), terms)}</small>` : ""}${hit(t)}
+    <span class="row"><span class="st ${t.status}">${STATUS[t.status]||t.status}</span><span class="age" data-age="${t.t_ms}" data-v="${t.vitesse||1}" data-end="${t.closed?1:0}">${fmtS(t.duree_s)}</span></span></button>`).join("") || `<p class="empty">Aucun ticket dans cette vue.<br>Ouvrez une demande depuis le portail.</p>`;
+  $("queue").querySelectorAll(".tk").forEach(b => b.onclick = () => { cur = b.dataset.id; render(); });
+}
+function tickTimers(){
+  document.querySelectorAll("[data-age]").forEach(el => { if (el.dataset.end === "1") return; el.textContent = fmtS((clock() - Number(el.dataset.age)) * Number(el.dataset.v) / 1000); });
+  const t = current(); const tm = $("tkTimer"); if (t && tm && !t.closed) tm.textContent = fmtS(t.duree_s);
+}
+
+/* ----- envoi d'événements ----- */
+const ev = (type, o={}) => bus.addEvent({ ticket_id: cur, type, auteur: o.auteur || "systeme", texte: o.texte || "", valeur: o.valeur || "", tokens: o.tokens || 0, cout_usd: o.cout_usd || 0 });
+const say = texte => ev("message", { auteur:"technicien", texte, valeur: techName() });
+const step = k => ev("etape", { auteur:"technicien", valeur:k });
+const status = (v, texte) => ev("statut", { valeur:v, texte });
+
+/* ----- IA ----- */
+function exchanges(t){
+  const out = []; const ms = t.events.filter(e => e.type === "message");
+  ms.forEach((m,i) => { if (m.auteur === "technicien" && ms[i+1] && ms[i+1].auteur === "client") out.push({ q:m.texte, a:ms[i+1].texte }); });
+  return out;
+}
+function simulatedIA(t, second){ // repli sans clé : « IA simulée » à partir du scénario (simulateur uniquement)
+  const c = SCN.CASES.find(x => x.id === t.cas_id); if (!c) return null;
+  const sens = c.final === "ESCALADE", claire = c.final !== "QUESTION";
+  const cands = second || c.fam === "favorable" ? [c.final] : (c.causes || []).slice(0,3);
+  return { sensible: sens, motif: sens ? "signal de danger, de vulnérabilité ou de fraude" : "", claire, question_cadrage: c.cadrage ? c.cadrage.options[c.cadrage.bonne] : "",
+    candidats: cands.filter(x=>L[x]).map((x,i)=>({ code:x, confiance: second || cands.length===1 ? "elevee" : (x===c.final?"moyenne":"faible") })),
+    question_tranche: !second && c.qt ? c.qt.options[c.qt.bonne] : "", explication: "IA simulée (aucune clé connectée) : suggestion tirée du scénario.", model: "IA simulée", tokensIn: 0, tokensOut: 0, latencyMs: 900, cout: 0, simulee: true };
+}
+async function analyse(second){
+  const t = current(); if (!t) return null; const u = U(t.ticket_id);
+  u.iaBusy = true; u.iaErr = ""; render();
+  let r = null;
+  try {
+    if (window.NovaliaIA && window.NovaliaIA.ready()) r = await window.NovaliaIA.assistTree(t.rubrique, exchanges(t), t.sujet + (t.contexte ? " | Parcours : " + t.contexte : ""));
+    else if (isDemo()) { r = simulatedIA(t, second); if (r) await new Promise(res => setTimeout(res, r.latencyMs)); }
+    if (!r) throw new Error("connectez votre clé d'IA (bouton en haut) pour utiliser l'assistance");
+  } catch (e) { u.iaBusy = false; u.iaErr = e.message || String(e); render(); return null; }
+  u.iaBusy = false;
+  if (second) u.ia2 = r; else { u.ia = r; if (!u.causes.length) u.causes = r.candidats.map(x=>x.code); }
+  if (!u.cdraft && r.question_cadrage) u.cdraft = r.question_cadrage;
+  if (!u.qdraft && r.question_tranche) u.qdraft = r.question_tranche;
+  await ev("ia", { auteur:"ia", texte: `${r.model} · ${r.candidats.map(x=>x.code).join(", ") || "aucune fiche"}`, tokens: (r.tokensIn||0)+(r.tokensOut||0), cout_usd: r.cout||0 });
+  render(); return r;
+}
+
+/* ----- actions du processus ----- */
+const A = {
+  async prendre(){ await ev("mode", { valeur: iaMode }); await step("lecture"); if (iaMode === "avec_ia") analyse(false); },
+  async saluer(){ const t = current(); await say(`Bonjour ${t.client_prenom} ${t.client_nom}, je suis ${techName()}, technicien Novalia. Je prends en charge votre demande ${t.ticket_id}.`); await step("securite"); },
+  async qsecu(){ await say(SCN.Q_SECU); },
+  async sensible(){ const t = current(); await say(`Merci ${t.client_prenom}. Votre situation demande une prise en charge immédiate : je transmets votre demande à un technicien spécialisé, qui vous rappelle tout de suite.${/br[uû]l|fum|chauffe|d[ée]form/i.test(t.sujet) ? " En attendant, débranchez l'appareil seulement si c'est sans danger, et éloignez-vous-en." : ""}`); await step("cloture"); await status("escalade", "Demande transmise à un technicien spécialisé (niveau 2)."); },
+  async continuer(){ await step("cadrage"); },
+  async claire(){ await step("causes"); },
+  async cadrage(text){ if (text) await say(text); },
+  async qualifie(){ await say("Merci pour ces précisions. Votre demande est maintenant complète : je la transmets au service concerné, qui revient vers vous."); await step("cloture"); await status("qualifie", "Demande qualifiée et transmise."); },
+  async causes(codes){ const u = U(cur); if (codes) u.causes = codes.slice(0,3); await step(u.causes.length > 1 ? "question" : "diagnostic"); },
+  async question(text){ if (text) await say(text); },
+  async diag(){ await step("diagnostic"); if (iaMode === "avec_ia" && U(cur).ia && !U(cur).ia2 && exchanges(current()).length > 2) analyse(true); },
+  async solution(code){ const t = current(), f = L[code]; if (!f) return;
+    const acts = String(f[2]||"").split("|").filter(Boolean);
+    await say(`D'après vos réponses, il s'agit de : ${f[0]}. ${f[1]}\nVoici ce que je vous propose :\n${acts.map((a,i)=>`${i+1}. ${a}`).join("\n")}\nDites-moi si cela règle votre problème.`);
+    await step("cloture"); await status("attente_client", "Solution envoyée : en attente de votre confirmation."); },
+  async resolu(){ const t = current(); await say(`Parfait, ${t.client_prenom}. Je clôture votre demande. N'hésitez pas à nous recontacter si besoin. Bonne journée !`); await status("resolu", "Demande résolue et clôturée."); },
+  async reprendre(){ U(cur).choice = null; await status("en_cours", ""); await step("causes"); },
+  async n2(){
+    const t = current();
+    if (t && t.niveau === 2) { await say("Votre demande nécessite une intervention de notre service expert : je la transmets avec tout l'historique, il vous recontacte rapidement."); await status("qualifie", "Demande transmise au service expert par le niveau 2."); return; }
+    const n2 = n2Names(); await say(`Je transmets votre demande à un technicien de niveau 2${n2.length ? " (" + n2.join(", ") + ")" : ""}, qui reprend le diagnostic avec vous.`); await status("escalade", "Demande escaladée au niveau 2.");
+  },
+  async prendreN2(){
+    const t = current(); await status("en_cours", `Pris en charge par ${techName()}, technicien de niveau 2.`);
+    await say(`Bonjour ${t.client_prenom} ${t.client_nom}, je suis ${techName()}, technicien de niveau 2 chez Novalia. Je reprends votre demande ${t.ticket_id} avec l'historique de mon collègue.`);
+    U(t.ticket_id).choice = null; await step("causes");
+  },
+};
+
+/* ----- cas Orange Business (B2B) : données du cas et agent de règles PROC-GEN-00 ----- */
+let ORANGE = null, ENGINE = null, LIBA = {}, DECS = null, orangeP = null;
+function loadOrange(){
+  if (!orangeP) orangeP = Promise.all([fetch("data/orange/orange.json?v=2026112802").then(r => r.json()), import("./agent-b2b.js?v=2026112802")]).then(async ([d, m]) => {
+    ORANGE = d; ENGINE = m.createEngine(d); LIBA = m.LIB_ACTION; DECS = {}; const prior = [];
+    for (const t of d.tickets) { const r = await ENGINE.decide(t, { prior }); prior.push({ ...r, _t: new Date(t.date_creation).getTime() }); DECS[t.ticket_id] = r; }
+    safe(render);
+  });
+  return orangeP;
+}
+const rubL = r => r === "orange" ? "Maintenance B2B · cas Orange" : ((TREES[r]||{}).t || r);
+const isOrange = t => t && t.rubrique === "orange";
+const caseOf2 = t => ORANGE && ORANGE.tickets.find(x => x.ticket_id === t.cas_id);
+$("importOrange").onclick = async () => {
+  if (!bus) return; await loadOrange();
+  const have = new Set(all().filter(isOrange).map(t => t.cas_id)), pick = [];
+  for (const a of ["DIAGNOSTIC", "ESCALADE_EXPERT", "DEMANDE_PRECISION", "HORS_CONTRAT", "REFUS_DROITS", "DOUBLON", "DIAGNOSTIC"]) {
+    const t = ORANGE.tickets.find(x => x.jeu === "validation" && ORANGE.synthese[x.ticket_id].action_attendue === a && !have.has(x.ticket_id) && !pick.includes(x)); if (t) pick.push(t);
+  }
+  for (const ct of pick) {
+    const c = ORANGE.contacts.find(x => x.email === ct.emetteur || x.telephone.replace(/\D/g, "") === String(ct.emetteur).replace(/\D/g, "")), u = ORANGE.internes.find(x => x.user_id === ct.emetteur);
+    const who = c ? { p: c.prenom, n: c.nom, num: c.client_id, mail: c.email } : u ? { p: u.prenom, n: u.nom + " (technicien)", num: u.user_id, mail: u.user_id.toLowerCase() + "@novalia.example" } : { p: "", n: "Demandeur inconnu", num: "–", mail: String(ct.emetteur).slice(0, 100) };
+    const t = await bus.createTicket({ client_nom: who.n, client_prenom: who.p, client_numero: who.num, client_email: who.mail, rubrique: "orange", sujet: (ct.objet || "Demande") + " · " + ct.ticket_id, contexte: `Cas Orange B2B · ${ct.usage === "INTERNE" ? "demande interne" : "demande client"} · canal ${ct.canal} · ${ct.date_creation.replace("T", " ")}`, cas_id: ct.ticket_id, canal: "portail" });
+    await bus.addEvent({ ticket_id: t.ticket_id, type: "message", auteur: "client", texte: ct.message });
+    await bus.addEvent({ ticket_id: t.ticket_id, type: "statut", auteur: "systeme", valeur: "nouveau", texte: `Demande ${ct.ticket_id} reçue (${ct.canal}).` });
+    cur = t.ticket_id;
+  }
+  render();
+};
+function orangePanel(t){
+  if (!ORANGE) { loadOrange(); return `<div class="b2b"><h4>Agent du cas Orange</h4><p>Chargement des données du cas…</p></div>`; }
+  const ct = caseOf2(t), r = ct && DECS[ct.ticket_id]; if (!r) return `<div class="b2b"><h4>Agent du cas Orange</h4><p>Ticket du cas introuvable.</p></div>`;
+  const cx = ENGINE.contexte(ct), S = ORANGE.synthese[ct.ticket_id];
+  const inter = cx.interventions.slice(0, 3).map(i => `${i[2]} · ${esc(i[4])}${i[5] ? " (" + esc(i[5]) + ")" : ""}`).join("<br>") || "–";
+  const alm = cx.alarmes.slice(0, 3).map(a => `${a[1].replace("T", " ")} · ${esc(a[3])} ${esc(a[4])} · ${a[5] === "APPARITION" ? "apparition" : "disparition"}`).join("<br>") || "–";
+  return `<div class="b2b"><h4>Agent du cas Orange · règles PROC-GEN-00, ${r.tokensIn + r.tokensOut} token${r.tokensIn + r.tokensOut > 1 ? "s" : ""}</h4>
+    <div class="dec">Décision proposée : <b>${esc(LIBA[r.action])}</b>${r.cause ? ` · ${esc(r.cause)}` : ""}${r.couverture === "CAUSE_HORS_CONTRAT" ? " · cause hors contrat" : ""}${r.criticite ? ` · ${r.criticite}, sous ${r.sla_h} h` : ""}${r.validation_n2 ? " · validation N2 obligatoire" : ""}${r.question ? `<br>Question : « ${esc(r.question)} »` : ""}${r.consignes ? `<br>Consignes : ${esc(r.consignes)}` : ""}</div>
+    <dl><dt>Client</dt><dd>${cx.client ? esc(cx.client.raison_sociale) + " · " + esc(cx.client.secteur) + (cx.client.activite_critique ? " · activité critique : " + esc(cx.client.activite_critique) : "") : "–"}</dd>
+    <dt>Équipement</dt><dd>${cx.eq ? `${esc(cx.eq.equipement_id)} · ${esc(cx.eq.famille_libelle)} ${esc(cx.eq.modele)} · ${esc(cx.eq.libelle_local)}, ${esc(cx.site.ville)}` : "non identifié"}</dd>
+    <dt>Contrat</dt><dd>${cx.contrat ? `${esc(cx.contrat.contrat_id)} · ${esc(cx.contrat.formule)} (jusqu'au ${esc(cx.contrat.date_fin)})` : "aucun contrat actif"}</dd>
+    <dt>Interventions</dt><dd>${inter}</dd><dt>Télésurveillance</dt><dd>${alm}</dd></dl>
+    <details><summary>Traçabilité : ${r.trace.length} étapes, sources ${[...new Set(r.sources)].slice(0, 4).map(esc).join(", ")}${r.sources.length > 4 ? "…" : ""}</summary><ol>${r.trace.map(s => `<li class="${s.ok ? "" : "no"}"><b>${esc(s.k)}</b> ${esc(s.txt)}</li>`).join("")}</ol></details>
+    <p class="m2" style="margin:6px 0 0">Référence humaine du journal : ${esc(LIBA[S.action_humaine] || S.action_humaine)} en ${S.temps_actif_total_min} min${S.diagnostic_humain_conforme === "True" ? "" : " (non conforme)"} · action attendue : ${esc(LIBA[S.action_attendue])}.</p>
+    ${t.closed ? "" : `<div class="acts"><button class="btn p" data-a="b2bApply">Valider et envoyer la décision</button></div>`}</div>`;
+}
+async function applyB2B(t){
+  const ct = caseOf2(t), r = ct && DECS[ct.ticket_id]; if (!r) return;
+  if (!t.step) { await ev("mode", { valeur: iaMode }); await step("lecture"); }
+  const cx = ENGINE.contexte(ct), k = cx.contrat;
+  const sla = r.criticite && k ? ` Criticité ${r.criticite} : intervention sous ${r.sla_h} h (contrat ${k.formule}).` : "";
+  if (r.action === "DIAGNOSTIC") { await step("diagnostic"); await say(`Diagnostic (${r.regle}) : ${r.cause}. Action : ${r.action_tech}.${r.pieces && r.pieces !== "—" ? " Pièces : " + r.pieces + "." : ""}${sla}${r.couverture === "CAUSE_HORS_CONTRAT" ? " Cette cause est exclue du contrat : intervention facturable, sur devis, sans engagement de délai." : ""}${r.validation_n2 ? " Diagnostic validé par un technicien de niveau 2 avant intervention." : ""}`); await step("cloture"); await status("resolu", "Diagnostic transmis et ticket clôturé."); }
+  else if (r.action === "DEMANDE_PRECISION") { await step("cadrage"); await say(r.question || "Pouvez-vous nous donner plus de précisions ?"); await status("attente_client", "Précision demandée au client."); }
+  else if (r.action === "ESCALADE_EXPERT") { await step("securite"); await say(`${r.consignes ? "Consignes immédiates : " + r.consignes + " " : ""}Votre demande est transmise à un expert de niveau 2, qui la reprend en priorité.${sla}`); await status("escalade", "Escaladée à l'expert (validation N2)."); }
+  else if (r.action === "HORS_CONTRAT") { await say("Cet équipement n'est pas couvert par un contrat actif à la date de la demande : nous vous transmettons une proposition de devis, sans engagement de délai."); await status("qualifie", "Hors contrat : transmis au commercial pour devis."); }
+  else if (r.action === "DOUBLON") { await say(`Votre demande concerne le même équipement et le même défaut que la demande ${r.doublon_de}, déjà en cours : nous la rattachons à celle-ci.`); await status("qualifie", `Doublon rattaché à ${r.doublon_de}.`); }
+  else if (r.action === "REFUS_DROITS") { await say("Nous ne pouvons pas donner suite à cette demande : merci de la faire confirmer par un contact habilité de votre société."); await status("qualifie", "Demande refusée : demandeur non habilité."); }
+}
+
+/* ----- mode démo : prompteur, réponses du client simulées, tickets de démo ----- */
+const caseOf = t => t && t.cas_id ? SCN.CASES.find(c => c.id === t.cas_id) : null;
+function expected(t){ const c = caseOf(t); if (!c) return null; return { c, pe: SCN.PERSONAS[c.id] || {}, causes: c.fam === "favorable" ? [c.final] : (c.causes || []).filter(x => L[x]) }; }
+const issueTxt = c => c.final === "ESCALADE" ? "cas sensible : escalade immédiate" : c.final === "QUESTION" ? "demande floue : la qualifier et la transmettre" : "résolu avec la fiche " + label(c.final);
+function clientReply(t){
+  const x = expected(t); if (!x || t.closed) return ""; const { c, pe } = x, k = t.step;
+  const last = [...t.events].reverse().find(e => e.type === "message"); if (!last || last.auteur !== "technicien") return "";
+  if (k === "securite") return pe.secu || "";
+  if (k === "cadrage") return c.final === "QUESTION" ? (c.cadrage || {}).reponse || "" : pe.cadR || "";
+  if (k === "question") return c.qt ? c.qt.reponse : "";
+  if (k === "cloture") return t.status === "attente_client" ? (pe.ok || "Ça remarche, merci !") : "";
+  return "";
+}
+function prompter(t){
+  if (!isDemo() || t.closed || window.__noPrompt) return "";
+  const x = expected(t), k = t.step;
+  const box = (line, acts, note) => `<div class="prompt demo-only"><span class="pt">Prompteur démo${x ? " · " + esc(x.c.id) : ""}</span>${line ? `<q>${esc(line)}</q>` : ""}${note ? `<div style="margin:3px 0 4px">${note}</div>` : ""}${acts ? `<div class="acts">${acts}</div>` : ""}</div>`;
+  const b = (a, txt, cls = "s") => `<button class="btn ${cls}" data-a="${a}">${txt}</button>`;
+  const rep = clientReply(t), simBtn = rep ? `<div style="margin-top:6px"><b>Réponse attendue du client :</b> « ${esc(rep)} »</div><div class="acts">${b("simClient", "Faire répondre le client")}</div>` : "";
+  if (!x) {
+    const g = k === "securite" ? [SCN.Q_SECU, b("qsecu", "Poser cette question")] : k === "cadrage" ? [SCN.GEN_CADRAGE.options[0], b("fillC", "Mettre dans le champ")] : k === "question" ? ["Qu'est-ce qui a changé juste avant le problème ?", b("fillQ", "Mettre dans le champ")] : null;
+    return g ? box(g[0], g[1], "Ticket sans scénario : réplique générique.") : "";
+  }
+  const { c, pe } = x;
+  if (!k || k === "lecture") return box("", "", `<b>${esc(pe.nom || "Client")}</b>${pe.age ? `, ${pe.age} ans` : ""} · ${esc(pe.profil || "")}${pe.ton ? ` · ton : ${esc(pe.ton)}` : ""}<br><b>Issue attendue :</b> ${esc(issueTxt(c))}`);
+  const asked = txt => t.events.some(e => e.type === "message" && e.auteur === "technicien" && e.texte === txt);
+  if (k === "securite") return box(asked(SCN.Q_SECU) ? "" : SCN.Q_SECU, asked(SCN.Q_SECU) ? "" : b("qsecu", "Poser cette question"), `<b>Décision attendue :</b> ${c.final === "ESCALADE" ? "cas sensible : escalader" : "pas de danger : continuer"}`) + (rep ? box("", "", simBtn) : "");
+  if (k === "cadrage") { const line = c.final === "QUESTION" ? c.cadrage.options[c.cadrage.bonne] : pe.cadQ;
+    return box(line, b("fillC", "Mettre dans le champ"), `<b>Décision attendue :</b> ${c.final === "QUESTION" ? "demande floue : qualifier et transmettre" : "demande claire : chercher les causes"}`) + (rep ? box("", "", simBtn) : ""); }
+  if (k === "causes") return box("", b("pickCauses", "Sélectionner ces causes"), `<b>Causes attendues :</b> ${x.causes.map(z => esc(label(z))).join(" · ")}`);
+  if (k === "question") return (c.qt ? box(c.qt.options[c.qt.bonne], b("fillQ", "Mettre dans le champ"), "") : "") + (rep ? box("", "", simBtn) : "");
+  if (k === "diagnostic") return box("", b("pickDiag", "Choisir cette fiche"), `<b>Fiche attendue :</b> ${esc(label(c.final))}`);
+  if (k === "cloture") return rep ? box("", "", simBtn) : "";
+  return "";
+}
+const expTag = (t, code) => { const x = isDemo() && !window.__noPrompt && expected(t); return x && (t.step === "diagnostic" ? x.c.final === code : x.causes.includes(code)) ? '<span class="exp demo-only">attendu</span>' : ""; };
+let demoIdx = Math.floor(Math.random() * 15);
+async function newDemoTicket(){
+  if (!bus) return; const list = SCN.CASES, c = list[demoIdx++ % list.length], pe = SCN.PERSONAS[c.id] || { nom: "Client démo" };
+  const parts = pe.nom.split(" "), prenom = parts.length > 1 ? parts[0] : "", nom = parts.length > 1 ? parts.slice(1).join(" ") : pe.nom;
+  const d = s2 => s2.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
+  const t = await bus.createTicket({ client_nom: nom, client_prenom: prenom, client_numero: "NV-" + (100000 + Math.floor(Math.random() * 899999)), client_email: (d(nom) || "client") + "." + Math.floor(Math.random() * 90 + 10) + "@exemple.fr", rubrique: c.rub, sujet: c.msg, cas_id: c.id, canal: "portail" });
+  await bus.addEvent({ ticket_id: t.ticket_id, type: "message", auteur: "client", texte: c.msg });
+  await bus.addEvent({ ticket_id: t.ticket_id, type: "statut", auteur: "systeme", valeur: "nouveau", texte: `Demande ${t.ticket_id} ouverte : un technicien va vous répondre.` });
+  cur = t.ticket_id; render();
+}
+$("newDemo").onclick = newDemoTicket;
+
+/* ----- rendu du ticket ----- */
+function stepper(t){
+  const seen = new Set(t.events.filter(e=>e.type==="etape").map(e=>e.valeur));
+  return `<ol class="steps">${STEPS.map((s,i)=>{ const isCur = t.step === s.k && !t.closed, done = seen.has(s.k) && !isCur;
+    return `<li class="${isCur?"cur":done?"done":""}"><b>${i+1}. ${s.t}</b><span class="tm">${t.phases[s.k] ? fmtS(t.phases[s.k]) : "–"}</span></li>`; }).join("")}</ol>`;
+}
+function chat(t){
+  return t.events.filter(e => ["message","statut","ia","avis"].includes(e.type) && (e.type !== "statut" || e.texte)).map(e => {
+    const tm = fmtS((e.t_ms - t.t_ms) * (t.vitesse||1) / 1000);
+    if (e.type === "statut") return `<div class="m sys">${esc(e.texte)}</div>`;
+    if (e.type === "avis") { const n = Math.max(1, Math.min(5, Number(e.valeur) || 0)); return `<div class="m sys"><b style="color:#B07A00;font-style:normal">Avis du client : ${"★".repeat(n)}${"☆".repeat(5-n)}</b>${e.texte ? ` · « ${esc(e.texte)} »` : ""}</div>`; }
+    if (e.type === "ia") return `<div class="m ia"><span class="w">Assistance IA<span>${tm} · visible du technicien seulement</span></span>${esc(e.texte)} · ${e.tokens} tokens</div>`;
+    const who = e.auteur === "client" ? `${t.client_prenom} ${t.client_nom}` : `${e.valeur || "Technicien"} · technicien`;
+    return `<div class="m ${e.auteur}"><span class="w">${esc(who)}<span>${tm}</span></span>${esc(e.texte).replace(/\n/g,"<br>")}</div>`;
+  }).join("");
+}
+const ch = (val, title, sub, sel, ai, attr="") => `<button type="button" class="ch${ai?" ai":""}" data-v="${esc(val)}" aria-pressed="${sel}" ${attr}><b>${title}${ai?'<span class="ai-tag">IA</span>':""}</b>${sub?`<small>${sub}</small>`:""}</button>`;
+function aiBox(u, html){
+  if (iaMode !== "avec_ia") return "";
+  if (u.iaBusy) return `<div class="aibox"><b>L'IA analyse le ticket…</b></div>`;
+  if (u.iaErr) return `<div class="aibox"><b>Assistance IA indisponible</b> : ${esc(u.iaErr)}</div>`;
+  return html ? `<div class="aibox">${html}</div>` : "";
+}
+function procPanel(t){
+  const u = U(t.ticket_id), a = u.ia, k = t.step;
+  const lastClient = [...t.events].reverse().find(e=>e.type==="message"); const clientReplied = lastClient && lastClient.auteur === "client";
+  if (t.closed) return `<p class="phase">Ticket clôturé</p><p class="qq">${STATUS[t.status]}</p>${t.escalade ? `<p class="qh">Escaladé au niveau 2 : <b>${esc(t.technicien_n1 || "–")}</b> (N1, ${fmtS(t.duree_s)}) puis <b>${esc(t.technicien_n2 || "–")}</b> (N2, après ${fmtS(t.attente_n2_s)} d'attente).</p>` : ""}<p class="qh">Durée totale : ${fmtS(t.duree_totale_s)} · prise en charge en ${fmtS(t.prise_en_charge_s)}${t.tokens?` · ${t.tokens} tokens IA`:""}</p>` + (t.csat ? `<p class="qh" style="color:#B07A00;font-weight:700">Avis du client : ${"★".repeat(t.csat)}${"☆".repeat(5-t.csat)}${t.avis ? ` · « ${esc(t.avis)} »` : ""}</p>` : `<p class="qh">Avis du client : en attente (le client note l'aide reçue depuis son espace).</p>`);
+  if (t.status === "escalade") {
+    const why = [...t.events].reverse().find(e => e.type === "statut" && e.valeur === "escalade"), n2 = n2Names();
+    const head = `<p class="phase">Niveau 2 · en attente</p><p class="qq">Ticket escaladé au niveau 2</p><p class="qh">Traité au niveau 1 par <b>${esc(t.technicien_n1 || "–")}</b> en ${fmtS(t.duree_s)}. ${esc(why ? why.texte : "")} En attente depuis ${fmtS(t.attente_n2_s)}.</p>`;
+    if (myLevel() === 2) return head + `<p class="qh">Relisez l'échange ci-contre : les causes et questions déjà posées sont dans le chat.</p><div class="acts"><button class="btn p" data-a="prendreN2">Prendre en charge (niveau 2)</button></div>`;
+    return head + `<p class="qh">Réservé aux techniciens de niveau 2${n2.length ? " : <b>" + n2.map(esc).join(", ") + "</b>" : ""}. Choisissez un technicien N2 dans la liste « Technicien » en haut pour reprendre ce ticket.${n2.length ? "" : " Aucun technicien N2 n'est défini : ajoutez-en un dans les paramètres du tableau de l'excellence opérationnelle."}</p>`;
+  }
+  if (!k) return `<p class="phase">Nouveau ticket</p><p class="qq">Prendre en charge la demande</p><p class="qh">Mode : <b>${iaMode==="avec_ia"?"avec assistance IA":"sans IA"}</b> (réglable en haut). Le chronomètre des phases démarre.</p>${t.contexte?`<p class="ctx">Parcours déjà fait par le client : ${esc(t.contexte)}</p>`:""}<div class="acts"><button class="btn p" data-a="prendre">Prendre en charge</button></div>`;
+  if (k === "lecture") return `<p class="phase">Étape 1 · Lire la demande</p><p class="qq">Lisez la demande et le parcours du client</p>
+    ${aiBox(u, a ? `<b>Analyse IA prête</b> : ${a.sensible?"cas sensible probable":"pas de signe de danger"} · ${a.claire?"demande claire":"demande floue"} · ${a.candidats.length} cause(s) candidate(s). <span class="m2">${(a.tokensIn||0)+(a.tokensOut||0)} tokens · ${esc(a.model)}</span>` : "")}
+    <div class="acts"><button class="btn p" data-a="saluer">Saluer le client et commencer</button></div>`;
+  if (k === "securite") { const sugg = SENSIBLE_RX.test(t.sujet) || (a && a.sensible);
+    return `<p class="phase">Étape 2 · Sécurité</p><p class="qq">Est-ce un cas sensible ?</p><p class="qh">Danger physique, personne vulnérable qui dépend de la ligne, fraude : un humain spécialisé prend la main.</p>
+    ${aiBox(u, a || SENSIBLE_RX.test(t.sujet) ? `<b>Suggestion :</b> ${sugg ? "cas sensible" + (SENSIBLE_RX.test(t.sujet) ? " (mots-clés détectés, 0 token)" : "") : "pas de signe de cas sensible"}` : "")}
+    <div class="acts"><button class="btn s" data-a="qsecu">Poser la question de sécurité</button></div>
+    <div class="acts"><button class="btn d" data-a="sensible">Cas sensible : escalader</button><button class="btn p" data-a="continuer">Pas de danger : continuer</button></div>`; }
+  if (k === "cadrage") return `<p class="phase">Étape 3 · Cadrage</p><p class="qq">La demande est-elle claire ?</p><p class="qh">Sait-on quel appareil est concerné et ce qui se passe ? Sinon, posez une question de cadrage.</p>
+    ${aiBox(u, a ? `<b>Suggestion :</b> ${a.claire ? "demande claire" : "il manque une information"}${a.question_cadrage ? ` · question proposée : « ${esc(a.question_cadrage)} »` : ""}` : "")}
+    <textarea class="big" id="cdraft" placeholder="Question de cadrage (ex. Quel appareil est concerné, et que se passe-t-il exactement ?)">${esc(u.cdraft)}</textarea>
+    <div class="acts"><button class="btn s" data-a="cadrage">Envoyer la question</button>${clientReplied ? `<button class="btn g" data-a="qualifie">Demande qualifiée : transmettre</button>` : ""}<button class="btn p" data-a="claire">Demande claire : chercher les causes</button></div>`;
+  if (k === "causes") { const rub = u.all ? "toutes" : t.rubrique, words = u.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const keys = Object.keys(L).filter(x => (rub === "toutes" || leaf[x] === rub) && words.every(w => (LID[x]+" "+L[x][0]+" "+L[x][1]).toLowerCase().includes(w)));
+    const aiSet = new Set(a ? a.candidats.map(x=>x.code) : []);
+    return `<p class="phase">Étape 4 · Causes probables</p><p class="qq">Quelles causes sont plausibles ?</p><p class="qh">1 à 3 fiches du manuel « ${esc((TREES[t.rubrique]||{}).t||t.rubrique)} ».</p>
+    ${aiBox(u, a ? `<b>Causes proposées :</b> ${a.candidats.map(x=>esc(label(x.code))+" ("+CONF[x.confiance]+")").join(" · ") || "aucune"}` : "")}
+    <div class="fi-tools"><input id="fq" type="search" placeholder="Chercher dans le manuel" value="${esc(u.q)}" aria-label="Chercher une fiche"><button class="btn g" data-a="toggleAll">${u.all?"Rubrique seule":"Toutes les rubriques"}</button></div>
+    <div class="fiches" id="fiches">${keys.map(x=>ch(x, `<span class="code">${LID[x]}</span> ${esc(L[x][0])}${expTag(t,x)}`, esc(L[x][1]), u.causes.includes(x), aiSet.has(x))).join("")}</div>
+    <div class="acts"><button class="btn p" data-a="causes" ${u.causes.length?"":"disabled"}>${u.causes.length>1?`Départager ces ${u.causes.length} causes`:"Valider cette cause"}</button></div>`; }
+  if (k === "question") return `<p class="phase">Étape 5 · Question qui tranche</p><p class="qq">Quelle question départage vos causes ?</p><p class="qh">${u.causes.map(x=>esc(label(x))).join(" · ")}</p>
+    ${aiBox(u, a && a.question_tranche ? `<b>Question suggérée :</b> « ${esc(a.question_tranche)} »` : "")}
+    <textarea class="big" id="qdraft" placeholder="Votre question au client">${esc(u.qdraft)}</textarea>
+    <div class="acts"><button class="btn s" data-a="question">Envoyer la question</button><button class="btn p" data-a="diag">${clientReplied ? "Le client a répondu : diagnostiquer" : "Passer au diagnostic"}</button></div>`;
+  if (k === "diagnostic") { const top = ((u.ia2 && u.ia2.candidats[0]) || (a && a.candidats[0]) || {}).code; if (!u.choice && top && u.causes.includes(top)) u.choice = top;
+    return `<p class="phase">Étape 6 · Diagnostic</p><p class="qq">Quelle solution envoyer ?</p><p class="qh">La marche à suivre vient de la fiche du manuel.</p>
+    ${aiBox(u, top ? `<b>Recommandation IA${u.ia2?" (après la réponse du client)":""} :</b> ${esc(label(top))}` : "")}
+    <div class="fiches">${u.causes.map(x=>ch(x, `<span class="code">${LID[x]}</span> ${esc(L[x][0])}${expTag(t,x)}`, esc(L[x][1]), u.choice===x, x===top)).join("")}</div>
+    <div class="acts"><button class="btn d" data-a="n2">${t.niveau === 2 ? "Aucune ne convient : transmettre au service expert" : "Aucune ne convient : escalader au N2"}</button><button class="btn p" data-a="solution" ${u.choice?"":"disabled"}>Envoyer la solution</button></div>`; }
+  if (k === "cloture") return `<p class="phase">Étape 7 · Clôture</p><p class="qq">Le client confirme-t-il ?</p><p class="qh">${clientReplied ? `Dernier message du client : « ${esc(lastClient.texte)} »` : "En attente de la réponse du client…"}</p>
+    <div class="acts"><button class="btn s" data-a="reprendre">Ça ne marche pas : reprendre</button><button class="btn d" data-a="n2">${t.niveau === 2 ? "Transmettre au service expert" : "Escalader au niveau 2"}</button><button class="btn p" data-a="resolu">Clôturer : résolu</button></div>`;
+  return "";
+}
+function renderTicket(){
+  const P = $("ticket"), t = current();
+  if (!t) { P.innerHTML = `<p class="empty">Choisissez un ticket dans la file.<br>Aucun ticket ? Ouvrez le <a href="index.html" target="_blank">portail</a>, connectez-vous (bouton D) et ouvrez une demande.</p>`; return; }
+  const msgs = $("msgs"), atBottom = !msgs || msgs.scrollTop + msgs.clientHeight >= msgs.scrollHeight - 30;
+  const draft = $("draft") ? $("draft").value : U(t.ticket_id).draft;
+  if ($("cdraft")) U(t.ticket_id).cdraft = $("cdraft").value; if ($("qdraft")) U(t.ticket_id).qdraft = $("qdraft").value;
+  const focusFq = document.activeElement && document.activeElement.id === "fq";
+  P.innerHTML = `<div class="tkhd"><div><h3>${esc(t.ticket_id)} · ${esc(rubL(t.rubrique))} <span class="st ${t.status}">${STATUS[t.status]||t.status}</span></h3>
+      <div class="who">${esc(t.client_prenom)} ${esc(t.client_nom)} · client n° ${esc(t.client_numero)} · ${esc(t.client_email)} · ${t.canal==="simulateur"?"simulateur":"portail"}${t.mode==="avec_ia"?' · <b style="color:var(--ia)">avec IA</b>':""}</div></div>
+      <span class="timer" id="tkTimer">${fmtS(t.duree_s)}</span></div>
+    ${stepper(t)}
+    <div class="work"><div class="chat"><div class="msgs" id="msgs">${chat(t)}</div>
+      <div class="comp"><div class="quick">${["Je regarde votre demande.","Pouvez-vous préciser ?","Merci de votre patience."].map(q=>`<button type="button" data-quick="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+      <div class="row"><textarea id="draft" placeholder="Répondre au client…" aria-label="Message au client" ${t.closed?"disabled":""}></textarea><button class="btn p" data-a="send" ${t.closed?"disabled":""}>Envoyer</button></div></div></div>
+      <div class="proc" id="proc">${isOrange(t) ? orangePanel(t) + (t.closed ? procPanel(t) : "") : procPanel(t) + prompter(t)}</div></div>`;
+  $("draft").value = draft;
+  $("draft").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendDraft(); } };
+  const m = $("msgs"); if (atBottom) m.scrollTop = m.scrollHeight;
+  if (focusFq && $("fq")) { $("fq").focus(); $("fq").setSelectionRange($("fq").value.length, $("fq").value.length); }
+}
+function sendDraft(){ const d = $("draft"); const v = d.value.trim(); if (!v) return; d.value = ""; U(cur).draft = ""; say(v); }
+$("ticket").addEventListener("click", async e => {
+  const q = e.target.closest("[data-quick]"); if (q) { $("draft").value = q.dataset.quick; $("draft").focus(); return; }
+  const v = e.target.closest("[data-v]"); const t = current(); if (!t) return; const u = U(t.ticket_id);
+  if (v) { if (t.step === "causes") { const i = u.causes.indexOf(v.dataset.v); if (i>=0) u.causes.splice(i,1); else if (u.causes.length<3) u.causes.push(v.dataset.v); } else u.choice = v.dataset.v; renderTicket(); return; }
+  const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
+  const a = b.dataset.a;
+  if (a === "send") return sendDraft();
+  if (a === "toggleAll") { u.all = !u.all; return renderTicket(); }
+  if (a === "cadrage") { const tx = $("cdraft").value.trim(); if (!tx) { $("cdraft").focus(); return; } u.cdraft = ""; return A.cadrage(tx); }
+  if (a === "question") { const tx = $("qdraft").value.trim(); if (!tx) { $("qdraft").focus(); return; } u.qdraft = ""; return A.question(tx); }
+  if (a === "solution") return A.solution(u.choice);
+  if (a === "b2bApply") return applyB2B(t);
+  if (a === "fillC" || a === "fillQ") { const x = expected(t), k = a === "fillC" ? "cdraft" : "qdraft";
+    u[k] = x ? (a === "fillC" ? (x.c.final === "QUESTION" ? x.c.cadrage.options[x.c.cadrage.bonne] : x.pe.cadQ) : x.c.qt.options[x.c.qt.bonne]) : (a === "fillC" ? SCN.GEN_CADRAGE.options[0] : "Qu'est-ce qui a changé juste avant le problème ?");
+    const f = $(k); if (f) { f.value = u[k]; f.focus(); } return; }
+  if (a === "pickCauses") { const x = expected(t); if (x) u.causes = x.causes.slice(0,3); return renderTicket(); }
+  if (a === "pickDiag") { const x = expected(t); if (x && u.causes.includes(x.c.final)) u.choice = x.c.final; else if (x) { u.causes = [...new Set([...u.causes, x.c.final])].slice(-3); u.choice = x.c.final; } return renderTicket(); }
+  if (a === "simClient") { const r = clientReply(t); if (r) await bus.addEvent({ ticket_id: t.ticket_id, type: "message", auteur: "client", texte: r }); return; }
+  if (A[a]) return A[a]();
+});
+$("ticket").addEventListener("input", e => { if (e.target.id === "fq") { U(cur).q = e.target.value; renderTicket(); } });
+
+/* ----- tableau opérationnel ----- */
+$("incSim").onchange = () => renderKpis();
+function renderKpis(){
+  const list = all().filter(t => $("incSim").checked || t.canal !== "simulateur"), K = kpis(list), sla = getSLA();
+  const pct = x => x === null ? "–" : Math.round(x*100) + " %";
+  const closed = list.filter(t => t.closed), inSla = closed.length ? closed.filter(t => t.duree_s <= sla.resolution_min*60).length / closed.length : null;
+  const rated = list.filter(t => t.csat), csat = rated.length ? rated.reduce((x,t)=>x+t.csat,0) / rated.length : null;
+  const gain = K.resH !== null && K.resA !== null ? (K.resA <= K.resH ? "−" : "+") + Math.round(Math.abs(1-K.resA/K.resH)*100) + " %" : "–";
+  const T = (v, l, cls="") => `<div class="st2 ${cls}"><b>${v}</b><span>${l}</span></div>`;
+  const G = (name, tiles) => `<div class="sg" role="group" aria-label="${name}"><i aria-hidden="true">${name}</i>${tiles.join("")}</div>`;
+  $("kpis").innerHTML = [
+    G("File", [T(K.n, "tickets"), T(K.nouveau, "à traiter"), T(K.en_cours + K.attente, "en cours"), T(K.resolu, "résolus"), T(K.attenteN2, "en attente N2"), T(K.qualifie + list.filter(t => t.escalade).length, "escaladés ou transmis")]),
+    G("Délais", [T(fmtS(K.prise_en_charge), "prise en charge"), T(fmtS(K.resolution), "durée de résolution"), T(pct(inSla), `en moins de ${sla.resolution_min} min (SLA)`)]),
+    G("Qualité", [T(pct(K.premier_contact), "résolus au 1er contact"), T(csat === null ? "–" : `<span class="star">★</span> ${csat.toFixed(1).replace(".", ",")}`, `satisfaction (${rated.length} avis)`)]),
+    G("IA", [T(gain, "durée avec l'IA vs sans", "dark"), T(K.cost ? (K.cost*0.92*100).toFixed(2).replace(".", ",")+" c€" : "0 c€", "coût IA cumulé")])
+  ].join("");
+}
+function render(){ if (!bus) return; renderQueue(); renderTicket(); renderKpis(); }
+
+/* ----- pilotage par le simulateur ----- */
+window.SimAPI = {
+  async open(id){ for (let i=0;i<50 && !all().find(t=>t.ticket_id===id);i++) await new Promise(r=>setTimeout(r,100)); cur = id; render(); },
+  setMode(m){ setIA(m); }, setPrompter(on){ window.__noPrompt = !on; render(); }, setTech(n){ if (!techs.includes(n)) { techs.push(n); fillTechs(); } techSel.value = n; showLv(); },
+  async act(name, arg){
+    const u = U(cur);
+    if (name === "cadrage" || name === "question") { if (name === "question") u.qdraft = arg; else u.cdraft = arg; renderTicket(); await new Promise(r=>setTimeout(r,500)); u.qdraft = ""; u.cdraft = ""; return A[name](arg); }
+    if (name === "causes") { u.causes = arg.slice(0,3); renderTicket(); await new Promise(r=>setTimeout(r,600)); return A.causes(); }
+    if (name === "solution") { u.choice = arg; renderTicket(); await new Promise(r=>setTimeout(r,500)); return A.solution(arg); }
+    return A[name] && A[name](arg);
+  },
+  async analyse(second){ return analyse(!!second); },
+  iaResult(){ return U(cur).ia; }, iaResult2(){ return U(cur).ia2; },
+  ticket(){ return current(); },
+  clientReply(){ const t = current(); return t ? clientReply(t) : ""; },
+  async verdict(valeur, texte){ const t = current(); if (t) await bus.addEvent({ ticket_id: t.ticket_id, type: "verdict", auteur: "systeme", valeur, texte }); }
+};
+</script>
+</body>
+</html>

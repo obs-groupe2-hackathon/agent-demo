@@ -90,13 +90,13 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112801"></script>
+<script src="nav.js?v=2026112802"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Pilotage de l'excellence opérationnelle</small></span>
   <span id="swHost"></span>
   <span id="busState" class="chip">Connexion…</span>
   <span style="flex:1"></span>
-  <a class="lnk" href="technicien.html">Back-office technicien</a>
+  <a class="lnk" href="console.html">Centre de service</a>
 </div></header>
 <div class="note"><p role="note" id="noteTxt"></p></div>
 
@@ -104,7 +104,16 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
 <script>addEventListener("error", function (e) { var m = String(e.message || ""); if (/export|import|module|Unexpected/i.test(m)) { var d = document.getElementById("jsErr"); if (d) d.hidden = false; } }, true);</script>
 <main>
   <h1>Tableau du directeur de l'excellence opérationnelle</h1>
-  <p class="sub">Paramètres de coûts et leviers, création de valeur de l'assistance IA, tableau DMAIC, satisfaction client et performance SLA de l'équipe support. Mise à jour en direct.</p>
+  <p class="sub">Pilotage du centre de service B2B : SLA contractuels, canaux, interventions, puis paramètres de coûts, création de valeur, DMAIC, satisfaction et temps de traitement. Mise à jour en direct.</p>
+
+  <h2 class="sec">0 · Pilotage SLA du centre de service</h2>
+  <div class="filters" style="margin-bottom:10px"><label>Cas de la console<select id="sScope"><option value="reel">Cas réels de la démo</option><option value="simulateur">Simulations</option><option value="tous">Tous</option></select></label><span class="cs" id="sInfo" style="align-self:center"></span></div>
+  <section class="kpis" id="sK" aria-label="Indicateurs SLA"></section>
+  <div class="grid">
+    <section class="card" aria-labelledby="sl1"><h2 id="sl1">Par canal</h2><p class="cs">Volume, première réponse et respect des SLA par canal d'entrée.</p><div class="tw" id="sCh"></div></section>
+    <section class="card" aria-labelledby="sl2"><h2 id="sl2">Par priorité contractuelle</h2><p class="cs">Délai d'arrivée sur site comparé au délai du contrat (formule et priorité P1 à P4).</p><div class="tw" id="sPr"></div></section>
+    <section class="card wide" aria-labelledby="sl3"><h2 id="sl3">Référence humaine du journal et simulation</h2><p class="cs">248 tickets traités manuellement (journal fourni) : prise en charge et résolution comparées aux délais contractuels. Puis le dernier rejeu du simulateur, sans IA et avec copilote.</p><div class="kpis" id="sBase" style="margin:6px 0 10px"></div><div class="tw" id="sSim"></div></section>
+  </div>
 
   <form class="filters" id="filters" onsubmit="return false">
     <label>Période<select id="fPer"><option value="7">7 derniers jours</option><option value="28" selected>28 derniers jours</option><option value="0">Tout</option></select></label>
@@ -176,7 +185,7 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
     <p class="cs" id="bancN" style="margin:6px 0 0"></p>
   </section>
 
-  <h2 class="sec">6 · Performance SLA de l'équipe support</h2>
+  <h2 class="sec">6 · Temps de traitement de l'équipe (cas de la console)</h2>
   <section class="kpis" id="kpis" aria-label="Indicateurs clés"></section>
 
   <div class="grid">
@@ -207,14 +216,14 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
 </main>
 <div id="tip" role="tooltip"></div>
 
-<script src="manuels.js?v=2026112801"></script>
 <script type="module">
-import { initBus, derive, STEPS } from "./tickets.js?v=2026112801";
-import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily, getDir, setDir, DIR_DEFAULT, normDir, finance } from "./perf.js?v=2026112801";
-import { mountSwitch } from "./mode-switch.js?v=2026112801";
+import { initBus, derive, STEPS } from "./tickets.js?v=2026112802";
+import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily, getDir, setDir, DIR_DEFAULT, normDir, finance } from "./perf.js?v=2026112802";
+import { mountSwitch } from "./mode-switch.js?v=2026112802";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const TREES = window.TREES || {}, RUB = Object.keys(TREES), rubName = k => (TREES[k] || {}).t || k;
+const FAMS = { CHD: "Chaudière", CF: "Chambre froide", GE: "Groupe électrogène", CTA: "Centrale de traitement d'air", OND: "Onduleur", CMP: "Compresseur", PA: "Porte automatique", PMP: "Pompe" };
+const RUB = Object.keys(FAMS), rubName = k => FAMS[k] || k;
 const fmt = s => s === null || s === undefined ? "–" : s < 60 ? Math.round(s) + " s" : s < 3600 ? Math.floor(s/60) + " min " + String(Math.round(s%60)).padStart(2,"0") : Math.floor(s/3600) + " h " + String(Math.round((s%3600)/60)).padStart(2,"0");
 const fmtM = s => s === null || s === undefined ? "–" : (s/60).toFixed(1).replace(".", ",") + " min";
 const pct = x => x === null || x === undefined ? "–" : Math.round(x*100) + " %";
@@ -231,7 +240,7 @@ function fillSelect(sel, opts, first){ const v = sel.value; sel.innerHTML = `<op
 
 /* ----- données ----- */
 function dataset(){
-  const real = bus ? (() => { const ev = bus.events(); return bus.tickets().map(t => { const d = derive(t, ev); return { ...d, closed: d.cycle_n1_clos, technicien: techOf(d) }; }); })() : [];
+  const real = bus ? (() => { const ev = bus.events(); return bus.tickets().filter(t => String(t.rubrique).startsWith("b2b|")).map(t => { const d = derive(t, ev); return { ...d, rubrique: String(t.rubrique).split("|")[3] || "autre", closed: d.cycle_n1_clos, technicien: String(techOf(d)).split("|")[0] }; }); })() : [];
   const demo = isDemo() && $("fDemo").checked ? demoTickets(RUB.length ? RUB : ["autre"], techList()) : [];
   return [...demo, ...real.filter(t => t.canal === "simulateur" ? $("fSim").checked : $("fPortail").checked)];
 }
@@ -580,6 +589,57 @@ initBus().then(b => {
   bus = b; const s = $("busState"); s.textContent = b.mode === "firestore" ? "Temps réel : Firebase" : "Temps réel : local (ce navigateur)"; s.className = "chip " + (b.mode === "firestore" ? "on" : "off");
   b.onChange(render); render(); loadShared(b);
 });
+</script>
+<script type="module">
+/* Section 0 : SLA du centre de service B2B (console omnicanale), référence humaine du journal, simulation */
+import { initBus } from "./tickets.js?v=2026112802";
+import { loadCase, b2bList, decideAll, fsState, CHANNELS, CASE_CANAL, REPONSE_H, fmtH, esc } from "./fs-b2b.js?v=2026112802";
+const $ = id => document.getElementById(id);
+const pc = x => x === null || x === undefined || !isFinite(x) ? "–" : Math.round(x * 100) + " %";
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const C = await loadCase(), bus = await initBus();
+let DEC = {}, key = "";
+// référence humaine : décisions de l'agent sur les tickets du jeu (priorité et délai contractuel), temps du journal
+const base = await (async () => {
+  const prior = [], rows = [];
+  for (const t of C.D.tickets) { const r = await C.E.decide(t, { prior }); prior.push({ ...r, _t: new Date(t.date_creation).getTime() }); const S = C.D.synthese[t.ticket_id], k = r.contrat && C.D.contrats.find(x => x.contrat_id === r.contrat); const sla = r.sla_h || (r.criticite && k ? C.E.SLA[k.formule][r.criticite] : null);
+    rows.push({ ch: CASE_CANAL[t.canal], pec_h: Number(S.delai_prise_en_charge_min) / 60, res_h: Number(S.delai_total_resolution_h), sla, rep: REPONSE_H[k ? k.formule : ""] || 1, ok: S.diagnostic_humain_conforme === "True", inter: ["DIAGNOSTIC", "ESCALADE_EXPERT"].includes(S.action_attendue) && !!sla }); }
+  return rows;
+})();
+const k = (b, s, em = "", c = "") => `<div class="kpi ${c}"><b>${b}</b><span>${s}</span>${em ? `<em>${em}</em>` : ""}</div>`;
+function renderBase(){
+  const I = base.filter(r => r.inter);
+  $("sBase").innerHTML = k(pc(base.filter(r => r.ok).length / base.length), "actions conformes (humain)", "journal du traitement manuel") + k(fmtH(avg(base.map(r => r.pec_h))), "prise en charge moyenne", `${pc(base.filter(r => r.pec_h <= r.rep).length / base.length)} dans l'objectif de 1re réponse`) +
+    k(pc(I.filter(r => r.res_h <= r.sla).length / I.length), "résolus dans le délai d'intervention", `${I.length} tickets avec intervention (indicateur approché : résolution totale)`) + k(fmtH(avg(I.map(r => r.res_h))), "délai total de résolution moyen", "tickets avec intervention");
+  let sim = null; try { sim = JSON.parse(localStorage.getItem("novalia.sim.b2b") || "null"); } catch {}
+  if (!sim || !sim.rows.length) { $("sSim").innerHTML = `<p class="cs">Aucun rejeu du simulateur dans ce navigateur : <a href="simulateur.html">lancer le simulateur</a>.</p>`; return; }
+  const g = m => { const R = sim.rows.filter(r => r.mode === m); return R.length ? { n: R.length, conf: R.filter(r => r.conforme).length / R.length, sla: R.filter(r => r.sla).length / R.length, pec: avg(R.map(r => r.pec_min)), act: avg(R.map(r => r.actif_min)), cpbt: R.filter(r => r.conforme).length ? R.reduce((a, r) => a + r.cout, 0) / R.filter(r => r.conforme).length : null } : null; };
+  const H = g("sans_ia"), A = g("avec_ia"), f = (x, fn) => x ? fn(x) : "–";
+  $("sSim").innerHTML = `<table><thead><tr><th>Simulation du ${new Date(sim.date).toLocaleString("fr-FR")}</th><th class="n">Tickets</th><th class="n">Actions conformes</th><th class="n">SLA respectés</th><th class="n">Prise en charge</th><th class="n">Temps actif</th><th class="n">Coût main-d'œuvre par décision conforme</th></tr></thead><tbody>
+    ${[["Sans IA (journal)", H], ["Avec copilote", A]].map(([l, x]) => `<tr><td>${l}</td><td class="n">${f(x, x => x.n)}</td><td class="n">${f(x, x => pc(x.conf))}</td><td class="n">${f(x, x => pc(x.sla))}</td><td class="n">${f(x, x => Math.round(x.pec) + " min")}</td><td class="n">${f(x, x => (Math.round(x.act * 10) / 10).toString().replace(".", ",") + " min")}</td><td class="n">${f(x, x => x.cpbt ? x.cpbt.toFixed(2).replace(".", ",") + " €" : "–")}</td></tr>`).join("")}</tbody></table><p class="cs">Hors socle (plateforme et investissement) : voir la section 5 bis et le banc d'essai.</p>`;
+}
+async function renderLive(){
+  const L = b2bList(bus, { sim: $("sScope").value });
+  const kk = L.map(t => t.ticket_id).join(); if (kk !== key) { key = kk; DEC = await decideAll(C, L); }
+  const X = L.map(t => ({ t, d: DEC[t.ticket_id] || {}, f: fsState(t, DEC[t.ticket_id], C) }));
+  const done = X.filter(x => x.f.done), I = done.filter(x => x.f.kind === "intervention"), R = X.filter(x => x.t.prise_en_charge_s !== null);
+  const open = X.filter(x => !x.t.closed), res = X.filter(x => x.t.status === "resolu"), cs = X.filter(x => x.t.csat);
+  $("sInfo").textContent = `${L.length} cas · mesures en temps réel (horloge du simulateur pour les simulations)`;
+  $("sK").innerHTML = k(pc(I.length ? I.filter(x => x.f.state === "respecte").length / I.length : null), "SLA d'intervention respectés", `${I.length} interventions planifiées`, "hero") +
+    k(pc(R.length ? R.filter(x => x.t.prise_en_charge_s / 3600 <= (REPONSE_H[(C.D.contrats.find(c => c.contrat_id === x.d.contrat) || {}).formule] || 1)).length / R.length : null), "1re réponse dans l'objectif", `moyenne ${fmtH(avg(R.map(x => x.t.prise_en_charge_s / 3600)))}`) +
+    k(`${open.length} · ${open.filter(x => x.f.state === "risque").length} · ${open.filter(x => x.f.state === "depasse").length}`, "ouverts · à risque · dépassés") +
+    k(pc(res.length ? res.filter(x => x.f.ftf).length / res.length : null), "résolus en 1re intervention", `${res.length} cas résolus`) +
+    k(pc(X.length ? X.filter(x => x.f.n2).length / X.length : null), "escaladés au niveau 2") +
+    k(fmtH(avg(res.map(x => x.t.duree_totale_s / 3600))), "délai moyen de résolution", "ouverture → clôture de l'OT") +
+    k(X.filter(x => x.d.action === "HORS_CONTRAT" || x.d.couverture === "CAUSE_HORS_CONTRAT").length, "opportunités de devis", "hors contrat ou cause exclue") +
+    k(cs.length ? (avg(cs.map(x => x.t.csat))).toFixed(1).replace(".", ",") + " / 5" : "–", "satisfaction client", `${cs.length} avis`);
+  $("sCh").innerHTML = `<table><thead><tr><th>Canal</th><th class="n">Cas</th><th class="n">Part</th><th class="n">1re réponse moy.</th><th class="n">SLA respectés</th></tr></thead><tbody>${Object.entries(CHANNELS).map(([c, o]) => { const Y = X.filter(x => x.f.ch === c), Yd = Y.filter(x => x.f.done), Yr = Y.filter(x => x.t.prise_en_charge_s !== null);
+    return `<tr><td>${o.i} ${o.l}</td><td class="n">${Y.length}</td><td class="n">${pc(X.length ? Y.length / X.length : null)}</td><td class="n">${fmtH(avg(Yr.map(x => x.t.prise_en_charge_s / 3600)))}</td><td class="n">${pc(Yd.length ? Yd.filter(x => x.f.state === "respecte").length / Yd.length : null)}</td></tr>`; }).join("")}</tbody></table>`;
+  $("sPr").innerHTML = `<table><thead><tr><th>Priorité</th><th class="n">Cas</th><th class="n">Délai du contrat</th><th class="n">Arrivée moyenne</th><th class="n">Respectés</th></tr></thead><tbody>${["P1", "P2", "P3", "P4"].map(p => { const Y = X.filter(x => x.d.criticite === p), Yi = Y.filter(x => x.f.wo);
+    return `<tr><td>${p}</td><td class="n">${Y.length}</td><td class="n">${Y.length ? [...new Set(Y.map(x => x.d.sla_h + " h"))].join(", ") : "–"}</td><td class="n">${fmtH(avg(Yi.map(x => x.f.wo.debut_min / 60)))}</td><td class="n">${pc(Yi.length ? Yi.filter(x => x.f.state === "respecte").length / Yi.length : null)}</td></tr>`; }).join("")}</tbody></table>`;
+}
+$("sScope").onchange = renderLive; bus.onChange(() => renderLive()); addEventListener("storage", e => e.key === "novalia.sim.b2b" && renderBase());
+renderBase(); renderLive(); setInterval(renderLive, 20000);
 </script>
 </body>
 </html>

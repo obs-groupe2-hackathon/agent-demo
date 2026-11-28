@@ -56,12 +56,12 @@ progress{width:220px;height:10px}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112801"></script>
+<script src="nav.js?v=2026112802"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Banc d'essai du cas Orange Business</small></span>
   <span id="iaState" class="chip">IA : vérification…</span>
   <span style="flex:1"></span>
-  <a class="lnk" href="technicien.html">Back-office</a><a class="lnk" href="performance.html">Excellence opérationnelle</a>
+  <a class="lnk" href="console.html">Centre de service</a><a class="lnk" href="performance.html">Excellence opérationnelle</a>
 </div></header>
 <div class="note"><p role="note"><strong>Cas fictif Novalia Services (hackathon du 28/11/2026).</strong> Données du cas : clients, contrats, procédures, historique, télésurveillance, tickets et journal du traitement manuel, toutes fictives.</p></div>
 
@@ -95,9 +95,9 @@ progress{width:220px;height:10px}
 </main>
 
 <script type="module">
-import { createEngine, LIB_ACTION, estTokens } from "./agent-b2b.js?v=2026112801";
-import { callModel } from "./llm.js?v=2026112801";
-import { RELAY_URL } from "./relay-config.js?v=2026112801";
+import { createEngine, LIB_ACTION, estTokens } from "./agent-b2b.js?v=2026112802";
+import { callModel } from "./llm.js?v=2026112802";
+import { RELAY_URL } from "./relay-config.js?v=2026112802";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const eur = (v, d = 2) => v === null || v === undefined || !isFinite(v) ? "–" : v.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }) + " €";
@@ -119,7 +119,7 @@ async function llm(prompt, system = "Tu réponds uniquement en JSON, sans texte 
 }
 
 /* ----- données ----- */
-const dataP = fetch("data/orange/orange.json?v=2026112801").then(r => r.json()).then(d => { D = d; E = createEngine(d); });
+const dataP = fetch("data/orange/orange.json?v=2026112802").then(r => r.json()).then(d => { D = d; E = createEngine(d); });
 checkRelay().then(ok => { relayOK = ok; const s = $("iaState"); s.textContent = ok ? "IA : relais de l'équipe connecté" : "IA : non connectée (agent initial estimé)"; s.className = "chip " + (ok ? "on" : "off"); });
 
 /* ----- référence humaine (journal du traitement manuel fourni) ----- */
