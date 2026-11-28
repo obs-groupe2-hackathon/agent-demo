@@ -128,7 +128,7 @@ dialog.qc::backdrop{background:rgba(0,0,0,.35)}
       <div class="chips" id="chips"></div>
       <input id="q" type="search" placeholder="Rechercher : compte, actif, n° de cas, texte…" aria-label="Recherche plein texte">
       <select id="scope" aria-label="Périmètre"><option value="reel">Cas réels de la démo</option><option value="tous">Réels et simulations</option><option value="simulateur">Simulations seulement</option></select>
-      <p class="hint" id="qCount" aria-live="polite"></p>
+      <div class="row" style="margin-top:4px;justify-content:space-between"><p class="hint" id="qCount" aria-live="polite" style="margin:0"></p><button class="btn" type="button" id="resetF" style="padding:3px 10px;font-weight:600">Réinitialiser les filtres</button></div>
     </div>
     <div class="ql" id="ql"></div>
   </aside>
@@ -181,6 +181,7 @@ const safe = f => { try { return f(); } catch (e) { console.error(e); const b = 
   if (P.get("case")) { cur = P.get("case"); $("scope").value = "tous"; view = "actifs"; }
   document.querySelectorAll("[data-inj]").forEach(b => { const ch = b.dataset.inj; b.innerHTML = CHANNELS[ch].i + { telephone: "Appel entrant", email: "E-mail entrant", portail: "Demande portail", appli: "Appli technicien" }[ch]; b.onclick = () => ch === "telephone" ? openCall(null) : injectNext(ch); });
   $("nextBtn").onclick = () => takeNext();
+  $("resetF").onclick = () => { qF = null; view = "actifs"; chF.clear(); $("q").value = ""; $("scope").value = SIM ? "simulateur" : "reel"; render(); };
   bus = await initBus(); bus.onChange(() => refresh());
   fetch(RELAY_URL.replace(/\/+$/, "") + "/v1/sante").then(r => r.json()).then(j => relayOK = !!j.cle_configuree).catch(() => {});
   ["q", "scope"].forEach(id => $(id).addEventListener("input", () => render()));
@@ -301,7 +302,9 @@ function renderQueue(){
   if (q) L = L.filter(({ t, f }) => [t.ticket_id, t.cas_id, t.client_prenom, t.client_nom, t.contexte, t.sujet, f.eqId, f.eq && f.eq.libelle_local, f.eq && f.eq.modele, ...t.events.filter(e => e.type === "message").map(e => e.texte)].join(" ").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().includes(q));
   const rank = x => x.t.closed ? 9 : x.f.live ? -1 : { depasse: 0, risque: 1, ok: 2 }[x.f.state] ?? 3;
   L.sort((a, b) => rank(a) - rank(b) || (a.d.criticite || "P9").localeCompare(b.d.criticite || "P9") || a.f.remaining - b.f.remaining);
-  $("qCount").textContent = `${L.length} cas`;
+  const act = [qF && "file « " + QLBL[qF] + " »", view !== "actifs" && "vue « " + (VIEWS.find(v => v[0] === view) || [, view])[1] + " »", chF.size && "canal", q && "recherche", $("scope").value !== (SIM ? "simulateur" : "reel") && "périmètre"].filter(Boolean);
+  $("qCount").textContent = `${L.length} cas${act.length ? " · filtres : " + act.join(", ") : ""}`;
+  $("resetF").hidden = !act.length;
   $("ql").innerHTML = L.length ? L.map(({ t, f, d }) => `<button type="button" class="qi ${(d.criticite || "").toLowerCase()}" data-id="${t.ticket_id}" aria-current="${cur === t.ticket_id}">
       <span class="l1"><span class="ch" title="${esc(CHANNELS[f.ch] ? CHANNELS[f.ch].l : "")}">${CHANNELS[f.ch] ? CHANNELS[f.ch].i : ""}</span>${d.criticite ? `<span class="pr ${d.criticite}">${d.criticite}</span>` : ""}<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((t.contexte || "").split(" · ")[0])}</span></span>
       <span class="l2">${esc(CHANNELS[f.ch] ? CHANNELS[f.ch].l : "")} · ${esc(t.ticket_id)} · ${f.eq ? esc(FAM[f.eq.famille] + " · " + f.eq.libelle_local) : "actif à identifier"}</span>
