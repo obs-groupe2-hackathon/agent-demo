@@ -34,7 +34,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-top:1px so
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112803"></script>
+<script src="nav.js?v=2026112804"></script>
 <header><div class="in">
   <h1>Simulateur du centre de service</h1>
   <label>Mode<select id="mode"><option value="compare">Rejouer : sans IA puis avec IA</option><option value="sans_ia">Rejouer : sans IA (journal humain)</option><option value="avec_ia">Rejouer : avec copilote IA</option><option value="humain">Technicien humain (coéquipier en direct)</option></select></label>
@@ -76,7 +76,7 @@ fP.addEventListener("load", () => { if (RUN) setClock(true); fit(); });
 function fit(){ [["vpP", fP, 1180], ["vpC", fC, 1500]].forEach(([v, f, w]) => { const el = $(v), k = el.clientWidth / w; f.style.width = w + "px"; f.style.height = el.clientHeight / k + "px"; f.style.transform = `scale(${k})`; }); }
 addEventListener("resize", fit); fit();
 const status = t => $("status").textContent = t;
-(async () => { D = await fetch("data/orange/orange.json?v=2026112803").then(r => r.json()); })();
+(async () => { D = await fetch("data/orange/orange.json?v=2026112804").then(r => r.json()); })();
 const taux = id => { const o = D.operateurs.find(x => x.user_id === id); return o ? Number(o.taux_horaire_charge_eur) : 35; };
 const N2MIN = 6.4;
 

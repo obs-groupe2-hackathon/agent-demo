@@ -3,8 +3,8 @@
    Compte (client) → contact → site → actif (équipement) → contrat et annexe (droits) → cas (ticket) → ordre de travail.
    Rien de nouveau dans Firestore : le canal, l'actif et la famille sont codés dans « rubrique » (b2b|canal|EQ|famille),
    l'ordre de travail dans des événements « etape » (ot_planifie, sur_site, cloture). Données du cas : fictives. */
-import { derive, clock } from "./tickets.js?v=2026112803";
-import { createEngine, LIB_ACTION, ACTIONS, norm } from "./agent-b2b.js?v=2026112803";
+import { derive, clock } from "./tickets.js?v=2026112804";
+import { createEngine, LIB_ACTION, ACTIONS, norm } from "./agent-b2b.js?v=2026112804";
 export { LIB_ACTION, ACTIONS, norm };
 
 const ICON = {
@@ -40,7 +40,7 @@ export const isoLocal = ms => { const d = new Date(ms), p = n => String(n).padSt
 
 let CASE = null;
 export function loadCase() {
-  if (!CASE) CASE = fetch("data/orange/orange.json?v=2026112803").then(r => r.json()).then(D => {
+  if (!CASE) CASE = fetch("data/orange/orange.json?v=2026112804").then(r => r.json()).then(D => {
     const E = createEngine(D);
     const contact = Object.fromEntries(D.contacts.map(c => [c.contact_id, c]));
     const interne = Object.fromEntries(D.internes.map(u => [u.user_id, u]));
@@ -199,7 +199,8 @@ const done = (t, k) => (t.events || []).some(e => e.type === "etape" && e.valeur
 const firstT = (t, f) => { const e = (t.events || []).find(f); return e ? e.t_ms : null; };
 export function bpfCase(t, f, d = {}) {
   const ev = t.events || [], techMsg = ev.some(e => e.type === "message" && (e.auteur === "technicien" || e.auteur === "ia"));
-  const decided = done(t, "diagnostic") || ["attente_client", "escalade", "qualifie", "resolu"].includes(t.status);
+  // décision acquise : cas qualifié ou résolu, ou diagnostic posé hors attente du client et hors validation N2
+  const decided = ["qualifie", "resolu"].includes(t.status) || (done(t, "diagnostic") && !["escalade", "attente_client"].includes(t.status));
   const interv = f.needsWO || !!f.wo;
   const S = [
     { k: "reception", t: "Réception", items: [{ t: "Canal identifié : " + ({ email: "e-mail", telephone: "téléphone", portail: "portail", appli: "appli technicien" }[f.ch] || "?"), ok: !!f.ch }, { t: "Rangé dans une file d'attente", ok: !!f.file || t.closed }, { t: "Pris en charge, 1re réponse au client", ok: techMsg }], ok: techMsg || t.status !== "nouveau" },

@@ -1,7 +1,7 @@
 /* Indicateurs de performance de l'équipe support (SLA) : regroupements par technicien, catégorie, jour, phase.
    + Historique FICTIF de démonstration (mode démo uniquement) : tickets synthétiques générés ici, jamais enregistrés.
    Les durées, l'adoption de l'IA et les écarts entre techniciens sont des HYPOTHÈSES de démonstration. */
-import { STEPS } from "./tickets.js?v=2026112803";
+import { STEPS } from "./tickets.js?v=2026112804";
 
 const safe = (f, d) => { try { return f(); } catch { return d; } };
 export const MODE_KEY = "novalia.mode";

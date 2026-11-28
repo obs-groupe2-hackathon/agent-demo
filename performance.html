@@ -52,8 +52,16 @@ details{margin-top:6px;font-size:13px}details summary{cursor:pointer;color:var(-
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}thead th{border-top:0;color:var(--mut);font-weight:600}
+.wfp{display:flex;gap:4px;align-items:stretch;margin:6px 0 4px;overflow-x:auto}
+.wfp button{flex:1;min-width:120px;border:0;cursor:pointer;background:#F1EEEA;color:#161616;padding:10px 18px 10px 22px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);text-align:left;font:inherit}
+.wfp button:first-child{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);padding-left:14px}
+.wfp button b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}.wfp button span{display:block;font-size:12.5px}.wfp button em{display:block;font-style:normal;font-size:12px;color:#575350}
+.wfp button.on{outline:3px solid #1F6FEB;outline-offset:-3px}.wfp button.z{opacity:.55}
+.wfp.c button{background:var(--c,#F1EEEA)}
+.wfs{display:flex;gap:4px;margin:0 0 8px}.wfs div{flex:1;min-width:120px;display:flex;flex-wrap:wrap;gap:4px;padding:0 6px}.wfs span{font-size:11.5px;border-radius:999px;padding:1px 8px;background:#fff;border:1px solid var(--line);white-space:nowrap}
+.wfbar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 10px;background:#EEE}.wfbar i{display:block;height:100%}
 .tw{overflow:auto}
-#pT td,#pT th,#pW td,#pW th,#sQ td,#sQ th,#sCh td,#sPr td{text-align:left}#pT .n,#pW .n,#sQ .n,#sCh .n,#sPr .n{text-align:right}
+#wfList td,#wfList th,#pT td,#pT th,#pW td,#pW th,#sQ td,#sQ th,#sCh td,#sPr td{text-align:left}#pT .n,#pW .n,#sQ .n,#sCh .n,#sPr .n{text-align:right}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
 .pill.ok{color:var(--ok);background:var(--ok-l)}.pill.warn{color:var(--warn);background:var(--warn-l)}.pill.bad{color:var(--bad);background:var(--bad-l)}.pill.na{color:var(--mut);background:#F1EEEA}
 .mini{display:inline-block;width:70px;height:6px;border-radius:3px;background:var(--grid);vertical-align:middle;margin-right:6px;position:relative;overflow:hidden}
@@ -91,7 +99,7 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112803"></script>
+<script src="nav.js?v=2026112804"></script>
 <header class="top"><div class="in">
   <span class="brand">Novalia <small>Pilotage de l'excellence opérationnelle</small></span>
   <span id="swHost"></span>
@@ -106,6 +114,19 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
 <main>
   <h1>Tableau du directeur de l'excellence opérationnelle</h1>
   <p class="sub">Pilotage du centre de service B2B : SLA contractuels, canaux, interventions, puis paramètres de coûts, création de valeur, DMAIC, satisfaction et temps de traitement. Mise à jour en direct.</p>
+
+  <h2 class="sec">Workflow des cas et des ordres de travail</h2>
+  <form class="filters" id="wfF" onsubmit="return false" style="margin-bottom:10px">
+    <label>Cas<select id="wfS"><option value="reel">Démo réelle</option><option value="simulateur">Simulations</option><option value="tous">Tous</option></select></label>
+    <label>Période de création<select id="wfP"><option value="0">Tout</option><option value="1">24 dernières heures</option><option value="7">7 derniers jours</option></select></label>
+    <label>Canal<select id="wfC"><option value="">Tous</option><option value="email">E-mail</option><option value="telephone">Téléphone</option><option value="portail">Portail client</option><option value="appli">Appli technicien</option></select></label>
+    <label>Priorité<select id="wfR"><option value="">Toutes</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select></label>
+    <label>Famille<select id="wfA"><option value="">Toutes</option></select></label>
+    <label class="chk"><input type="checkbox" id="wfK" checked> Inclure les cas clos</label>
+  </form>
+  <section class="card wf" aria-labelledby="wf1"><h2 id="wf1">Cas par étape du processus</h2><p class="cs">Nombre de cas à chaque étape, part du total et temps moyen passé dans l'étape en cours. Cliquez une étape pour voir les cas.</p><div id="wfCase"></div>
+    <h2 style="margin-top:16px">Ordres de travail par état</h2><p class="cs">Interventions demandées par les diagnostics, de la planification à la clôture.</p><div id="wfWO"></div>
+    <div id="wfList"></div></section>
 
   <h2 class="sec">0 · Pilotage SLA du centre de service</h2>
   <div class="filters" style="margin-bottom:10px"><label>Cas de la console<select id="sScope"><option value="reel">Cas réels de la démo</option><option value="simulateur">Simulations</option><option value="tous">Tous</option></select></label><span class="cs" id="sInfo" style="align-self:center"></span></div>
@@ -236,9 +257,9 @@ table.ed tr.auto td{background:#F1FBF7;font-size:12.5px;color:var(--mut)}
 <div id="tip" role="tooltip"></div>
 
 <script type="module">
-import { initBus, derive, STEPS } from "./tickets.js?v=2026112803";
-import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily, getDir, setDir, DIR_DEFAULT, normDir, finance } from "./perf.js?v=2026112803";
-import { mountSwitch } from "./mode-switch.js?v=2026112803";
+import { initBus, derive, STEPS } from "./tickets.js?v=2026112804";
+import { isDemo, techList, getSLA, setSLA, techOf, demoTickets, stats, groupBy, phaseStats, daily, getDir, setDir, DIR_DEFAULT, normDir, finance } from "./perf.js?v=2026112804";
+import { mountSwitch } from "./mode-switch.js?v=2026112804";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const FAMS = { CHD: "Chaudière", CF: "Chambre froide", GE: "Groupe électrogène", CTA: "Centrale de traitement d'air", OND: "Onduleur", CMP: "Compresseur", PA: "Porte automatique", PMP: "Pompe" };
@@ -611,8 +632,8 @@ initBus().then(b => {
 </script>
 <script type="module">
 /* Section 0 : SLA du centre de service B2B (console omnicanale), référence humaine du journal, simulation */
-import { initBus } from "./tickets.js?v=2026112803";
-import { loadCase, b2bList, decideAll, fsState, CHANNELS, CASE_CANAL, REPONSE_H, fmtH, esc, QUEUES } from "./fs-b2b.js?v=2026112803";
+import { initBus } from "./tickets.js?v=2026112804";
+import { loadCase, b2bList, decideAll, fsState, CHANNELS, CASE_CANAL, REPONSE_H, fmtH, esc, QUEUES } from "./fs-b2b.js?v=2026112804";
 const $ = id => document.getElementById(id);
 const pc = x => x === null || x === undefined || !isFinite(x) ? "–" : Math.round(x * 100) + " %";
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -665,7 +686,7 @@ renderBase(); renderLive(); setInterval(renderLive, 20000);
 </script>
 <script type="module">
 /* Section 7 : fiabilité par équipement similaire et vieillissement du parc (GMAO, télésurveillance, référentiel du cas) */
-import { loadCase, FAM, esc } from "./fs-b2b.js?v=2026112803";
+import { loadCase, FAM, esc } from "./fs-b2b.js?v=2026112804";
 const $ = id => document.getElementById(id);
 const C = await loadCase(), D = C.D, DAY = 86400000, YR = 365.25 * DAY;
 const REF = Math.max(...D.interventions.map(r => Date.parse(r[2])));          // date de référence : dernière donnée GMAO
@@ -718,6 +739,42 @@ function render(){
 }
 $("pf").addEventListener("input", render); render();
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 200); });
+</script>
+<script type="module">
+/* Workflow : cas par étape du processus et ordres de travail par état, avec filtres */
+import { initBus, clock } from "./tickets.js?v=2026112804";
+import { loadCase, b2bList, decideAll, fsState, bpfCase, bpfWO, FAM, CHANNELS, QLBL, esc, fmtH } from "./fs-b2b.js?v=2026112804";
+const $ = id => document.getElementById(id);
+const C = await loadCase(), bus = await initBus();
+$("wfA").innerHTML += Object.entries(FAM).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+let DEC = {}, key = "", sel = null;
+const CS = [["reception", "Réception", "#FCEBDB"], ["qualif", "Qualification", "#FDF0D5"], ["decision", "Décision", "#E8F3FC"], ["interv", "Intervention", "#DEECF9"], ["cloture", "Clos", "#DFF6DD"]];
+const WS = [["Non planifié", "#FFF4CE"], ["Planifié", "#DEECF9"], ["En route", "#FCE4CF"], ["Sur site", "#F9D7B5"], ["Terminé", "#DFF6DD"]];
+async function render(){
+  const all = b2bList(bus, { sim: $("wfS").value }), k = all.map(t => t.ticket_id).join();
+  if (k !== key) { key = k; DEC = await decideAll(C, all); }
+  const per = Number($("wfP").value), since = per ? clock() - per * 864e5 : 0;
+  const X = all.map(t => { const d = DEC[t.ticket_id] || {}, f = fsState(t, d, C), B = bpfCase(t, f, d); return { t, d, f, B, st: t.closed ? "cloture" : B.stages[B.cur].k }; })
+    .filter(x => x.t.t_ms >= since && (!$("wfC").value || x.f.ch === $("wfC").value) && (!$("wfR").value || x.d.criticite === $("wfR").value) && (!$("wfA").value || (x.f.eq && x.f.eq.famille === $("wfA").value)) && ($("wfK").checked || !x.t.closed));
+  const n = X.length || 1, now = clock();
+  const ageOf = x => { const s = x.B.stages[x.B.cur]; return s && s.since ? Math.max(0, (now - s.since) * (x.t.vitesse || 1) / 3600000) : null; };
+  const avg = a => a.length ? a.reduce((p, q) => p + q, 0) / a.length : null;
+  $("wfCase").innerHTML = `<div class="wfbar" aria-hidden="true">${CS.map(([c, , col]) => `<i style="width:${X.filter(x => x.st === c).length / n * 100}%;background:${col === "#DFF6DD" ? "#8CCB8C" : col === "#DEECF9" ? "#7FB2E0" : col === "#E8F3FC" ? "#A9CDEB" : col === "#FDF0D5" ? "#F2C46B" : "#F0A46A"}"></i>`).join("")}</div>
+    <div class="wfp c">${CS.map(([c, l, col]) => { const Y = X.filter(x => x.st === c), a = c === "cloture" ? null : avg(Y.map(ageOf).filter(v => v !== null));
+      return `<button type="button" data-wf="c:${c}" class="${sel === "c:" + c ? "on" : ""} ${Y.length ? "" : "z"}" style="--c:${col}"><span>${l}</span><b>${Y.length}</b><em>${Math.round(Y.length / n * 100)} %${a !== null ? " · depuis " + fmtH(a) + " en moy." : ""}</em></button>`; }).join("")}</div>
+    <div class="wfs">${CS.map(([c]) => { const Y = X.filter(x => x.st === c), g = {}; Y.forEach(x => { const l = c === "cloture" ? (x.t.status === "resolu" ? "résolus" : "sans intervention") : c === "decision" ? (x.t.status === "attente_client" ? "attente client" : x.t.status === "escalade" ? "niveau 2" : "à décider") : c === "interv" ? (x.f.wo ? "OT planifié" : "OT à planifier") : (QLBL[x.f.file] || "–"); g[l] = (g[l] || 0) + 1; });
+      return `<div>${Object.entries(g).map(([l, v]) => `<span>${esc(l)} : ${v}</span>`).join("")}</div>`; }).join("")}</div>`;
+  const O = X.filter(x => x.f.wo || x.f.needsWO).map(x => ({ ...x, w: bpfWO(x.t, x.f).label }));
+  const no = O.length || 1;
+  $("wfWO").innerHTML = `<div class="wfp c">${WS.map(([l, col]) => { const Y = O.filter(x => x.w === l); return `<button type="button" data-wf="w:${l}" class="${sel === "w:" + l ? "on" : ""} ${Y.length ? "" : "z"}" style="--c:${col}"><span>${l}</span><b>${Y.length}</b><em>${Math.round(Y.length / no * 100)} %${l !== "Terminé" && Y.filter(x => x.f.state === "depasse" || x.f.state === "non_respecte").length ? " · " + Y.filter(x => x.f.state === "depasse" || x.f.state === "non_respecte").length + " hors SLA" : ""}</em></button>`; }).join("")}</div>`;
+  // liste de l'étape sélectionnée
+  const L = !sel ? [] : sel.startsWith("c:") ? X.filter(x => x.st === sel.slice(2)) : O.filter(x => x.w === sel.slice(2));
+  $("wfList").innerHTML = sel ? `<h3 style="font-size:14px;margin:12px 0 4px">${L.length} ${sel.startsWith("c:") ? "cas à l'étape « " + CS.find(c => c[0] === sel.slice(2))[1] + " »" : "ordre(s) de travail « " + sel.slice(2) + " »"} <button type="button" id="wfX" style="border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 8px;cursor:pointer;font-size:12.5px">Fermer</button></h3>
+    <div class="tw"><table><thead><tr><th>Cas</th><th>Compte</th><th>Canal</th><th>Priorité</th><th>Statut</th><th>Étape suivante</th><th>SLA</th><th>Ouvert le</th></tr></thead><tbody>${L.map(x => `<tr><td><a href="console.html?case=${x.t.ticket_id}">${esc(x.t.ticket_id)}</a></td><td>${esc((x.t.contexte || "").split(" · ")[0])}</td><td>${esc(CHANNELS[x.f.ch] ? CHANNELS[x.f.ch].l : "")}</td><td>${esc(x.d.criticite || "")}</td><td>${esc(x.f.label)}</td><td>${esc(x.B.next)}</td><td>${esc({ ok: "dans les délais", risque: "à risque", depasse: "dépassé", respecte: "respecté", non_respecte: "non respecté" }[x.f.state])}</td><td>${new Date(x.t.t_ms).toLocaleString("fr-FR")}</td></tr>`).join("") || '<tr><td colspan="8">Aucun cas.</td></tr>'}</tbody></table></div>` : `<p class="cs" style="margin-top:8px">${X.length} cas · ${O.length} ordres de travail avec les filtres choisis.</p>`;
+  document.querySelectorAll("[data-wf]").forEach(b => b.onclick = () => { sel = sel === b.dataset.wf ? null : b.dataset.wf; render(); });
+  if ($("wfX")) $("wfX").onclick = () => { sel = null; render(); };
+}
+$("wfF").addEventListener("input", render); bus.onChange(() => render()); render(); setInterval(render, 30000);
 </script>
 </body>
 </html>
