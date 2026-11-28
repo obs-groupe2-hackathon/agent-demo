@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="🧪 Novalia : banc d'essai humain / agent initial / agent optimisé sur les données du cas Orange Business">
+<meta property="og:description" content="Même jeu de tickets pour l'humain et l'agent : action conforme, tokens, coût complet par diagnostic validé (CpBT).">
+<meta property="og:image" content="https://obs-groupe2-hackathon.github.io/agent-demo/media/novalia-demo-v2-poster.jpg">
+<title>Banc d'essai du cas Orange Business · Novalia Assist</title>
+<style>
+/* Banc d'essai du cas Orange Business (28/11/2026) : le même jeu de tickets pour la référence humaine (journal du
+   traitement manuel fourni), l'agent initial (tout le contexte au modèle) et l'agent optimisé (règles PROC-GEN-00,
+   droits et contrat avant l'IA, cache, modèle ciblé et borné). Données du cas : fictives. */
+:root{--acc:#FF7900;--acc-d:#A33D00;--bg:#F4F2EF;--card:#fff;--line:#DAD5CF;--grid:#ECE8E3;--tx:#161616;--mut:#575350;
+  --hum:#D9730D;--ini:#1baf7a;--opt:#5B3FB0;--ok:#1B7F4B;--ok-l:#E8F5EE;--bad:#B42318;--bad-l:#FDECEA;--warn:#8A5A00;--warn-l:#FFF4DC}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}:focus-visible{outline:3px solid #1F6FEB;outline-offset:2px}
+header.top{background:#111;color:#fff;border-bottom:4px solid var(--acc)}
+.top .in{max-width:1360px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.05rem}.brand small{font-weight:500;opacity:.8;margin-left:6px}
+.chip{display:inline-block;font-size:12px;border-radius:999px;padding:3px 10px;border:1px solid #666;color:#ddd}.chip.on{border-color:#4CC38A;color:#4CC38A}.chip.off{border-color:#FFB070;color:#FFB070}
+.top a.lnk{color:#fff;border:1.5px solid rgba(255,255,255,.7);border-radius:999px;padding:7px 14px;font-weight:600;text-decoration:none}
+.note{background:var(--acc);color:#000;font-size:.88rem}.note p{max-width:1360px;margin:0 auto;padding:6px 18px}
+main{max-width:1360px;margin:0 auto;padding:14px 18px 40px}
+h1{font-size:1.5rem;margin:4px 0 2px}.sub{color:var(--mut);margin:0 0 12px}
+h2.sec{font-size:1.15rem;margin:22px 0 10px;padding-left:10px;border-left:4px solid var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px}
+.bar label{display:flex;flex-direction:column;font-size:12.5px;color:var(--mut);gap:2px}
+.bar select,.bar input{border:1.5px solid var(--line);border-radius:9px;padding:5px 8px;min-height:36px;background:#fff;color:var(--tx)}.bar input[type=number]{width:84px}
+.btn{font-weight:700;border-radius:999px;padding:8px 16px;border:2px solid var(--acc);cursor:pointer;min-height:40px}.btn.p{background:var(--acc);color:#000}.btn.s{background:#fff;color:var(--acc-d)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;border-top:5px solid var(--c)}
+.col h3{margin:0 0 2px;font-size:16px}.col .d{font-size:12.5px;color:var(--mut);margin:0 0 8px}
+.col dl{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:0;font-size:14px}.col dt{color:var(--mut)}.col dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.col dd.big{font-size:22px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.card.wide{grid-column:1 / -1}
+.card h2{font-size:16px;margin:0}.card .cs{font-size:13px;color:var(--mut);margin:2px 0 8px}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{font-family:inherit}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{border-top:0;color:var(--mut);font-weight:600;position:sticky;top:0;background:#fff}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw{max-height:560px;overflow:auto}
+tr.sel td{background:#FFF8EC}tbody tr{cursor:pointer}tbody tr:hover td{background:#FAF8F5}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--bad);font-weight:700}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:#F1EEEA;white-space:nowrap}
+.trace{list-style:none;margin:0;padding:0;font-size:13.5px}.trace li{padding:6px 0 6px 26px;border-top:1px solid var(--grid);position:relative}
+.trace li::before{content:"✓";position:absolute;left:4px;top:6px;color:var(--ok);font-weight:700}.trace li.no::before{content:"→";color:var(--warn)}
+.trace b{display:inline-block;min-width:74px}
+.res{background:#111;color:#fff;border-radius:12px;padding:10px 12px;margin:8px 0}.res b{color:var(--acc)}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--mut);margin:4px 0 6px}.leg span{display:inline-flex;align-items:center;gap:5px}.leg i{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.hyp{font-size:12px;color:var(--mut);margin-top:14px}
+progress{width:220px;height:10px}
+@media(max-width:1000px){.kpis,.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<script src="nav.js?v=2026112801"></script>
+<header class="top"><div class="in">
+  <span class="brand">Novalia <small>Banc d'essai du cas Orange Business</small></span>
+  <span id="iaState" class="chip">IA : vérification…</span>
+  <span style="flex:1"></span>
+  <a class="lnk" href="technicien.html">Back-office</a><a class="lnk" href="performance.html">Excellence opérationnelle</a>
+</div></header>
+<div class="note"><p role="note"><strong>Cas fictif Novalia Services (hackathon du 28/11/2026).</strong> Données du cas : clients, contrats, procédures, historique, télésurveillance, tickets et journal du traitement manuel, toutes fictives.</p></div>
+
+<main>
+  <h1>Humain, agent initial, agent optimisé : le même jeu de tickets</h1>
+  <p class="sub">Chaque ticket du cas est traité trois fois. L'action retenue est comparée à l'action attendue (DIAGNOSTIC, DEMANDE_PRECISION, ESCALADE_EXPERT, HORS_CONTRAT, DOUBLON, REFUS_DROITS). Indicateur central : le coût complet par diagnostic validé (CpBT).</p>
+
+  <form class="bar" id="bar" onsubmit="return false">
+    <label>Jeu de tickets<select id="jeu"><option value="validation" selected>Validation (74 tickets)</option><option value="dev">Développement (174)</option><option value="tous">Tous (248)</option></select></label>
+    <label>Agent initial : tickets envoyés au modèle<input type="number" id="nIni" min="0" max="248" value="10"></label>
+    <label>Contrôle humain par décision de l'agent (min)<input type="number" id="ctrl" min="0" max="30" step="0.5" value="2"></label>
+    <label>Socle et run (€ / mois)<input type="number" id="socle" min="0" step="100" value="3000"></label>
+    <label>Investissement amorti sur 12 mois (€)<input type="number" id="inv" min="0" step="1000" value="30000"></label>
+    <label>Volume (tickets / mois)<input type="number" id="vol" min="1" step="10" value="146"></label>
+    <button class="btn p" id="run" type="button">Lancer le banc d'essai</button>
+    <button class="btn s" id="csv" type="button" disabled>Exporter en CSV</button>
+    <progress id="prog" value="0" max="1" hidden></progress>
+  </form>
+
+  <section class="kpis" id="kpis" aria-label="Résultats par traitement"></section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="g1"><h2 id="g1">Coût complet par diagnostic validé (CpBT)</h2><p class="cs">Main-d'œuvre, tokens, contrôle humain et socle amorti, divisés par les décisions conformes. Échecs compris.</p>
+      <div class="leg"><span><i style="--c:var(--hum)"></i>Humain</span><span><i style="--c:var(--ini)"></i>Agent initial</span><span><i style="--c:var(--opt)"></i>Agent optimisé</span></div><div id="chCpbt"></div></section>
+    <section class="card" aria-labelledby="g2"><h2 id="g2">Tokens par décision</h2><p class="cs">Entrée + sortie, moyenne par ticket traité. L'agent optimisé n'appelle le modèle que si une règle ne conclut pas.</p><div id="chTok"></div></section>
+    <section class="card" aria-labelledby="g3"><h2 id="g3">Seuil de rentabilité de l'agent optimisé</h2><p class="cs">CpBT selon le volume mensuel : le socle (run + investissement amorti) se répartit sur les tickets.</p><div id="chVol"></div></section>
+    <section class="card" aria-labelledby="g4"><h2 id="g4">Traçabilité d'une décision</h2><p class="cs">Cliquez une ligne du tableau : les étapes PROC-GEN-00 suivies par l'agent optimisé et les sources citées.</p><div id="detail"><p class="cs">Lancez le banc d'essai, puis choisissez un ticket.</p></div></section>
+    <section class="card wide" aria-labelledby="g5"><h2 id="g5">Ticket par ticket</h2><p class="cs" id="tCount"></p><div class="tw" id="tbl"></div></section>
+  </div>
+  <p class="hyp" id="hyp"></p>
+</main>
+
+<script type="module">
+import { createEngine, LIB_ACTION, estTokens } from "./agent-b2b.js?v=2026112801";
+import { callModel } from "./llm.js?v=2026112801";
+import { RELAY_URL } from "./relay-config.js?v=2026112801";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur = (v, d = 2) => v === null || v === undefined || !isFinite(v) ? "–" : v.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }) + " €";
+const pct = x => x === null || !isFinite(x) ? "–" : (x * 100).toFixed(1).replace(".", ",") + " %";
+const nf = (x, d = 0) => x === null || !isFinite(x) ? "–" : x.toLocaleString("fr-FR", { maximumFractionDigits: d });
+const PRICE_IN = 0.075, PRICE_OUT = 0.30, USD = 0.92;     // Groq gpt-oss-20b, $ par million de tokens ; 1 $ = 0,92 € (hypothèse)
+const tokEur = (i, o) => (i * PRICE_IN + o * PRICE_OUT) / 1e6 * USD;
+let D = null, E = null, RES = [], sel = null, relayOK = false;
+
+/* ----- IA : relais de l'équipe ----- */
+const cfg = { provider: "equipe", model: "", key: "" };
+async function checkRelay(){
+  if (!RELAY_URL) return false;
+  try { const j = await fetch(RELAY_URL.replace(/\/+$/, "") + "/v1/sante").then(r => r.json()); return !!j.cle_configuree; } catch { return false; }
+}
+async function llm(prompt, system = "Tu réponds uniquement en JSON, sans texte autour.") {
+  const r = await callModel(cfg, system, [{ role: "user", content: prompt }], fetch, { reasoningLow: true });
+  return { texte: r.text, tokensIn: r.tokensIn, tokensOut: r.tokensOut, ms: r.latencyMs };
+}
+
+/* ----- données ----- */
+const dataP = fetch("data/orange/orange.json?v=2026112801").then(r => r.json()).then(d => { D = d; E = createEngine(d); });
+checkRelay().then(ok => { relayOK = ok; const s = $("iaState"); s.textContent = ok ? "IA : relais de l'équipe connecté" : "IA : non connectée (agent initial estimé)"; s.className = "chip " + (ok ? "on" : "off"); });
+
+/* ----- référence humaine (journal du traitement manuel fourni) ----- */
+function humain(t){
+  const S = D.synthese[t.ticket_id];
+  return { action: S.action_humaine, ok: S.diagnostic_humain_conforme === "True", min: Number(S.temps_actif_total_min), eur: Number(S.cout_main_oeuvre_eur), reprise: S.erreur_detectee_et_reprise === "True", etapes: Number(S.nb_etapes), outils: Number(S.nb_outils_consultes) };
+}
+
+/* ----- lancement ----- */
+$("run").onclick = async () => {
+  $("run").disabled = true; await dataP;
+  const jeu = $("jeu").value, nIni = Math.max(0, Number($("nIni").value) || 0);
+  const list = D.tickets.filter(t => jeu === "tous" || t.jeu === jeu);
+  const prog = $("prog"); prog.hidden = false; prog.max = list.length; prog.value = 0;
+  const prior = []; RES = [];
+  // l'ordre chronologique de tous les tickets sert aux doublons, même si seul un jeu est affiché
+  const all = D.tickets, keep = new Set(list.map(t => t.ticket_id));
+  let iniDone = 0;
+  for (const t of all) {
+    const t0 = performance.now();
+    const o = await E.decide(t, { prior, llm: relayOK ? (p => llm(p)) : null, budgetAppels: 1 });
+    const ms = performance.now() - t0;
+    prior.push({ ...o, _t: new Date(t.date_creation).getTime() });
+    if (!keep.has(t.ticket_id)) continue;
+    const S = D.synthese[t.ticket_id];
+    const pI = E.promptInitial(t), estIn = estTokens(pI);
+    let ini = { estime: true, tokensIn: estIn, tokensOut: 80, action: null, ok: null, ms: null };
+    if (relayOK && iniDone < nIni) {
+      try { const r = await llm(pI); const j = JSON.parse((/\{[\s\S]*\}/.exec(r.texte) || ["{}"])[0]); ini = { estime: false, tokensIn: r.tokensIn || estIn, tokensOut: r.tokensOut || 0, action: String(j.action || "").toUpperCase(), ms: r.ms }; ini.ok = ini.action === S.action_attendue; }
+      catch (e) { ini.err = e.message; }
+      iniDone++; await new Promise(r => setTimeout(r, 3200)); // limite du relais : 20 appels par minute
+    }
+    RES.push({ t, S, attendu: S.action_attendue, hum: humain(t), opt: { ...o, ok: o.action === S.action_attendue, ms }, ini });
+    prog.value = RES.length; if (RES.length % 10 === 0) render();
+  }
+  prog.hidden = true; $("run").disabled = false; $("csv").disabled = false; render();
+  try { localStorage.setItem("novalia.banc", JSON.stringify(summary())); } catch {}
+};
+["ctrl", "socle", "inv", "vol"].forEach(id => $(id).addEventListener("input", () => RES.length && render()));
+
+/* ----- indicateurs ----- */
+const rateN2 = () => { const o = (D && D.operateurs) || []; const t = o.filter(x => x.profil === "TECHNICIEN").map(x => Number(x.taux_horaire_charge_eur)); return t.length ? t.reduce((a, b) => a + b, 0) / t.length : 40; };
+const rateSup = () => { const o = (D && D.operateurs) || []; const t = o.filter(x => x.profil === "SUPPORT").map(x => Number(x.taux_horaire_charge_eur)); return t.length ? t.reduce((a, b) => a + b, 0) / t.length : 30; };
+function socleParTicket(vol){ return (Number($("socle").value) + Number($("inv").value) / 12) / Math.max(1, vol); }
+function summary(volOverride){
+  const n = RES.length, vol = volOverride || Number($("vol").value) || 146, ctrlMin = Number($("ctrl").value) || 0;
+  const h = { ok: RES.filter(r => r.hum.ok).length, eur: RES.reduce((a, r) => a + r.hum.eur, 0), min: RES.reduce((a, r) => a + r.hum.min, 0), rep: RES.filter(r => r.hum.reprise).length };
+  // agent optimisé : tokens + contrôle humain de chaque décision + validation N2 (P1 / escalade) + socle
+  const n2Min = (() => { const j = D.journal, v = Object.values(j).flat().filter(x => x[2] === "VALIDATION_N2").map(x => x[5]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 10; })();
+  const o = { ok: RES.filter(r => r.opt.ok).length, tin: RES.reduce((a, r) => a + r.opt.tokensIn, 0), tout: RES.reduce((a, r) => a + r.opt.tokensOut, 0), appels: RES.reduce((a, r) => a + r.opt.appels, 0), n2: RES.filter(r => r.opt.validation_n2).length };
+  o.tok = tokEur(o.tin, o.tout); o.ctrl = n * ctrlMin / 60 * rateSup() + o.n2 * n2Min / 60 * rateN2(); o.socle = n * socleParTicket(vol);
+  o.eur = o.tok + o.ctrl + o.socle;
+  const run = RES.filter(r => !r.ini.estime);
+  const i = { mesures: run.length, ok: run.filter(r => r.ini.ok).length, tin: RES.reduce((a, r) => a + r.ini.tokensIn, 0), tout: RES.reduce((a, r) => a + r.ini.tokensOut, 0) };
+  i.tok = tokEur(i.tin, i.tout); i.ctrl = n * ctrlMin / 60 * rateSup() + o.n2 * n2Min / 60 * rateN2(); i.socle = n * socleParTicket(vol);
+  i.taux = i.mesures ? i.ok / i.mesures : null; i.okEst = i.taux === null ? null : i.taux * n; i.eur = i.tok + i.ctrl + i.socle;
+  return { n, vol, n2Min, ctrlMin, h: { ...h, taux: h.ok / n, cpbt: h.eur / h.ok }, o: { ...o, taux: o.ok / n, cpbt: o.eur / o.ok, cpbtVar: (o.tok + o.ctrl) / o.ok, tokParDec: (o.tin + o.tout) / n },
+    i: { ...i, cpbt: i.okEst ? i.eur / i.okEst : null, tokParDec: (i.tin + i.tout) / n }, jeu: $("jeu").value, date: new Date().toISOString() };
+}
+
+/* ----- graphiques ----- */
+const COL = { hum: "#D9730D", ini: "#1baf7a", opt: "#5B3FB0", mut: "#575350", grid: "#ECE8E3", base: "#B5AEA6", tx: "#161616" };
+function niceMax(v){ if (!v) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+const hbar = (x, y, w, h) => { const r = Math.min(4, w, h / 2); return w <= 0 ? "" : `M${x},${y}h${w - r}a${r},${r} 0 0 1 ${r},${r}v${h - 2 * r}a${r},${r} 0 0 1 -${r},${r}h-${w - r}z`; };
+function bars(el, rows, fmt){
+  const W = Math.max(280, el.clientWidth), lw = 120, right = 110, bh = 26, gap = 14, H = rows.length * (bh + gap) + 10;
+  const max = niceMax(Math.max(...rows.map(r => r.v || 0)) * 1.05), x = v => (v / max) * (W - lw - right);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagramme en barres">`;
+  rows.forEach((r, i) => { const y = 4 + i * (bh + gap);
+    s += `<text x="${lw - 10}" y="${y + bh / 2 + 5}" font-size="13" fill="${COL.tx}" text-anchor="end">${esc(r.l)}</text>`;
+    if (r.v !== null && isFinite(r.v)) s += `<path d="${hbar(lw, y, Math.max(2, x(r.v)), bh)}" fill="${r.c}"/><text x="${lw + Math.max(2, x(r.v)) + 8}" y="${y + bh / 2 + 5}" font-size="13" font-weight="700" fill="${COL.tx}">${esc(fmt(r.v))}${r.note ? ` <tspan font-weight="400" fill="${COL.mut}">${esc(r.note)}</tspan>` : ""}</text>`;
+    else s += `<text x="${lw + 4}" y="${y + bh / 2 + 5}" font-size="12.5" fill="${COL.mut}">non mesuré</text>`; });
+  el.innerHTML = s + `<line x1="${lw}" x2="${lw}" y1="0" y2="${H}" stroke="${COL.base}"/></svg>`;
+}
+function volChart(el, S){
+  const W = Math.max(280, el.clientWidth), H = 236, l = 56, r = 16, t = 12, b = 44, pw = W - l - r, ph = H - t - b;
+  const vols = [50, 100, 146, 200, 300, 400, 600, 800, 1000, 1500, 2000];
+  const pts = vols.map(v => ({ v, c: summary(v).o.cpbt })), hum = S.h.cpbt;
+  const yMax = niceMax(Math.max(hum, ...pts.map(p => p.c)) * 1.05), lx = v => l + Math.log(v / vols[0]) / Math.log(vols[vols.length - 1] / vols[0]) * pw, y = v => t + ph - v / yMax * ph;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="CpBT de l'agent optimisé selon le volume">`;
+  [0, yMax / 2, yMax].forEach(v => { s += `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" stroke="${COL.grid}"/><text x="${l - 6}" y="${y(v) + 4}" font-size="11.5" fill="${COL.mut}" text-anchor="end">${nf(v)} €</text>`; });
+  [50, 146, 500, 1000, 2000].forEach(v => { if (v >= vols[0]) s += `<text x="${lx(v)}" y="${t + ph + 16}" font-size="11.5" fill="${COL.mut}" text-anchor="middle">${nf(v)}</text>`; });
+  s += `<line x1="${l}" x2="${W - r}" y1="${y(hum)}" y2="${y(hum)}" stroke="${COL.hum}" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - r}" y="${y(hum) - 6}" font-size="12" fill="${COL.tx}" text-anchor="end">Humain ${eur(hum)}</text>`;
+  s += `<path d="${pts.map((p, i) => (i ? "L" : "M") + lx(p.v).toFixed(1) + "," + y(p.c).toFixed(1)).join("")}" fill="none" stroke="${COL.opt}" stroke-width="2"/>`;
+  pts.forEach(p => { s += `<circle cx="${lx(p.v)}" cy="${y(p.c)}" r="3.5" fill="${COL.opt}"><title>${nf(p.v)} tickets / mois : ${eur(p.c)}</title></circle>`; });
+  const be = pts.find(p => p.c <= hum); if (be) s += `<text x="${lx(be.v) + 6}" y="${y(be.c) + 16}" font-size="12" font-weight="700" fill="${COL.opt}">rentable dès ~${nf(be.v)} tickets / mois</text>`;
+  s += `<text x="${l + pw / 2}" y="${H - 2}" font-size="11.5" fill="${COL.mut}" text-anchor="middle">tickets par mois (échelle logarithmique)</text>`;
+  el.innerHTML = s + `</svg>`;
+}
+
+/* ----- rendu ----- */
+function render(){
+  if (!RES.length) return;
+  const S = summary();
+  const col = (c, h, d, rows) => `<article class="col" style="--c:${c}"><h3>${h}</h3><p class="d">${d}</p><dl>${rows.map(([a, b, big]) => `<dt>${a}</dt><dd class="${big ? "big" : ""}">${b}</dd>`).join("")}</dl></article>`;
+  $("kpis").innerHTML =
+    col("var(--hum)", "Humain", "Journal du traitement manuel fourni (opérateurs support et techniciens).", [["Actions conformes", pct(S.h.taux), 1], ["Temps actif moyen", nf(S.h.min / S.n, 1) + " min"], ["Reprises après erreur", nf(S.h.rep)], ["CpBT", eur(S.h.cpbt), 1]]) +
+    col("var(--ini)", "Agent initial", `Tout le contexte au modèle, sans règles ni cache. ${S.i.mesures ? S.i.mesures + " tickets mesurés" : "Tokens estimés, non exécuté (relais IA absent)"}.`, [["Actions conformes", S.i.mesures ? pct(S.i.taux) + ` (${S.i.mesures})` : "non mesuré", 1], ["Tokens par décision", nf(S.i.tokParDec)], ["Coût des tokens", eur(S.i.tok)], ["CpBT", S.i.cpbt ? eur(S.i.cpbt) : "–", 1]]) +
+    col("var(--opt)", "Agent optimisé", "PROC-GEN-00 dans l'ordre, droits et contrat avant l'IA, modèle ciblé seulement si une règle ne conclut pas.", [["Actions conformes", pct(S.o.taux), 1], ["Tokens par décision", nf(S.o.tokParDec, 1) + ` (${S.o.appels} appel${S.o.appels > 1 ? "s" : ""})`], ["Validations N2 (P1, escalades)", nf(S.o.n2)], ["CpBT", eur(S.o.cpbt), 1]]);
+  bars($("chCpbt"), [{ l: "Humain", v: S.h.cpbt, c: COL.hum }, { l: "Agent initial", v: S.i.cpbt, c: COL.ini, note: S.i.mesures ? "" : "" }, { l: "Agent optimisé", v: S.o.cpbt, c: COL.opt, note: `dont ${eur(S.o.cpbtVar)} hors socle` }], v => eur(v));
+  bars($("chTok"), [{ l: "Agent initial", v: S.i.tokParDec, c: COL.ini, note: S.i.mesures ? "mesuré" : "estimé" }, { l: "Agent optimisé", v: S.o.tokParDec, c: COL.opt, note: S.o.appels ? "" : "règles seules" }], v => nf(v) + " tokens");
+  volChart($("chVol"), S);
+  $("tCount").textContent = `${S.n} tickets du jeu « ${$("jeu").selectedOptions[0].text} ». Cliquez une ligne pour la trace.`;
+  const mk = (ok, a) => a ? `<span class="${ok ? "ok" : "ko"}">${ok ? "✓" : "✕"}</span> ${esc(LIB_ACTION[a] || a)}` : "–";
+  $("tbl").innerHTML = `<table><thead><tr><th>Ticket</th><th>Usage · scénario</th><th>Action attendue</th><th>Humain</th><th class="n">Temps</th><th class="n">Coût</th><th>Agent initial</th><th class="n">Tokens</th><th>Agent optimisé</th><th class="n">Tokens</th><th>Criticité · SLA</th></tr></thead><tbody>${
+    RES.map((r, i) => `<tr data-i="${i}" class="${sel === i ? "sel" : ""}"><td><b>${r.t.ticket_id}</b></td><td>${r.t.usage === "INTERNE" ? "Interne" : "Client"} · <span class="pill">${esc(r.S.scenario)}</span></td><td>${esc(LIB_ACTION[r.attendu])}</td>
+      <td>${mk(r.hum.ok, r.hum.action)}</td><td class="n">${nf(r.hum.min, 1)} min</td><td class="n">${eur(r.hum.eur)}</td>
+      <td>${r.ini.estime ? '<span class="pill">estimé</span>' : mk(r.ini.ok, r.ini.action)}</td><td class="n">${nf(r.ini.tokensIn + r.ini.tokensOut)}</td>
+      <td>${mk(r.opt.ok, r.opt.action)}</td><td class="n">${nf(r.opt.tokensIn + r.opt.tokensOut)}</td><td>${r.opt.criticite ? r.opt.criticite + (r.opt.sla_h ? " · " + r.opt.sla_h + " h" : "") : "–"}</td></tr>`).join("")}</tbody></table>`;
+  $("tbl").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => { sel = Number(tr.dataset.i); render(); showDetail(RES[sel]); });
+  $("hyp").innerHTML = `Hypothèses : tarif Groq gpt-oss-20b (0,075 $ / 0,30 $ par million de tokens), 1 $ = 0,92 € ; contrôle humain de ${S.ctrlMin} min par décision de l'agent au taux support moyen (${nf(rateSup())} €/h) ; validation N2 de ${nf(S.n2Min, 1)} min (moyenne du journal) au taux technicien moyen (${nf(rateN2())} €/h) pour chaque P1 ou escalade ; socle de ${nf(Number($("socle").value))} € par mois et ${nf(Number($("inv").value))} € d'investissement amorti sur 12 mois, répartis sur ${nf(S.vol)} tickets par mois (volume du jeu fourni : 248 tickets du 1er octobre au 20 novembre). Les règles de l'agent optimisé ont été écrites à partir des procédures puis ajustées sur les tickets du cas : au premier passage, elles donnaient 95,4 % sur le jeu de développement et 94,6 % sur la validation ; le score affiché n'est donc pas une mesure indépendante.`;
+  if (sel !== null && RES[sel]) showDetail(RES[sel]);
+}
+function showDetail(r){
+  const o = r.opt;
+  $("detail").innerHTML = `<p style="margin:0 0 4px"><b>${r.t.ticket_id}</b> · ${r.t.usage === "INTERNE" ? "demande interne" : "demande client"} · ${esc(r.t.canal)} · ${esc(r.t.date_creation.replace("T", " "))}</p>
+    <p class="cs" style="margin:0 0 6px">${esc(r.t.message.slice(0, 320))}${r.t.message.length > 320 ? "…" : ""}</p>
+    <div class="res">Décision : <b>${esc(LIB_ACTION[o.action])}</b>${o.cause ? ` · cause : ${esc(o.cause)}` : ""}${o.couverture === "CAUSE_HORS_CONTRAT" ? " · cause hors contrat (facturable)" : ""}${o.criticite ? ` · ${o.criticite}, intervention sous ${o.sla_h} h` : ""}${o.validation_n2 ? " · validation N2 obligatoire" : ""}${o.question ? `<br>Question au demandeur : « ${esc(o.question)} »` : ""}${o.consignes ? `<br>Consignes : ${esc(o.consignes)}` : ""}<br>Attendu : ${esc(LIB_ACTION[r.attendu])} ${o.ok ? "✓" : "✕"} · ${o.tokensIn + o.tokensOut} tokens</div>
+    <ol class="trace">${o.trace.map(s => `<li class="${s.ok ? "" : "no"}"><b>${esc(s.k)}</b> ${esc(s.txt)}</li>`).join("")}</ol>
+    <p class="cs" style="margin-top:8px">Sources : ${[...new Set(o.sources)].map(esc).join(" · ") || "–"}</p>`;
+}
+$("csv").onclick = () => {
+  const head = ["ticket", "jeu", "usage", "scenario", "action_attendue", "humain_action", "humain_conforme", "humain_min", "humain_eur", "initial_action", "initial_conforme", "initial_tokens", "initial_estime", "optimise_action", "optimise_conforme", "optimise_tokens", "optimise_appels", "cause", "regle", "criticite", "sla_h", "validation_n2", "sources"];
+  const q = v => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const rows = RES.map(r => [r.t.ticket_id, r.t.jeu, r.t.usage, r.S.scenario, r.attendu, r.hum.action, r.hum.ok, r.hum.min, r.hum.eur, r.ini.action || "", r.ini.ok ?? "", r.ini.tokensIn + r.ini.tokensOut, r.ini.estime, r.opt.action, r.opt.ok, r.opt.tokensIn + r.opt.tokensOut, r.opt.appels, r.opt.cause || "", r.opt.regle || "", r.opt.criticite || "", r.opt.sla_h || "", r.opt.validation_n2, [...new Set(r.opt.sources)].join(" ")]);
+  const csv = "﻿" + [head, ...rows].map(r => r.map(q).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `novalia-banc-orange-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove();
+};
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+</script>
+</body>
+</html>

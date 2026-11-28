@@ -71,7 +71,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13.5px}
 </style>
 </head>
 <body>
-<script src="nav.js?v=2026112504"></script>
+<script src="nav.js?v=2026112801"></script>
 <header><div class="in"><b>Novalia Assist · HACKATHON OBS Groupe 2</b></div></header>
 <main>
 <section class="hero">
@@ -114,7 +114,11 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13.5px}
 <p class="lead">Les consignes officielles et les documents de départ.</p>
 <div class="grid" id="refs"></div>
 
-<h2>Tâches et relais jusqu'au 28/11</h2>
+<h2>Écarts avec le cas du 28/11 et évolutions</h2>
+<p class="lead">GAP analysis du cas présenté ce matin (maintenance B2B, contrats, procédures, interventions, alarmes, tickets) : sur 14 exigences, 4 sont couvertes, 6 partiellement et 4 manquent. Les évolutions ci-dessous ferment ces écarts. Présentation « 2026-11-28_01-Cas_Orange_Presentation_GAP_analysis_v1.0.pptx » : à déposer dans Drive · 6. Pitch.</p>
+<div style="overflow:auto"><table><thead><tr><th>Évolution</th><th>Écart du cas traité</th><th>Où</th><th>Statut</th></tr></thead><tbody id="evol"></tbody></table></div>
+
+<h2>Tâches et relais du 28/11</h2>
 <p class="lead">Qui reprend quoi. Le rôle indique le domaine concerné ; les personnes, responsables et relais, sont attribuées par l'équipe dans la matrice des rôles.</p>
 <div style="overflow:auto"><table><thead><tr><th>Tâche</th><th>Où</th><th>Rôle concerné</th><th>Responsable</th><th>Relais</th><th>Échéance</th><th>Statut</th></tr></thead><tbody id="relais"></tbody></table></div>
 
@@ -128,7 +132,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13.5px}
 /* ====== DONNÉES À METTRE À JOUR ======
    statut : "fait" | "cours" | "afaire"     livrable : true si c'est un livrable officiel du cas */
 const DATA = {
-  maj: "25/11/2026",
+  maj: "28/11/2026",
   /* Vidéo : coller l'identifiant Drive de la vidéo (…/file/d/<ID>/view) dans videoDrive.
      Vide = vidéo hébergée sur le site (lisible par tous, y compris le jury). */
   videoDrive: "",
@@ -182,22 +186,38 @@ const DATA = {
     {t:"Démarche du hackathon (diapositives)", id:"1nXdr6N3hW_6oEvz2821J2A5nNWuEN0id", p:"Version présentation du guide."},
     {t:"Dossier jury Novalia Services (VF)", id:"1hWXa2B06k4uiPg-DOHCFneXCaN5haJ4s", p:"Le contexte client fictif Novalia Services."}
   ],
+  evol: [
+    {t:"Banc d'essai humain / agent initial / agent optimisé sur les 248 tickets du cas, export CSV, seuil de rentabilité", g:"Preuve de valeur sur les données du cas", o:"Banc d'essai", s:"fait"},
+    {t:"Import des tickets du cas dans le back-office, panneau B2B (client, contrat, équipement, historique, télésurveillance, décision tracée)", g:"Diagnostic sourcé au poste du technicien", o:"Back-office", s:"fait"},
+    {t:"Base de connaissance B2B : contrats, procédures, référentiels, interventions, alarmes et tickets du cas", g:"Données métier du cas non branchées", o:"Agent, simulateur", s:"fait"},
+    {t:"Étape « Droits et contrat » avant tout appel au modèle : formule du client, équipement couvert, intervention incluse, données transmises", g:"Droits et données utiles vérifiés avant l'IA", o:"Back-office, agent", s:"fait"},
+    {t:"Cache des diagnostics validés, lu avant le modèle", g:"Règles et cache avant le modèle", o:"Agent", s:"fait"},
+    {t:"Budget de tokens et d'appels par diagnostic, règle d'arrêt vers l'humain", g:"Qualité cible et arrêt prévu", o:"Agent", s:"fait"},
+    {t:"Diagnostic sourcé : procédure, contrat ou intervention citée au technicien", g:"Diagnostic sourcé, contexte réduit", o:"Back-office", s:"fait"},
+    {t:"Jeu de test tiré des tickets du cas ; verdict sur 3 critères (diagnostic, source, droits)", g:"Même jeu de cas, grille métier", o:"Simulateur", s:"fait"},
+    {t:"Référence humaine recalée sur le journal du traitement manuel fourni", g:"Référence humaine mesurée", o:"Excellence opérationnelle", s:"fait"},
+    {t:"CpBT unique (traitement, validation, reprises, tokens, socle) ; scénario ROI du cas (30 k€, 5 k€ par mois, gains 8 + 5 k€)", g:"Indicateur central, ROI documenté", o:"Excellence opérationnelle", s:"fait"},
+    {t:"Techniciens N1 / N2, file niveau 2, filtre par technicien, recherche plein texte", g:"Expert humain pour les cas critiques", o:"Back-office", s:"fait"},
+    {t:"Relais IA de l'équipe (clé dans un coffre Cloudflare) et paramètres partagés dans Firebase", g:"Traçabilité et garde-fous", o:"Tout le site", s:"fait"}
+  ],
   relais: [
-    {t:"Republier les règles Firestore (avis des clients, verdicts, paramètres partagés)", u:"https://raw.githubusercontent.com/obs-groupe2-hackathon/agent-demo/main/firestore.rules", o:"Console Firebase", r:"Integration, ALM & GitHub Lead", q:"Dès que possible", s:"afaire"},
-    {t:"Ajouter la clé de l'équipe au relais IA (secret Cloudflare)", u:"https://dash.cloudflare.com/", o:"Cloudflare", r:"Technical Build Lead", q:"Dès que possible", s:"afaire"},
-    {t:"Mesurer la référence humaine : scénarios en mode « Technicien humain », export CSV", u:"simulateur.html", o:"Simulateur", r:"Test & Quality Lead", q:"26/11", s:"afaire"},
-    {t:"Rejouer les 15 scénarios avec et sans IA, refaire la mesure des tokens", u:"simulateur.html", o:"Simulateur", r:"AI & Prompting Lead", q:"26/11", s:"afaire"},
-    {t:"Valider les hypothèses de coûts, d'équipe et les leviers", u:"performance.html", o:"Excellence opérationnelle", r:"ROI, KPI & Data Lead", q:"26/11", s:"cours"},
-    {t:"Recette sur deux postes par un testeur extérieur au BUILD", u:"index.html", o:"Portail et back-office", r:"Test & Quality Lead", q:"26/11", s:"afaire"},
-    {t:"Mettre à jour la présentation avec la vidéo et les mesures", u:"#pitchT", o:"Drive · 6. Pitch", r:"Demo & Storytelling Lead", q:"27/11", s:"cours"},
-    {t:"Décision GO / NO-GO et gel des livrables en v1.0 (décision d'équipe)", u:"#folders", o:"Drive · 0. Pilotage", r:"Project Leader", q:"27/11", s:"afaire"}
+    {t:"Décompresser les archives du cas, choisir 10 à 15 tickets ou alarmes avec leurs contrats et procédures", u:"#folders", o:"Drive du cas", r:"ROI, KPI & Data Lead", q:"11 h 00", s:"fait"},
+    {t:"Charger ces documents dans l'agent et rejouer ces tickets dans le simulateur", u:"simulateur.html", o:"Agent, simulateur", r:"Technical Build Lead", q:"13 h 30", s:"fait"},
+    {t:"Étape « Droits et contrat » avant tout appel au modèle, tracée", u:"technicien.html", o:"Back-office", r:"AI & Prompting Lead", q:"14 h 00", s:"fait"},
+    {t:"Cache des diagnostics validés, budget de tokens, règle d'arrêt vers l'humain", u:"technicien.html", o:"Agent", r:"AI & Prompting Lead", q:"15 h 00", s:"fait"},
+    {t:"Remplacer les temps humains supposés par le journal du traitement manuel", u:"performance.html", o:"Excellence opérationnelle", r:"ROI, KPI & Data Lead", q:"15 h 00", s:"fait"},
+    {t:"CpBT humain contre agent (initial, optimisé, échecs compris) et ROI aux hypothèses du cas", u:"performance.html", o:"Excellence opérationnelle", r:"ROI, KPI & Data Lead", q:"16 h 00", s:"fait"},
+    {t:"Recaler le pitch et la démo sur un ticket du cas, avec la GAP analysis", u:"#pitchT", o:"Drive · 6. Pitch", r:"Demo & Storytelling Lead", q:"16 h 45", s:"cours"},
+    {t:"Valider la publication des données du cas dans le dépôt public (sinon n'en garder qu'un échantillon)", u:"#folders", o:"Dépôt GitHub", r:"À confirmer avec l'équipe", q:"16 h 30", s:"afaire"},
+    {t:"Décision de présenter et gel des livrables (décision d'équipe)", u:"#folders", o:"Drive · 0. Pilotage", r:"Project Leader", q:"17 h 00", s:"afaire"},
+    {t:"Republier les règles Firestore ; clé de l'équipe dans le relais IA", u:"https://raw.githubusercontent.com/obs-groupe2-hackathon/agent-demo/main/firestore.rules", o:"Firebase, Cloudflare", r:"Integration, ALM & GitHub Lead", q:"25/11", s:"fait"}
   ],
   jalons: [
-    {q:"24/11/2026", t:"Répétition de l'équipe (faite)", r:"Toute l'équipe"},
-    {q:"Avant le 26/11", t:"Mesure de la référence humaine et des 15 scénarios dans le simulateur", r:"À confirmer avec l'équipe"},
-    {q:"Avant le 26/11", t:"Recette sur deux postes, PV GO / NO-GO", r:"À confirmer avec l'équipe"},
-    {q:"27/11/2026", t:"Gel des livrables en v1.0", r:"À confirmer avec l'équipe"},
-    {q:"28/11/2026", t:"Démonstration finale devant le jury", r:"Toute l'équipe"}
+    {q:"28/11 · 8 h 30", t:"Présentation des besoins par Orange Business (faite) et GAP analysis", r:"Toute l'équipe"},
+    {q:"28/11 · 13 h 30", t:"Agent rebranché sur les données du cas, droits et contrat avant l'IA", r:"À confirmer avec l'équipe"},
+    {q:"28/11 · 16 h 00", t:"CpBT et ROI recalculés sur les données du cas", r:"À confirmer avec l'équipe"},
+    {q:"28/11 · 16 h 45", t:"Pitch et démo prêts, répétition éclair", r:"À confirmer avec l'équipe"},
+    {q:"28/11 · 17 h 30", t:"Restitution devant le jury", r:"Toute l'équipe"}
   ]
 };
 /* ====== RENDU (ne pas modifier) ====== */
@@ -223,6 +243,7 @@ document.getElementById("folders").innerHTML=DATA.folders.map(f=>{
   const items=[...(f.docs||[]).map(d=>`<li><a href="${DATA.file+d.id}/view" target="_blank" rel="noopener">${esc(d.t)}</a></li>`),...(f.ext||[]).map(e=>`<li><a href="${esc(e.u)}"${ext(e.u)}>${esc(e.t)}</a></li>`)];
   return `<article class="card"><div class="top"><div class="num">${esc(f.n)}</div><div><h3><a href="${DATA.drive+f.id}" target="_blank" rel="noopener">${esc(f.n)}. ${esc(f.t)}</a></h3><span class="st ${f.statut}">${LBL[f.statut]}${f.livrable?" · livrable du cas":""}</span></div></div><p>${esc(f.p)}</p>${items.length?`<ul>${items.join("")}</ul>`:""}${f.next?`<div class="next"><b>Prochaine étape :</b> ${esc(f.next)}</div>`:""}</article>`}).join("");
 document.getElementById("refs").innerHTML=DATA.refs.map(r=>`<article class="card"><h3><a href="${DATA.file+r.id}/view" target="_blank" rel="noopener">${esc(r.t)}</a></h3><p>${esc(r.p)}</p></article>`).join("");
+document.getElementById("evol").innerHTML=DATA.evol.map(e=>`<tr><td>${esc(e.t)}</td><td>${esc(e.g)}</td><td>${esc(e.o)}</td><td><span class="st ${e.s}" style="white-space:nowrap">${LBL[e.s]}</span></td></tr>`).join("");
 document.getElementById("relais").innerHTML=DATA.relais.map(j=>`<tr><td><a href="${esc(j.u)}"${ext(j.u)}>${esc(j.t)}</a></td><td>${esc(j.o)}</td><td>${esc(j.r)}</td><td>À confirmer avec l'équipe</td><td>À confirmer avec l'équipe</td><td>${esc(j.q)}</td><td><span class="st ${j.s}" style="white-space:nowrap">${LBL[j.s]}</span></td></tr>`).join("");
 document.getElementById("jalons").innerHTML=DATA.jalons.map(j=>`<tr><td>${esc(j.q)}</td><td>${esc(j.t)}</td><td>${esc(j.r)}</td></tr>`).join("");
 </script>

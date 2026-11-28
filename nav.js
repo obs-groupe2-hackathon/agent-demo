@@ -6,6 +6,7 @@
     ["mes-demandes.html", "Mes demandes"],
     ["technicien.html", "Back-office technicien"],
     ["performance.html", "Excellence opérationnelle"],
+    ["banc.html", "Banc d'essai du cas"],
     ["simulateur.html", "Simulateur"],
     ["projet.html", "Espace projet"],
     ["pilotage.html", "Tableau de bord"]
