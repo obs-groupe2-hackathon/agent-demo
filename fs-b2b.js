@@ -3,8 +3,8 @@
    Compte (client) → contact → site → actif (équipement) → contrat et annexe (droits) → cas (ticket) → ordre de travail.
    Rien de nouveau dans Firestore : le canal, l'actif et la famille sont codés dans « rubrique » (b2b|canal|EQ|famille),
    l'ordre de travail dans des événements « etape » (ot_planifie, sur_site, cloture). Données du cas : fictives. */
-import { derive, clock } from "./tickets.js?v=2026112805";
-import { createEngine, LIB_ACTION, ACTIONS, norm } from "./agent-b2b.js?v=2026112805";
+import { derive, clock } from "./tickets.js?v=2026112806";
+import { createEngine, LIB_ACTION, ACTIONS, norm } from "./agent-b2b.js?v=2026112806";
 export { LIB_ACTION, ACTIONS, norm };
 
 const ICON = {
@@ -40,7 +40,7 @@ export const isoLocal = ms => { const d = new Date(ms), p = n => String(n).padSt
 
 let CASE = null;
 export function loadCase() {
-  if (!CASE) CASE = fetch("data/orange/orange.json?v=2026112805").then(r => r.json()).then(D => {
+  if (!CASE) CASE = fetch("data/orange/orange.json?v=2026112806").then(r => r.json()).then(D => {
     const E = createEngine(D);
     const contact = Object.fromEntries(D.contacts.map(c => [c.contact_id, c]));
     const interne = Object.fromEntries(D.internes.map(u => [u.user_id, u]));
@@ -253,4 +253,41 @@ export function massIncidents(C, list, DEC, n = 3, hours = 4) {
   return Object.entries(by).map(([site, L]) => { L.sort((a, b) => a.t.t_ms - b.t.t_ms); const span = (L[L.length - 1].t.t_ms - L[0].t.t_ms) * (L[0].t.vitesse || 1) / 3600000;
     return { site, siteObj: C.E.sites[site], client: C.E.clients[L[0].f.eq.client_id], cases: L.map(x => x.t), fams: [...new Set(L.map(x => x.f.eq.famille))], span }; })
     .filter(g => g.cases.length >= n && g.span <= hours);
+}
+
+/* ----- Scorecard de l'actif et alertes issues de l'historique (GMAO, télésurveillance, cas) ----- */
+export function assetScore(C, eqId, nowMs = Date.now(), cases = []) {
+  const eq = C.E.eqs[eqId]; if (!eq) return null;
+  const I = (C.E.interBy[eqId] || []).filter(r => Date.parse(r[2]) <= nowMs), corr = I.filter(r => r[3] === "CORRECTIF"), prev = I.filter(r => r[3] === "PREVENTIF");
+  const A = (C.E.alarmBy[eqId] || []).filter(a => Date.parse(a[1]) <= nowMs && a[5] === "APPARITION");
+  const m30 = nowMs - 30 * 864e5, m90 = nowMs - 90 * 864e5;
+  const live = cases.filter(t => { const r = parseRub(t.rubrique) || {}; return r.eq === eqId; });
+  const live30 = live.filter(t => t.t_ms >= m30);
+  const codes = {}; corr.filter(r => Date.parse(r[2]) >= nowMs - 365 * 864e5).forEach(r => { if (r[5]) codes[r[5]] = (codes[r[5]] || 0) + 1; });
+  const age = (nowMs - Date.parse(eq.date_mise_en_service)) / 31557600000, span = Math.min(age, (nowMs - Date.parse("2022-01-01")) / 31557600000);
+  const last = arr => arr.length ? arr[arr.length - 1] : null;
+  return { eq, total: corr.length + live.length, corr: corr.length, live: live.length, m30: corr.filter(r => Date.parse(r[2]) >= m30).length + live30.length, m90: corr.filter(r => Date.parse(r[2]) >= m90).length,
+    alarms30: A.filter(a => Date.parse(a[1]) >= m30).length, alarmsTotal: A.length, lastFail: last(corr), lastPrev: last(prev), codes, age, mtbf: corr.length ? span * 365.25 / corr.length : null,
+    causes: corr.filter(r => r[6]).slice(-3).reverse().map(r => ({ date: r[2], code: r[5], cause: r[6] })), activeAlarm: (() => { const all = (C.E.alarmBy[eqId] || []).filter(a => Date.parse(a[1]) <= nowMs); const l = last(all); return l && l[5] === "APPARITION" ? l : null; })() };
+}
+export function assetAlerts(C, sc, dec = {}) {
+  if (!sc) return [];
+  const out = [], now = Date.now();
+  if (sc.m30 >= 2) out.push({ lvl: "r", t: `${sc.m30} incidents sur cet équipement au cours des 30 derniers jours` });
+  if (sc.lastFail) { const d = (now - Date.parse(sc.lastFail[2])) / 864e5; if (d <= 30) out.push({ lvl: "r", t: `Dernier dépannage il y a ${Math.round(d)} jours (${sc.lastFail[4]}) : vérifier la qualité de la réparation précédente` }); }
+  Object.entries(sc.codes).filter(([, n]) => n >= 2).forEach(([c, n]) => out.push({ lvl: "r", t: `Code ${c} répété : ${n} dépannages en 12 mois, panne récurrente à analyser` }));
+  if (sc.activeAlarm) out.push({ lvl: dec.code && sc.activeAlarm[3] === dec.code ? "o" : "w", t: `Alarme de télésurveillance en cours : ${sc.activeAlarm[3]} ${sc.activeAlarm[4]} depuis le ${sc.activeAlarm[1].replace("T", " ")}${dec.code && sc.activeAlarm[3] === dec.code ? " (confirme le code déclaré)" : ""}` });
+  if (sc.lastPrev) { const d = (now - Date.parse(sc.lastPrev[2])) / 864e5; if (d > 365) out.push({ lvl: "w", t: `Pas de maintenance préventive depuis ${Math.round(d / 30)} mois` }); } else out.push({ lvl: "w", t: "Aucune maintenance préventive enregistrée" });
+  if (sc.age >= 10) out.push({ lvl: "w", t: `Équipement de ${Math.round(sc.age)} ans : vieillissement, pièces à vérifier` });
+  sc.causes.slice(0, 2).forEach(c => out.push({ lvl: "i", t: `Piste : déjà rencontré le ${c.date}${c.code ? " (" + c.code + ")" : ""} : ${c.cause}` }));
+  return out;
+}
+/* Pré-diagnostic d'un regroupement d'incidents (cause commune probable) */
+export function groupDiag(C, g, events = []) {
+  const fams = new Set(g.fams), txt = norm(g.cases.map(t => ((t.events || []).find(e => e.type === "message" && e.auteur === "client") || {}).texte || "").join(" "));
+  const power = /coupure|courant|electri|alimentation|disjonct/.test(txt) || (fams.has("GE") && fams.has("OND"));
+  const alm = g.cases.length ? (C.D.alarmes.filter(a => C.E.eqs[a[2]] && C.E.eqs[a[2]].site_id === g.site && a[5] === "APPARITION").slice(-3)) : [];
+  if (power) return { cause: "Coupure d'alimentation électrique du site (réseau amont)", actions: ["Traiter d'abord le groupe électrogène : il doit reprendre la charge", "Vérifier l'autonomie des onduleurs et délester si besoin", "Chambres froides : consignes de conservation, pas d'ouverture", "Réseau amont exclu du contrat (art. 6.2) : le distributeur est responsable de la coupure"], conf: fams.has("GE") ? "élevée" : "moyenne", alm };
+  if (fams.size === 1) return { cause: `Défaut commun sur plusieurs ${FAM[[...fams][0]]} du site`, actions: ["Rechercher une cause d'environnement (température, alimentation, réseau)", "Dépêcher un seul technicien pour l'ensemble des équipements"], conf: "moyenne", alm };
+  return { cause: "Corrélation de site sans cause évidente", actions: ["Regrouper pour une seule intervention", "Vérifier les alarmes de télésurveillance du site"], conf: "faible", alm };
 }

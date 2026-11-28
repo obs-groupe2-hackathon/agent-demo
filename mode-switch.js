@@ -1,6 +1,6 @@
 /* Interrupteur « Mode démo / Cas réel » partagé (même réglage que le portail client : localStorage « novalia.mode »).
    Mode démo : aides et données fictives visibles (classe .demo-only). Cas réel : body.reel les masque. */
-import { isDemo, setDemo, MODE_KEY } from "./perf.js?v=2026112805";
+import { isDemo, setDemo, MODE_KEY } from "./perf.js?v=2026112806";
 
 const CSS = `.ms-sw{display:inline-flex;align-items:center;gap:8px;color:#fff;font-size:.88rem;font-weight:600;cursor:pointer;user-select:none;position:relative}
 .ms-sw input{position:absolute;opacity:0;width:1px;height:1px}
