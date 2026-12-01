@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Novalia Assist · le film de présentation (2 min)</title>
+<meta name="description" content="Guillaume, notre présentateur virtuel, fait la visite de Novalia Assist en 2 minutes : portail client, centre de service, copilote, banc d'essai et coût complet par diagnostic validé.">
+<meta property="og:type" content="video.other">
+<meta property="og:title" content="Novalia Assist · le bon diagnostic, au juste coût">
+<meta property="og:description" content="La visite du prototype en 2 minutes, présentée par Guillaume, technicien terrain virtuel.">
+<meta property="og:image" content="https://obs-groupe2-hackathon.github.io/agent-demo/media/novalia-assist-guillaume-poster.jpg">
+<meta property="og:url" content="https://obs-groupe2-hackathon.github.io/agent-demo/film.html">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",Inter,Arial,sans-serif;color:#fff;background:#071430;
+       background:radial-gradient(1200px 800px at 70% 20%,#18438a 0%,#0c2152 45%,#071430 100%);min-height:100vh}
+  main{max-width:1040px;margin:0 auto;padding:36px 20px 48px}
+  .kick{font-size:13px;font-weight:800;letter-spacing:.2em;color:#3DD6F5;text-transform:uppercase}
+  h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:10px 0 8px}
+  .lead{font-size:18px;color:rgba(255,255,255,.85);max-width:760px;line-height:1.5}
+  .player{margin:26px 0 18px;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5);background:#000;aspect-ratio:16/9}
+  video{width:100%;height:100%;display:block}
+  .wait{display:none;padding:40px;text-align:center;color:rgba(255,255,255,.85)}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 30px}
+  .btn{display:inline-block;padding:13px 22px;border-radius:999px;font-weight:700;text-decoration:none;font-size:16px}
+  .btn.main{background:#3DD6F5;color:#071430}
+  .btn.alt{border:2px solid rgba(61,214,245,.6);color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .card{background:rgba(255,255,255,.06);border:1px solid rgba(61,214,245,.25);border-radius:16px;padding:18px}
+  .card b{display:block;font-size:17px;margin-bottom:6px}
+  .card span{color:rgba(255,255,255,.8);line-height:1.45;font-size:15px}
+  .note{margin-top:26px;font-size:13px;color:rgba(255,255,255,.6);line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+  <div class="kick">Hackathon IAE Paris-Sorbonne · cas Orange Business</div>
+  <h1>Novalia Assist : le bon diagnostic, au juste coût</h1>
+  <p class="lead">Guillaume, technicien terrain virtuel, fait la visite du prototype en deux minutes : de la panne déclarée par le client jusqu'à l'intervention, puis les chiffres du banc d'essai.</p>
+
+  <div class="player">
+    <video id="film" controls playsinline preload="metadata" poster="media/novalia-assist-guillaume-poster.jpg">
+      <source src="media/novalia-assist-guillaume.mp4" type="video/mp4">
+    </video>
+    <div class="wait" id="wait">La vidéo est en cours de publication. Revenez dans quelques minutes, ou téléchargez la version haute qualité ci-dessous.</div>
+  </div>
+
+  <div class="actions">
+    <a class="btn main" href="index.html">Explorer le prototype</a>
+    <a class="btn alt" href="https://github.com/obs-groupe2-hackathon/agent-demo/releases/download/film-guillaume-v1/Novalia_Assist_Guillaume_1080p.mp4">Télécharger en haute qualité (109 Mo)</a>
+  </div>
+
+  <div class="grid">
+    <div class="card"><b>Portail client</b><span>Le client voit son contrat et ses équipements, et déclare sa panne en une minute.</span></div>
+    <div class="card"><b>Centre de service</b><span>Les droits sont vérifiés avant toute IA. Le copilote conclut avec les règles métier, sans token, et cite la procédure.</span></div>
+    <div class="card"><b>Banc d'essai</b><span>248 tickets du cas rejoués pour mesurer le coût complet de chaque diagnostic validé, humain contre agent.</span></div>
+  </div>
+
+  <p class="note">Présentateur virtuel généré par IA (HeyGen). Cas pédagogique fictif proposé par Orange Business, données synthétiques.
+  Chiffres du film : banc d'essai du prototype avec l'hypothèse d'un socle de 3 000 € par mois et de 30 000 € d'investissement amortis sur 6 mois.
+  Les règles ont été ajustées sur les tickets du cas : leur score est à confirmer sur un jeu de tickets neuf.</p>
+</main>
+<script>
+  document.getElementById('film').addEventListener('error', show, true);
+  document.querySelector('#film source').addEventListener('error', show);
+  function show(){ document.getElementById('film').style.display = 'none'; document.getElementById('wait').style.display = 'block'; }
+</script>
+</body>
+</html>

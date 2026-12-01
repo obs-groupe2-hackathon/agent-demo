@@ -1,0 +1,56 @@
+# Importe le film de présentation (Guillaume, 29/11/2026) dans le dépôt :
+# - le fichier original (1080p, 109 Mo) en pièce jointe d'une Release ;
+# - une version web allégée et son affiche dans media/, lues par film.html.
+# Les liens de téléchargement HeyGen expirent vers le 6 décembre 2026 : relancer avant cette date si besoin.
+name: Importer le film de Guillaume
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/import-film.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    env:
+      FILM_URL: "https://resource2.heygen.ai/video/2a8c3cf0665d4231ab8e7837e370a228/original.mp4?Expires=1796515200&Signature=eNUQEyKowH3R4SJcj0k5KOQ1LohuPfWIWR3ZESN0S975-xA0YXklOk4ymype7VATAn30q~BEZ8VWCIYsIJE6pFMIA~0ZUTKViQZYf94fnixVds~EsadrpSDsYbnQLox4y4cziy0OHlSs9NXSHRew~wMTKOzQ48QdproKUqBwLwbr3KuvPnKRT1SXA5rxetZ8II-yU-cHa72xE6bKsQW9G5qMePB6tYfDm-r4kq4PRCT5QnlEBaF7n3lfeGx66zOSuMwJUE3a250pjf-zBaZt1bVFGM9zYTq9e4YU9VjEeow3s-tUOPCqJV~CzT0BBKb8uCPL6BMJZR01vEmespoqxg__&Key-Pair-Id=K3H8X2ML80PLF9"
+      POSTER_URL: "https://dynamic.heygen.ai/image/f0205c85f4e947758c38458d4db8fa3d/original.jpg"
+      TAG: film-guillaume-v1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Télécharger le film et l'affiche
+        run: |
+          curl -fsSL -o film.mp4 "$FILM_URL"
+          curl -fsSL -o media/novalia-assist-guillaume-poster.jpg "$POSTER_URL"
+          ls -la film.mp4 media/novalia-assist-guillaume-poster.jpg
+
+      - name: Version web allégée (1080p)
+        run: |
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          ffmpeg -y -loglevel error -i film.mp4 -c:v libx264 -preset slow -crf 27 -maxrate 2500k -bufsize 5000k \
+            -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart media/novalia-assist-guillaume.mp4
+          ls -la media/novalia-assist-guillaume.mp4
+
+      - name: Release avec le fichier original
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp film.mp4 Novalia_Assist_Guillaume_1080p.mp4
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" Novalia_Assist_Guillaume_1080p.mp4 \
+              --title "Film Novalia Assist présenté par Guillaume" \
+              --notes "Film de présentation de 2 min 07 (1080p, 30 i/s), réalisé le 29/11/2026 avec HeyGen et HyperFrames. Présentateur virtuel généré par IA. Cas pédagogique Orange Business, données synthétiques. Chiffres du banc d'essai avec l'hypothèse d'un investissement de 30 000 € amorti sur 6 mois. Version web : https://obs-groupe2-hackathon.github.io/agent-demo/film.html"
+          fi
+
+      - name: Publier la version web et l'affiche
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add media/novalia-assist-guillaume.mp4 media/novalia-assist-guillaume-poster.jpg
+          git commit -m "Film de présentation : version web et affiche" || echo "Rien de nouveau à publier"
+          git push

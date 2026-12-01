@@ -47,6 +47,14 @@ Les données du cas (`data/orange/`) sont fictives, fournies par Orange Business
 
 `projet.html` lit `media/novalia-demo-v2.mp4` (1 min 44, sous-titrée, filmée sur l'application le 25/11). Pour la lire depuis le Drive, renseigner `videoDrive` dans le tableau `DATA`.
 
+Film de présentation par Guillaume, technicien terrain virtuel (2 min 07, réalisé le 29/11 avec HeyGen et HyperFrames) :
+
+- page web : `film.html` (https://obs-groupe2-hackathon.github.io/agent-demo/film.html), qui lit `media/novalia-assist-guillaume.mp4` et son affiche ;
+- fichier original en 1080p : Release `film-guillaume-v1` ;
+- import automatique : `.github/workflows/import-film.yml` (liens HeyGen valables jusque vers le 6/12/2026).
+
+Le film suit le banc d'essai avec l'hypothèse d'un investissement amorti sur **6 mois** (et non 12) : 57,31 € par diagnostic validé pour l'agent au volume du cas, contre 20,73 € pour l'humain, et un seuil de rentabilité vers 440 tickets par mois.
+
 ## Mise à jour et cache
 
 Les scripts et modules portent un numéro de version (`?v=AAAAMMJJNN`) : l'augmenter à chaque publication pour que les navigateurs rechargent tout. Si une page ne se charge pas complètement, elle affiche un message proposant Ctrl+F5.
